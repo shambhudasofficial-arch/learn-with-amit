@@ -146,8 +146,8 @@
     .legend span { display: inline-flex; align-items: center; gap: 5px; }
     .dot { width: 11px; height: 11px; border-radius: 3px; display: inline-block; border: 1px solid var(--border); }
 
-    /* Watermark Layer across Result Page */
-    .result-watermark { position: fixed; inset: 0; pointer-events: none; z-index: 30; display: none; }
+    /* Watermark Layer across Exam & Result Pages */
+    .result-watermark { position: fixed; inset: 0; pointer-events: none; z-index: 250; display: block; background-repeat: repeat; background-position: 0 0; }
     .result-watermark.active { display: block; }
     #resultsScreen { user-select: none; -webkit-user-select: none; position: relative; z-index: 35; }
 
@@ -328,6 +328,8 @@
 
     LWA.applyStoredTheme();
     LWA.initProtection({ blockPrint: true });
+    LWA.ensureResultStyles();
+    LWA.applyWatermark(document.getElementById("resultWatermark"), "Learn With am!T");
 
     const app = getApps().length ? getApps()[0] : initializeApp(firebaseConfig);
     const auth = getAuth(app);
@@ -585,9 +587,9 @@
       document.getElementById("idleHeaderControls").style.display = "flex";
       document.getElementById("headerSub").textContent = "Exam Completed";
 
-      // Activate Watermark across full result page
+      // Ensure @m!T Watermark stays active over the entire post-submission interface
       const wm = document.getElementById("resultWatermark");
-      wm.setAttribute("style", LWA.renderWatermarkStyle(`${currentProfile.name || "Student"} • ${currentProfile.enrollmentNo || currentEmail}`));
+      LWA.applyWatermark(wm, `${currentProfile.name || "Student"} • ${currentProfile.enrollmentNo || currentEmail || "Learn With am!T"}`);
       wm.classList.add("active");
 
       activeResultFilter = "all";
@@ -595,43 +597,19 @@
       const catLabel = r.examCategory === "live_mock" ? "Live Mock" : "Practice Exam";
       const el = document.getElementById("resultsScreen");
       el.style.display = "block";
-      el.innerHTML = `
-        <div class="rs-card">
-          <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:8px;">
-            <div>
-              <h2 style="color:var(--teal-dark);font-size:1.25rem;margin:0;">Results Summary</h2>
-              <div style="font-size:0.82rem;color:var(--muted);margin-top:2px;">
-                <strong>${esc(r.testTitle)}</strong> • ${catLabel}
-              </div>
-            </div>
-            <div style="display:flex;gap:7px;flex-wrap:wrap;">
-              ${testData.leaderboardEnabled !== false ? `<button class="btn btn-sm" onclick="openExamLeaderboard()">Leaderboard</button>` : ""}
-              <button class="btn btn-sm btn-teal" onclick="goBackDashboard()">← Back</button>
-            </div>
-          </div>
-
-          <div class="rs-stats">
-            <div class="rs-stat" id="rstat-correct" onclick="setResultFilter('correct')"><h4>Correct</h4><p>${r.correct ?? 0}</p></div>
-            <div class="rs-stat" id="rstat-wrong" onclick="setResultFilter('wrong')"><h4>Wrong</h4><p>${r.wrong ?? 0}</p></div>
-            <div class="rs-stat" id="rstat-unattempted" onclick="setResultFilter('unattempted')"><h4>Unattempted</h4><p>${r.unattempted ?? 0}</p></div>
-            <div class="rs-stat active" id="rstat-all" onclick="setResultFilter('all')"><h4>Accuracy</h4><p>${r.accuracy ?? 0}%</p></div>
-            <div class="rs-stat" onclick="setResultFilter('all')"><h4>Total Marks</h4><p>${r.score ?? 0}</p></div>
-            <div class="rs-stat" onclick="setResultFilter('all')"><h4>Time</h4><p>${LWA.fmtTime(r.timeTakenSeconds || 0)}</p></div>
-          </div>
-          <div class="rs-sync-note">${esc(saveNote || "Saved to student profile attempts.")} • ${esc(r.dateTimeText)} • PDF download is restricted to Admin.</div>
-        </div>
-
-        <div id="resultsList"></div>
-
-        <div class="rs-card" style="margin-top:16px;">
-          ${r.sectionStats.length > 1 ? `
-            <h3 style="color:var(--teal-dark);font-size:0.98rem;margin:0 0 6px;">Section-wise Summary</h3>
-            <div class="table-wrap"><table><thead><tr><th>Section</th><th>Qs</th><th>Correct</th><th>Wrong</th><th>Skip</th><th>Score</th><th>Accuracy</th></tr></thead>
-              <tbody>${r.sectionStats.map(s => `<tr><td><strong>${esc(s.name)}</strong></td><td>${s.total}</td><td style="color:var(--success);font-weight:700;">${s.correct}</td><td style="color:var(--danger);font-weight:700;">${s.wrong}</td><td>${s.unattempted}</td><td><strong>${s.score} / ${s.maxMarks}</strong></td><td>${s.accuracy}%</td></tr>`).join("")}</tbody></table></div>
-          ` : ""}
-          ${LWA.renderAiFeedbackHtml(r, currentProfile.name || "Student")}
-        </div>`;
-      setResultFilter("all", true);
+      el.innerHTML = LWA.buildResultViewHtml(r, {
+        idPrefix: "rstat-",
+        listId: "resultsList",
+        onFilterCall: "setResultFilter",
+        activeFilter: "all",
+        studentName: currentProfile.name || "Student",
+        subtitle: `<strong>${esc(r.testTitle)}</strong> • ${catLabel}`,
+        syncNote: `${saveNote || "Saved to student profile attempts."} • ${r.dateTimeText} • PDF download is restricted to Admin.`,
+        actionsHtml: `
+          ${testData.leaderboardEnabled !== false ? `<button class="btn btn-sm" onclick="openExamLeaderboard()">Leaderboard</button>` : ""}
+          <button class="btn btn-sm btn-teal" onclick="goBackDashboard()">← Back</button>
+        `
+      });
       window.scrollTo({ top: 0, behavior: "smooth" });
     }
 
@@ -642,33 +620,8 @@
         const b = document.getElementById("rstat-" + m);
         if (b) b.classList.toggle("active", m === cur);
       });
-      const allQs = Array.isArray(lastReport?.questions) ? lastReport.questions : [];
-      const numbered = allQs.map((q, origIdx) => ({ ...q, _qNum: origIdx + 1 }));
-      const qs = numbered.filter(q => cur === "all" ? true : q.status === cur);
-
-      document.getElementById("resultsList").innerHTML = qs.length ? qs.map(q => {
-        const scoreHtml = q.status === "correct"
-          ? `<span style="color:var(--success);font-weight:700;">+${q.awarded ?? 1}</span>`
-          : (q.status === "wrong"
-            ? `<span style="color:var(--danger);font-weight:700;">${Number(q.awarded ?? 0) < 0 ? q.awarded : (Number(q.awarded ?? 0) === 0 ? "0" : "-" + Math.abs(q.awarded))}</span>`
-            : `<span style="color:var(--muted);font-weight:700;">0</span>`);
-        const optionsHtml = (q.options || []).map((opt, oi) => {
-          const cls = oi === q.correctIdx ? "rs-opt is-correct" : (oi === q.selectedIdx && q.status === "wrong" ? "rs-opt is-wrong" : "rs-opt");
-          return `<div class="${cls}">${esc(opt)}</div>`;
-        }).join("");
-        return `
-          <div class="rs-qcard">
-            <div class="rs-qlabel">
-              <span>Q${q._qNum}:</span>
-              ${q.sectionName && lastReport.sectionStats.length > 1 ? `<span class="badge badge-teal">${esc(q.sectionName)}</span>` : ""}
-            </div>
-            ${q.passage ? `<div class="expl" style="margin:0 0 10px;"><em>${esc(q.passage)}</em></div>` : ""}
-            <div class="rs-qtext">${esc(q.question)}</div>
-            ${optionsHtml}
-            <div class="rs-score"><strong>Score:</strong> ${scoreHtml}</div>
-            ${q.explanation ? `<div class="rs-expl"><span class="rs-expl-title">Explanation:</span>${esc(q.explanation)}</div>` : ""}
-          </div>`;
-      }).join("") : `<div class="rs-card" style="text-align:center;color:var(--muted);">No questions in this filter. Click <strong>Accuracy</strong> to view all.</div>`;
+      const secStats = LWA.computeSectionStats(lastReport);
+      document.getElementById("resultsList").innerHTML = LWA.buildResultQuestionsHtml(lastReport, cur, { showSectionBadges: secStats.length > 1 });
     };
 
     window.openExamLeaderboard = async () => {
@@ -718,6 +671,7 @@
           const stu = (JSON.parse(localStorage.getItem(DEMO_STORE_KEY) || "{}").students || []).find(s => s.email === currentEmail);
           currentProfile = { name: stu?.name || "Shambhu Das", enrollmentNo: stu?.enrollmentNo || "LWA-2026-001", batches: LWA.normalizeBatches(stu?.batches, stu?.batch), photoBase64: stu?.photoBase64 || "" };
         } catch {}
+        LWA.applyWatermark(document.getElementById("resultWatermark"), `${currentProfile.name || "Student"} • ${currentProfile.enrollmentNo || currentEmail}`);
         await loadTest(testId); return;
       }
       if (!user) { location.replace("index.html"); return; }
@@ -738,6 +692,7 @@
       } else {
         currentProfile = { name: user.displayName || "Visitor", enrollmentNo: "", batches: [], photoBase64: "" };
       }
+      LWA.applyWatermark(document.getElementById("resultWatermark"), `${currentProfile.name || "Student"} • ${currentProfile.enrollmentNo || currentEmail}`);
       try { await loadTest(testId); } catch (err) { showError("Failed to load exam: " + err.message); }
     });
   </script>

@@ -208,10 +208,10 @@
     }
     .result-overlay.open { display: block; }
     .result-watermark-layer {
-      position: fixed; inset: 0; pointer-events: none; z-index: 145;
+      position: fixed; inset: 0; pointer-events: none; z-index: 240;
+      background-repeat: repeat; background-position: 0 0;
     }
     .result-inner { max-width: 920px; margin: 0 auto; position: relative; z-index: 146; }
-
     .table-wrap { width: 100%; overflow-x: auto; border: 1px solid var(--border); border-radius: 12px; margin: 12px 0; }
     table { width: 100%; border-collapse: collapse; font-size: 0.86rem; min-width: 480px; }
     th, td { padding: 9px 12px; text-align: left; border-bottom: 1px solid var(--border); }
@@ -261,7 +261,7 @@
     body.dark .rs-opt.is-wrong { background: rgba(239, 68, 68, 0.16); border-color: #f87171; }
     .expl { margin-top: 8px; padding: 9px 11px; border-radius: 9px; background: var(--surface); border: 1px dashed var(--border); font-size: 0.83rem; color: var(--muted); line-height: 1.45; }
 
-    .modal-bg { position: fixed; inset: 0; background: rgba(15,23,42,0.65); display: none; justify-content: center; align-items: center; padding: 14px; z-index: 180; }
+    .modal-bg { position: fixed; inset: 0; background: rgba(15,23,42,0.65); display: none; justify-content: center; align-items: center; padding: 14px; z-index: 320; }
     .modal-bg.open { display: flex; }
     .modal-box { background: var(--surface); border-top: 5px solid var(--teal); border-radius: 16px; width: 100%; max-width: 720px; max-height: 86dvh; overflow-y: auto; padding: 20px; }
     .modal-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; gap: 10px; }
@@ -381,22 +381,22 @@
       <div class="tests-grid" id="testsGrid"></div>
     </section>
 
-    <!-- TAB 3: Results (Segregated: Live Mocks vs Practice Exams) -->
+    <!-- TAB 3: Results (Two Buttons: Live Mocks & Practice Exams) -->
     <section class="card" id="tab-results" style="display:none;">
       <h2>Results &amp; Attempt History</h2>
-      <p class="muted-note">Separated into <strong>Live Mocks</strong> and <strong>Practice Exams</strong>. Click <strong>View Result</strong> to open your full AI feedback, charts &amp; leaderboard.</p>
+      <p class="muted-note">Select <strong>Live Mocks</strong> or <strong>Practice Exams</strong> to view your respective results, AI feedback, charts &amp; leaderboard.</p>
 
-      <div class="section-divider">
-        <h3>Live Mocks Results</h3>
-        <span class="badge badge-blue" id="resLiveCount">0</span>
+      <div class="sub-tabs">
+        <button class="sub-tab active" id="resCatLive" onclick="switchResultCat('live_mock')">Live Mocks <span class="tab-pill" id="resLiveCount">0</span></button>
+        <button class="sub-tab" id="resCatPractice" onclick="switchResultCat('practice')">Practice Exams <span class="tab-pill" id="resPracticeCount">0</span></button>
       </div>
-      <ul class="attempt-list" id="attemptListLive"><li style="color:var(--muted);">No Live Mock attempts yet.</li></ul>
 
-      <div class="section-divider" style="margin-top:24px;">
-        <h3>Practice Exams Results</h3>
-        <span class="badge badge-lb" id="resPracticeCount">0</span>
+      <div id="resWrapLive">
+        <ul class="attempt-list" id="attemptListLive"><li style="color:var(--muted);">No Live Mock attempts yet.</li></ul>
       </div>
-      <ul class="attempt-list" id="attemptListPractice"><li style="color:var(--muted);">No Practice Exam attempts yet.</li></ul>
+      <div id="resWrapPractice" style="display:none;">
+        <ul class="attempt-list" id="attemptListPractice"><li style="color:var(--muted);">No Practice Exam attempts yet.</li></ul>
+      </div>
     </section>
 
     <!-- TAB 4: Profile -->
@@ -828,58 +828,42 @@
     }
 
     let activeResultFilter = "all";
+    let currentResultCat = "live_mock";
+
+    window.switchResultCat = (cat) => {
+      currentResultCat = cat === "practice" ? "practice" : "live_mock";
+      const liveBtn = document.getElementById("resCatLive");
+      const pracBtn = document.getElementById("resCatPractice");
+      const liveWrap = document.getElementById("resWrapLive");
+      const pracWrap = document.getElementById("resWrapPractice");
+      if (liveBtn) liveBtn.classList.toggle("active", currentResultCat === "live_mock");
+      if (pracBtn) pracBtn.classList.toggle("active", currentResultCat === "practice");
+      if (liveWrap) liveWrap.style.display = currentResultCat === "live_mock" ? "block" : "none";
+      if (pracWrap) pracWrap.style.display = currentResultCat === "practice" ? "block" : "none";
+    };
 
     window.viewAttemptReport = (attemptId) => {
       const rec = attemptsCache.find(a => a.id === attemptId); if (!rec) return;
       activeResultRec = rec;
       activeResultFilter = "all";
       const wmText = `${currentProfile.name || "Student"} • ${currentProfile.enrollmentNo || currentEmail}`;
-      document.getElementById("resultWatermarkLayer").setAttribute("style", LWA.renderWatermarkStyle(wmText));
-      const secStats = LWA.computeSectionStats(rec);
+      LWA.applyWatermark(document.getElementById("resultWatermarkLayer"), wmText);
       const catLabel = LWA.inferExamCategory(rec) === "live_mock" ? "Live Mock" : "Practice Exam";
 
-      document.getElementById("resultOverlayBody").innerHTML = `
-        <div class="rs-card">
-          <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:8px;">
-            <div>
-              <h2 style="color:var(--teal-dark);font-size:1.25rem;margin:0;">Results Summary</h2>
-              <div style="font-size:0.82rem;color:var(--muted);margin-top:2px;">
-                <strong>${esc(rec.testTitle || "Test")}</strong> • ${catLabel}
-              </div>
-            </div>
-            <div style="display:flex;gap:7px;flex-wrap:wrap;">
-              <button class="btn btn-sm" data-theme-toggle="1" onclick="LWA.toggleTheme()">${document.body.classList.contains("dark") ? "☀ Light" : "🌙 Dark"}</button>
-              ${rec.testId ? `<button class="btn btn-sm" onclick="openLeaderboard('${jsAttr(rec.testId)}','${jsAttr(rec.testTitle || "Test")}')">Leaderboard</button>` : ""}
-              <button class="btn btn-sm btn-teal" onclick="closeResultOverlay()">← Back</button>
-            </div>
-          </div>
-
-          <div class="rs-stats">
-            <div class="rs-stat" id="rstat-correct" onclick="renderReportFilter('correct')"><h4>Correct</h4><p>${rec.correct ?? 0}</p></div>
-            <div class="rs-stat" id="rstat-wrong" onclick="renderReportFilter('wrong')"><h4>Wrong</h4><p>${rec.wrong ?? 0}</p></div>
-            <div class="rs-stat" id="rstat-unattempted" onclick="renderReportFilter('unattempted')"><h4>Unattempted</h4><p>${rec.unattempted ?? 0}</p></div>
-            <div class="rs-stat active" id="rstat-all" onclick="renderReportFilter('all')"><h4>Accuracy</h4><p>${rec.accuracy ?? 0}%</p></div>
-            <div class="rs-stat" onclick="renderReportFilter('all')"><h4>Total Marks</h4><p>${rec.score ?? 0}</p></div>
-            <div class="rs-stat" onclick="renderReportFilter('all')"><h4>Time</h4><p>${LWA.fmtTime(rec.timeTakenSeconds || 0)}</p></div>
-          </div>
-          <div class="rs-sync-note">Saved to student profile attempts. • ${esc(fmtDate(rec.submittedAt) || rec.dateTimeText)} • PDF download is restricted to Admin.</div>
-        </div>
-
-        <div id="reportQuestionsList"></div>
-
-        <div class="rs-card" style="margin-top:16px;">
-          ${secStats.length > 1 ? `
-            <h3 style="color:var(--teal-dark);font-size:0.98rem;margin:0 0 6px;">Section-wise Summary</h3>
-            <div class="table-wrap">
-              <table>
-                <thead><tr><th>Section</th><th>Qs</th><th>Correct</th><th>Wrong</th><th>Skip</th><th>Score</th><th>Accuracy</th></tr></thead>
-                <tbody>${secStats.map(s => `<tr><td><strong>${esc(s.name)}</strong></td><td>${s.total}</td><td style="color:var(--success);font-weight:700;">${s.correct}</td><td style="color:var(--danger);font-weight:700;">${s.wrong}</td><td>${s.unattempted}</td><td><strong>${s.score} / ${s.maxMarks}</strong></td><td>${s.accuracy}%</td></tr>`).join("")}</tbody>
-              </table>
-            </div>
-          ` : ""}
-          ${LWA.renderAiFeedbackHtml(rec, currentProfile.name || "Student")}
-        </div>`;
-      renderReportFilter("all");
+      document.getElementById("resultOverlayBody").innerHTML = LWA.buildResultViewHtml(rec, {
+        idPrefix: "rstat-",
+        listId: "reportQuestionsList",
+        onFilterCall: "renderReportFilter",
+        activeFilter: "all",
+        studentName: currentProfile.name || "Student",
+        subtitle: `<strong>${esc(rec.testTitle || "Test")}</strong> • ${catLabel}`,
+        syncNote: `Saved to student profile attempts. • ${fmtDate(rec.submittedAt) || rec.dateTimeText} • PDF download is restricted to Admin.`,
+        actionsHtml: `
+          <button class="btn btn-sm" data-theme-toggle="1" onclick="LWA.toggleTheme()">${document.body.classList.contains("dark") ? "☀ Light" : "🌙 Dark"}</button>
+          ${rec.testId ? `<button class="btn btn-sm" onclick="openLeaderboard('${jsAttr(rec.testId)}','${jsAttr(rec.testTitle || "Test")}')">Leaderboard</button>` : ""}
+          <button class="btn btn-sm btn-teal" onclick="closeResultOverlay()">← Back</button>
+        `
+      });
       document.getElementById("resultOverlay").classList.add("open");
     };
 
@@ -890,38 +874,8 @@
         const el = document.getElementById("rstat-" + m);
         if (el) el.classList.toggle("active", m === cur);
       });
-      const allQs = Array.isArray(activeResultRec?.questions) ? activeResultRec.questions : [];
-      const numbered = allQs.map((q, origIdx) => ({ ...q, _qNum: origIdx + 1 }));
-      const qs = numbered.filter(q => cur === "all" ? true : q.status === cur);
-
-      document.getElementById("reportQuestionsList").innerHTML = qs.length ? qs.map(q => {
-        const scoreHtml = q.status === "correct"
-          ? `<span style="color:var(--success);font-weight:700;">+${q.awarded ?? 1}</span>`
-          : (q.status === "wrong"
-            ? `<span style="color:var(--danger);font-weight:700;">${Number(q.awarded ?? 0) < 0 ? q.awarded : (Number(q.awarded ?? 0) === 0 ? "0" : "-" + Math.abs(q.awarded))}</span>`
-            : `<span style="color:var(--muted);font-weight:700;">0</span>`);
-        const optionsHtml = Array.isArray(q.options) && q.options.length
-          ? q.options.map((opt, oi) => {
-              const cls = oi === q.correctIdx ? "rs-opt is-correct" : (oi === q.selectedIdx && q.status === "wrong" ? "rs-opt is-wrong" : "rs-opt");
-              return `<div class="${cls}">${esc(opt)}</div>`;
-            }).join("")
-          : `
-            <div class="rs-opt is-correct">${esc(q.correctAnswer || "—")}</div>
-            ${q.status === "wrong" && q.selected ? `<div class="rs-opt is-wrong">Your answer: ${esc(q.selected)}</div>` : ""}
-          `;
-        return `
-          <div class="rs-qcard">
-            <div class="rs-qlabel">
-              <span>Q${q._qNum}:</span>
-              ${q.sectionName ? `<span class="badge badge-lb">${esc(q.sectionName)}</span>` : ""}
-            </div>
-            ${q.passage ? `<div class="expl" style="margin:0 0 10px;"><em>${esc(q.passage)}</em></div>` : ""}
-            <div class="rs-qtext">${esc(q.question || "")}</div>
-            ${optionsHtml}
-            <div class="rs-score"><strong>Score:</strong> ${scoreHtml}</div>
-            ${q.explanation ? `<div class="rs-expl"><span class="rs-expl-title">Explanation:</span>${esc(q.explanation)}</div>` : ""}
-          </div>`;
-      }).join("") : `<div class="rs-card" style="text-align:center;color:var(--muted);">No questions in this filter. Click <strong>Accuracy</strong> to view all.</div>`;
+      const secStats = LWA.computeSectionStats(activeResultRec);
+      document.getElementById("reportQuestionsList").innerHTML = LWA.buildResultQuestionsHtml(activeResultRec, cur, { showSectionBadges: secStats.length > 1 });
     };
 
     onAuthStateChanged(auth, async (user) => {

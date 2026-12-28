@@ -683,12 +683,14 @@
     </div>
   </div>
 
-  <!-- Secondary Modal (Attempt Breakdown + AI Charts + Admin PDF) -->
+  <!-- Secondary Modal (Exact Results Summary Interface + @m!T Watermark + AI Charts + Admin-Only PDF) -->
   <div class="modal-bg" id="subModal" style="z-index:260;" onclick="if(event.target===this) closeSubModal()">
-    <div class="modal-box">
+    <div id="subModalWatermark" class="lwa-wm-fixed" style="z-index:275;"></div>
+    <div class="modal-box" style="max-width:960px; position:relative; z-index:265;">
       <div class="modal-top">
-        <h3 id="subModalTitle">Breakdown</h3>
+        <h3 id="subModalTitle">Result</h3>
         <div style="display:flex;gap:6px;flex-wrap:wrap;">
+          <button class="btn btn-sm" data-theme-toggle="1" onclick="LWA.toggleTheme()">🌙 Dark</button>
           <button class="btn btn-sm btn-teal" id="subModalPdfBtn" style="display:none;">📄 Download PDF</button>
           <button class="btn btn-sm btn-outline" onclick="closeSubModal()">Close</button>
         </div>
@@ -2108,7 +2110,7 @@
               <div><strong>${esc(a.testTitle || a.testId)}</strong> <span class="badge badge-blue">${cat}</span>
               <div style="font-size:0.8rem;color:var(--muted);">Score: <strong>${a.score ?? 0}</strong> • Acc: <strong>${a.accuracy ?? 0}%</strong> • ${esc(fmtDate(a.submittedAt || a.dateTimeText))}</div></div>
               <div style="display:flex;gap:6px;flex-wrap:wrap;">
-                <button class="btn btn-xs btn-teal" onclick="openAttemptBreakdown('${jsAttr(a.id)}')">View Breakdown</button>
+                <button class="btn btn-xs btn-teal" onclick="openAttemptBreakdown('${jsAttr(a.id)}')">View Result</button>
                 <button class="btn btn-xs btn-outline" onclick="adminDownloadPdf('${jsAttr(a.id)}')">📄 PDF</button>
               </div>
             </li>`;
@@ -2136,36 +2138,47 @@
       if (rec && inspectStudentRef) LWA.openAdminPdfReport(inspectStudentRef, rec);
     };
 
+    let adminActiveFilter = "all";
+    let adminActiveRec = null;
+
     window.openAttemptBreakdown = (attId) => {
       const rec = inspectAttemptsCache.find(a => a.id === attId); if (!rec) return;
-      const qs = Array.isArray(rec.questions) ? rec.questions : [];
-      window.__adminReportQs = qs;
-      document.getElementById("subModalTitle").textContent = `${rec.testTitle || "Test"} — Admin Report`;
+      adminActiveRec = rec;
+      adminActiveFilter = "all";
+      const stuName = inspectStudentRef?.name || "Student";
+      const stuEnroll = inspectStudentRef?.enrollmentNo || inspectStudentRef?.email || "Student";
+      LWA.applyWatermark(document.getElementById("subModalWatermark"), `${stuName} • ${stuEnroll}`);
+
+      document.getElementById("subModalTitle").textContent = `${rec.testTitle || "Test"} — ${stuName}`;
       const pdfBtn = document.getElementById("subModalPdfBtn");
       pdfBtn.style.display = "inline-flex";
       pdfBtn.onclick = () => LWA.openAdminPdfReport(inspectStudentRef, rec);
-      document.getElementById("subModalBody").innerHTML = `
-        <div style="margin-bottom:10px;font-size:0.88rem;">Score: <strong>${rec.score ?? 0}</strong> | Accuracy: <strong>${rec.accuracy ?? 0}%</strong> | Correct: <strong>${rec.correct ?? 0}</strong> | Wrong: <strong>${rec.wrong ?? 0}</strong> | Skip: <strong>${rec.unattempted ?? 0}</strong></div>
-        ${LWA.renderAiFeedbackHtml(rec, inspectStudentRef?.name || "Student")}
-        <div style="display:flex;gap:6px;flex-wrap:wrap;margin:10px 0;">
-          <button class="btn btn-xs btn-teal" onclick="renderAdminReportQs('all')">All (${qs.length})</button>
-          <button class="btn btn-xs btn-outline" onclick="renderAdminReportQs('correct')">Correct</button>
-          <button class="btn btn-xs btn-outline" onclick="renderAdminReportQs('wrong')">Wrong</button>
-          <button class="btn btn-xs btn-outline" onclick="renderAdminReportQs('unattempted')">Unattempted</button>
-        </div>
-        <div id="adminReportQsList"></div>`;
-      renderAdminReportQs("all");
+
+      const catLabel = LWA.inferExamCategory(rec) === "live_mock" ? "Live Mock" : "Practice Exam";
+      document.getElementById("subModalBody").innerHTML = LWA.buildResultViewHtml(rec, {
+        idPrefix: "admstat-",
+        listId: "adminReportQsList",
+        onFilterCall: "renderAdminReportQs",
+        activeFilter: "all",
+        studentName: stuName,
+        subtitle: `<strong>${esc(rec.testTitle || "Test")}</strong> • ${catLabel} • ${esc(stuName)}`,
+        syncNote: `Saved to student profile attempts. • ${esc(fmtDate(rec.submittedAt || rec.dateTimeText))} • Admin view (PDF download enabled).`,
+        actionsHtml: ``
+      });
+      window.__admStuRef = inspectStudentRef;
+      window.__admRecRef = rec;
       document.getElementById("subModal").classList.add("open");
     };
 
     window.renderAdminReportQs = (mode) => {
-      const list = (window.__adminReportQs || []).filter(q => mode === "all" ? true : q.status === mode);
-      document.getElementById("adminReportQsList").innerHTML = list.length ? list.map((q, idx) => `
-        <div class="q-review q-${q.status === "correct" ? "ok" : q.status === "wrong" ? "bad" : "skip"}">
-          <div style="font-weight:700;margin-bottom:4px;">Q${idx + 1}. ${esc(q.question || "")}</div>
-          <div style="font-size:0.84rem;">Selected: <strong>${esc(q.selected || "Unattempted")}</strong> | Correct: <strong>${esc(q.correctAnswer || "")}</strong></div>
-          ${q.explanation ? `<div style="color:var(--muted);font-size:0.81rem;margin-top:4px;">${esc(q.explanation)}</div>` : ""}
-        </div>`).join("") : `<div class="empty-msg">No questions in this filter.</div>`;
+      adminActiveFilter = (adminActiveFilter === mode && mode !== "all") ? "all" : mode;
+      const cur = adminActiveFilter;
+      ["correct", "wrong", "unattempted", "all"].forEach(m => {
+        const el = document.getElementById("admstat-" + m);
+        if (el) el.classList.toggle("active", m === cur);
+      });
+      const secStats = LWA.computeSectionStats(adminActiveRec);
+      document.getElementById("adminReportQsList").innerHTML = LWA.buildResultQuestionsHtml(adminActiveRec, cur, { showSectionBadges: secStats.length > 1 });
     };
 
     window.closeAdminModal = () => document.getElementById("adminModal").classList.remove("open");

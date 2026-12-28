@@ -82,7 +82,8 @@
 <script src="lwa_shared.js"></script>
 <style>
   @media print { html, body { display: none !important; visibility: hidden !important; } }
-  body.dark { background: #0f172a !important; color: #e2e8f0 !important; }
+  body { --surface: #fff; --surface-soft: #f1f5f9; --border: #cbd5e1; --text: #1e293b; --teal: #14a098; --teal-dark: #0f857e; --teal-tint: rgba(20,160,152,0.12); --success: #16a34a; --danger: #dc2626; }
+  body.dark { --surface: #182234; --surface-soft: #1e293b; --border: #334155; --text: #e2e8f0; --muted: #94a3b8; --teal: #2dd4bf; --teal-dark: #14b8a6; --teal-tint: rgba(45,212,191,0.14); --success: #4ade80; --danger: #f87171; background: #0f172a !important; color: #e2e8f0 !important; }
   body.dark header, body.dark .card, body.dark .fbar, body.dark #palette, body.dark .modal-content { background: #182234 !important; color: #e2e8f0 !important; border-color: #334155 !important; }
   body.dark .opt, body.dark .stat, body.dark .explanation { background: #1e293b !important; color: #e2e8f0 !important; border-color: #334155 !important; }
   body.dark .btn-ghost { background: #1e293b !important; color: #2dd4bf !important; border-color: #2dd4bf !important; }
@@ -90,11 +91,18 @@
 </style>
 <script>
   document.addEventListener("DOMContentLoaded", () => {
-    if (window.LWA) { LWA.applyStoredTheme(); LWA.initProtection({ blockPrint: true }); }
+    if (window.LWA) {
+      LWA.applyStoredTheme();
+      LWA.initProtection({ blockPrint: true });
+      LWA.ensureResultStyles();
+      const wm = document.getElementById("lwaWatermark");
+      if (wm) LWA.applyWatermark(wm, "Learn With am!T");
+    }
   });
 </script>
 </head>
 <body>
+<div id="lwaWatermark" class="lwa-wm-fixed" style="z-index:250;"></div>
 
 <header id="mainHeader">
   <div class="header-inner" id="headerControls">
@@ -2863,50 +2871,37 @@ async function submitQuiz(isFilterRedraw = false){
   const res = computeResults();
   lastStats = res;
 
-  let reviewHTML = `<div class="card"><h3 style="color:var(--accent-dark);margin:0 0 10px">Results Summary</h3>
-    <div class="stats">
-      <div class="stat ${currentFilter==='correct'?'active-filter':''}" onclick="filterResults('correct')"><h4>Correct</h4><p>${res.correct}</p></div>
-      <div class="stat ${currentFilter==='wrong'?'active-filter':''}" onclick="filterResults('wrong')"><h4>Wrong</h4><p>${res.wrong}</p></div>
-      <div class="stat ${currentFilter==='unattempted'?'active-filter':''}" onclick="filterResults('unattempted')"><h4>Unattempted</h4><p>${res.unattempted}</p></div>
-      <div class="stat ${currentFilter==='all'?'active-filter':''}" onclick="filterResults('all')"><h4>Accuracy</h4><p>${res.accuracy}%</p></div>
-      <div class="stat" onclick="filterResults('all')"><h4>Total Marks</h4><p>${res.totalMarks}</p></div>
-      <div class="stat" onclick="filterResults('all')"><h4>Time</h4><p>${fmt(seconds)}</p></div>
-    </div>
-    <div id="syncStatus" class="sync-note"></div>
-  </div>`;
+  const rec = {
+    testId: TEST_ID,
+    testTitle: QUIZ_TITLE,
+    examCategory: (JSON.parse(sessionStorage.getItem("lwa_active_test") || "{}").examCategory) || "live_mock",
+    score: res.totalMarks,
+    maxMarks: res.maxMarks,
+    timeTakenSeconds: seconds,
+    accuracy: res.accuracy,
+    correct: res.correct,
+    wrong: res.wrong,
+    unattempted: res.unattempted,
+    questions: res.detailedItems
+  };
+  window.__rajLastRec = rec;
 
-  QUESTIONS.forEach((q, i) => {
-    const qid = q.id ?? i;
-    const ans = answers[qid];
-    const isCorrect = ans && String(ans) === String(q.answer);
-    const isUnattempted = !ans;
-    const isWrong = ans && !isCorrect;
-
-    if(currentFilter === "correct" && !isCorrect) return;
-    if(currentFilter === "wrong" && !isWrong) return;
-    if(currentFilter === "unattempted" && !isUnattempted) return;
-
-    const cs = getPos(q);
-    const ns = getNeg(q);
-    reviewHTML += `<div class="card"><div style="font-weight:700;margin-bottom:8px">Q${i+1}: ${q.question}</div>`;
-    ["option_1","option_2","option_3","option_4","option_5"].forEach((k, j) => {
-      if(!q[k]) return;
-      const idx = j + 1;
-      const isOptCorrect = String(idx) === String(q.answer);
-      const isUser = ans && String(idx) === String(ans);
-      let style = "padding:8px 10px;margin:6px 0;border-radius:8px;";
-      if(isOptCorrect) style += "border:2px solid var(--success);background:rgba(31,158,90,0.12);";
-      else if(isUser && !isOptCorrect) style += "border:2px solid var(--danger);background:rgba(200,45,63,0.12);";
-      else style += "border:1px solid #eee;background:#fafbfd;";
-      reviewHTML += `<div style="${style}">${q[k]}</div>`;
+  if (window.LWA && typeof LWA.buildResultViewHtml === "function") {
+    el("results").innerHTML = LWA.buildResultViewHtml(rec, {
+      idPrefix: "rstat-",
+      listId: "rajResultsList",
+      syncId: "syncStatus",
+      onFilterCall: "filterResults",
+      activeFilter: currentFilter,
+      studentName: window.__lwaStudentName || "Student",
+      syncNote: isFilterRedraw ? (el("syncStatus")?.textContent || "Saved to student profile attempts.") : "Saved to student profile attempts. • PDF download is restricted to Admin.",
+      actionsHtml: `
+        <button class="btn-ghost" data-theme-toggle="1" onclick="LWA.toggleTheme()">${document.body.classList.contains("dark") ? "☀ Light" : "🌙 Dark"}</button>
+        <button class="btn" onclick="location.reload()">Re-Attempt</button>
+        <button class="btn-ghost" onclick="window.location.href='dashboard.html'">← Dashboard</button>
+      `
     });
-    const score = isCorrect ? `<span style="color:var(--success)">+${cs}</span>` : (ans ? `<span style="color:var(--danger)">-${ns}</span>` : `<span style="color:var(--muted)">0</span>`);
-    reviewHTML += `<div style="margin-top:8px"><strong>Score:</strong> ${score}</div>`;
-    if(q.solution_text) reviewHTML += `<div class="explanation" style="display:block;margin-top:8px"><strong>Explanation:</strong> ${q.solution_text}</div>`;
-    reviewHTML += `</div>`;
-  });
-
-  el("results").innerHTML = reviewHTML;
+  }
   el("results").style.display = "block";
   el("quizCard").style.display = "none";
   el("floatBar").style.display = "none";
@@ -2919,6 +2914,7 @@ async function submitQuiz(isFilterRedraw = false){
       <h1>${QUIZ_TITLE}</h1>
     </div>
     <div style="display:flex;align-items:center;gap:10px">
+      <button class="btn-ghost" data-theme-toggle="1" onclick="LWA.toggleTheme()">${document.body.classList.contains("dark") ? "☀ Light" : "🌙 Dark"}</button>
       <button class="btn" onclick="location.reload()">Re-Attempt</button>
     </div>
   `;
@@ -2940,14 +2936,22 @@ async function submitQuiz(isFilterRedraw = false){
       questions: res.detailedItems
     });
     if(statusEl){
-      statusEl.textContent = out?.ok ? "Saved to student profile attempts." : "Offline/guest mode: local result shown.";
+      statusEl.textContent = out?.ok ? "Saved to student profile attempts. • PDF download is restricted to Admin." : "Offline/guest mode: local result shown. • PDF download is restricted to Admin.";
     }
   }
 }
 
 function filterResults(type){
   currentFilter = (currentFilter === type && type !== "all") ? "all" : type;
-  submitQuiz(true);
+  ["correct", "wrong", "unattempted", "all"].forEach((m) => {
+    const b = el("rstat-" + m);
+    if (b) b.classList.toggle("active", m === currentFilter);
+  });
+  if (window.LWA && window.__rajLastRec && el("rajResultsList")) {
+    el("rajResultsList").innerHTML = LWA.buildResultQuestionsHtml(window.__rajLastRec, currentFilter, { showSectionBadges: false });
+  } else {
+    submitQuiz(true);
+  }
 }
 
 function attachListeners(){
@@ -3018,7 +3022,7 @@ window.addEventListener("DOMContentLoaded", init);
 
 <script type="module">
   import { initializeApp, getApps } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
-  import { getAuth } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+  import { getAuth, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
   import { getFirestore, doc, getDoc, setDoc, addDoc, collection, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
   const firebaseConfig = {
@@ -3033,6 +3037,27 @@ window.addEventListener("DOMContentLoaded", init);
   const app = getApps().length ? getApps()[0] : initializeApp(firebaseConfig);
   const auth = getAuth(app);
   const db = getFirestore(app);
+
+  onAuthStateChanged(auth, async (user) => {
+    const wm = document.getElementById("lwaWatermark");
+    if (!user) {
+      if (wm && window.LWA) LWA.applyWatermark(wm, "Learn With am!T");
+      return;
+    }
+    const email = (user.email || "").toLowerCase().trim();
+    let name = user.displayName || "Student";
+    let enroll = email;
+    try {
+      const pSnap = await getDoc(doc(db, "student_profiles", email));
+      if (pSnap.exists()) {
+        const p = pSnap.data() || {};
+        name = p.name || name;
+        enroll = p.enrollmentNo || email;
+      }
+    } catch {}
+    window.__lwaStudentName = name;
+    if (wm && window.LWA) LWA.applyWatermark(wm, `${name} • ${enroll}`);
+  });
 
   window.__lwaSyncAttempt = async (payload) => {
     const user = auth.currentUser;

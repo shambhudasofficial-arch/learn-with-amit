@@ -33,6 +33,7 @@
     document.body.classList.toggle("dark", saved === "dark");
     document.documentElement.classList.toggle("dark", saved === "dark");
     updateThemeButtons(saved);
+    refreshWatermarks();
   }
 
   function updateThemeButtons(theme) {
@@ -54,6 +55,7 @@
     document.body.classList.toggle("dark", next === "dark");
     document.documentElement.classList.toggle("dark", next === "dark");
     updateThemeButtons(next);
+    refreshWatermarks();
     return next;
   }
 
@@ -388,17 +390,192 @@
     `;
   }
 
-  function buildWatermarkSvgDataUrl(labelText) {
-    const clean = String(labelText || "Learn With am!T").slice(0, 72);
-    const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="320" height="200">
-      <text x="160" y="100" fill="rgba(15,118,110,0.14)" font-family="Segoe UI, Arial, sans-serif" font-size="14" font-weight="700" text-anchor="middle" transform="rotate(-24 160 100)">${esc(clean)}</text>
-      <text x="160" y="122" fill="rgba(15,23,42,0.09)" font-family="Segoe UI, Arial, sans-serif" font-size="11" font-weight="600" text-anchor="middle" transform="rotate(-24 160 100)">Learn With am!T • Confidential</text>
+  function buildWatermarkSvgDataUrl(labelText, opts = {}) {
+    const isDark = opts.forPrint ? false : (document.body && document.body.classList.contains("dark"));
+    const mainFill = isDark ? "rgba(94,234,212,0.13)" : "rgba(15,118,110,0.14)";
+    const subFill = isDark ? "rgba(226,232,240,0.08)" : "rgba(15,23,42,0.085)";
+    const subRaw = String(labelText || "").trim();
+    const sub = subRaw ? subRaw.slice(0, 64) : "Learn With am!T";
+    const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="280" height="190">
+      <text x="140" y="92" fill="${mainFill}" font-family="Segoe UI, Arial, sans-serif" font-size="24" font-weight="900" letter-spacing="1.5" text-anchor="middle" transform="rotate(-24 140 92)">@m!T</text>
+      <text x="140" y="114" fill="${subFill}" font-family="Segoe UI, Arial, sans-serif" font-size="10.5" font-weight="600" text-anchor="middle" transform="rotate(-24 140 114)">${esc(sub)}</text>
     </svg>`;
     return `url("data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}")`;
   }
 
-  function renderWatermarkStyle(labelText) {
-    return `background-image:${buildWatermarkSvgDataUrl(labelText)};background-repeat:repeat;background-position:0 0;`;
+  function renderWatermarkStyle(labelText, opts = {}) {
+    return `background-image:${buildWatermarkSvgDataUrl(labelText, opts)};background-repeat:repeat;background-position:0 0;`;
+  }
+
+  function applyWatermark(el, labelText) {
+    if (!el) return;
+    const lbl = String(labelText || "Learn With am!T").trim();
+    el.setAttribute("data-lwa-watermark", "1");
+    el.setAttribute("data-lwa-wm-label", lbl);
+    el.style.backgroundImage = buildWatermarkSvgDataUrl(lbl);
+    el.style.backgroundRepeat = "repeat";
+    el.style.backgroundPosition = "0 0";
+  }
+
+  function refreshWatermarks() {
+    document.querySelectorAll("[data-lwa-watermark='1']").forEach((el) => {
+      const lbl = el.getAttribute("data-lwa-wm-label") || "Learn With am!T";
+      el.style.backgroundImage = buildWatermarkSvgDataUrl(lbl);
+    });
+  }
+
+  function ensureResultStyles() {
+    if (document.getElementById("lwa-unified-result-css")) return;
+    const style = document.createElement("style");
+    style.id = "lwa-unified-result-css";
+    style.textContent = `
+      .rs-card {
+        background: var(--surface, #fafcfd); border: 1px solid var(--border, #cbd5e1); border-radius: 14px;
+        padding: 18px 20px; margin-bottom: 14px; box-shadow: 0 4px 14px rgba(15,23,42,0.05);
+        color: var(--text, #1e293b);
+      }
+      .rs-stats { display: grid; grid-template-columns: repeat(6, 1fr); gap: 10px; margin: 12px 0 10px; }
+      @media (max-width: 720px) { .rs-stats { grid-template-columns: repeat(3, 1fr); } }
+      @media (max-width: 420px) { .rs-stats { grid-template-columns: repeat(2, 1fr); } }
+      .rs-stat {
+        background: var(--surface-soft, #f1f5f9); border: 1.5px solid var(--border, #cbd5e1); border-radius: 11px;
+        padding: 12px 8px; text-align: center; cursor: pointer; transition: 0.14s ease;
+      }
+      .rs-stat:hover { border-color: var(--teal, #0d9488); transform: translateY(-1px); }
+      .rs-stat.active { border: 2px solid var(--teal, #0d9488); background: var(--teal-tint, rgba(13,148,136,0.11)); box-shadow: 0 2px 10px rgba(13,148,136,0.14); }
+      .rs-stat h4 { font-size: 0.78rem; font-weight: 800; color: var(--teal-dark, #0f766e); margin: 0 0 6px; }
+      .rs-stat p { font-size: 1.25rem; font-weight: 800; color: var(--text, #1e293b); margin: 0; font-variant-numeric: tabular-nums; }
+      .rs-sync-note { font-size: 0.8rem; color: var(--muted, #475569); margin-top: 6px; }
+
+      .rs-qcard {
+        background: var(--surface, #fafcfd); border: 1px solid var(--border, #cbd5e1); border-radius: 14px;
+        padding: 18px 20px; margin-bottom: 14px; box-shadow: 0 4px 12px rgba(15,23,42,0.045);
+        color: var(--text, #1e293b);
+      }
+      .rs-qlabel { font-size: 0.94rem; font-weight: 800; color: var(--text, #1e293b); margin-bottom: 6px; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+      .rs-sec-pill { font-size: 0.72rem; font-weight: 800; padding: 2px 9px; border-radius: 999px; background: var(--teal-tint, rgba(13,148,136,0.12)); color: var(--teal-dark, #0f766e); }
+      .rs-passage { margin: 0 0 10px; padding: 9px 11px; border-radius: 9px; background: var(--surface-soft, #f1f5f9); border: 1px dashed var(--border, #cbd5e1); font-size: 0.84rem; color: var(--muted, #475569); line-height: 1.45; }
+      .rs-qtext { font-size: 1rem; font-weight: 700; color: var(--text, #1e293b); line-height: 1.55; margin-bottom: 12px; white-space: pre-wrap; }
+      .rs-opt {
+        padding: 11px 14px; margin: 7px 0; border-radius: 10px;
+        border: 1px solid var(--border, #cbd5e1); background: var(--surface, #fafcfd); color: var(--text, #1e293b);
+        font-size: 0.94rem; line-height: 1.45;
+      }
+      .rs-opt.is-correct { border: 2px solid #16a34a; background: rgba(22, 163, 74, 0.11); }
+      .rs-opt.is-wrong { border: 2px solid #dc2626; background: rgba(220, 38, 38, 0.11); }
+      .rs-score { margin-top: 12px; font-size: 0.92rem; color: var(--text, #1e293b); }
+      .rs-expl {
+        margin-top: 10px; padding: 12px 15px; border-radius: 10px;
+        background: rgba(14, 165, 233, 0.09); border: 1px solid rgba(14, 165, 233, 0.25);
+        border-left: 4px solid var(--teal, #0d9488); font-size: 0.91rem; line-height: 1.55; color: var(--text, #1e293b);
+      }
+      .rs-expl-title { font-weight: 800; color: var(--teal-dark, #0f766e); margin-bottom: 6px; display: block; }
+      .rs-table-wrap { width: 100%; overflow-x: auto; border: 1px solid var(--border, #cbd5e1); border-radius: 12px; margin: 10px 0 12px; }
+      .rs-table-wrap table { width: 100%; border-collapse: collapse; font-size: 0.86rem; min-width: 480px; }
+      .rs-table-wrap th, .rs-table-wrap td { padding: 9px 12px; text-align: left; border-bottom: 1px solid var(--border, #cbd5e1); }
+      .rs-table-wrap th { background: var(--surface-soft, #f1f5f9); color: var(--muted, #475569); font-size: 0.75rem; text-transform: uppercase; font-weight: 800; }
+      .rs-table-wrap tr:last-child td { border-bottom: none; }
+      .lwa-wm-fixed { position: fixed; inset: 0; pointer-events: none; z-index: 275; background-repeat: repeat; background-position: 0 0; }
+      body.dark .rs-card, body.dark .rs-qcard { background: var(--surface, #182234); border-color: var(--border, #334155); color: var(--text, #e2e8f0); }
+      body.dark .rs-stat { background: var(--surface-soft, #1e293b); border-color: var(--border, #334155); }
+      body.dark .rs-stat.active { border-color: var(--teal, #2dd4bf); background: var(--teal-tint, rgba(45,212,191,0.14)); }
+      body.dark .rs-opt { background: var(--surface, #182234); border-color: var(--border, #334155); color: var(--text, #e2e8f0); }
+      body.dark .rs-expl { background: rgba(45, 212, 191, 0.09); border-color: rgba(45, 212, 191, 0.26); border-left-color: var(--teal, #2dd4bf); color: var(--text, #e2e8f0); }
+      body.dark .rs-opt.is-correct { background: rgba(34, 197, 94, 0.16); border-color: #22c55e; }
+      body.dark .rs-opt.is-wrong { background: rgba(239, 68, 68, 0.16); border-color: #f87171; }
+    `;
+    document.head.appendChild(style);
+  }
+
+  function buildResultQuestionsHtml(rec, filterMode = "all", opts = {}) {
+    const cur = filterMode || "all";
+    const allQs = Array.isArray(rec?.questions) ? rec.questions : [];
+    const showSecBadge = Boolean(opts.showSectionBadges);
+    const numbered = allQs.map((q, origIdx) => ({ ...q, _qNum: origIdx + 1 }));
+    const qs = numbered.filter((q) => (cur === "all" ? true : q.status === cur));
+    if (!qs.length) {
+      return `<div class="rs-card" style="text-align:center;color:var(--muted, #475569);">No questions in this filter. Click <strong>Accuracy</strong> to view all.</div>`;
+    }
+    return qs.map((q) => {
+      const scoreHtml = q.status === "correct"
+        ? `<span style="color:var(--success, #16a34a);font-weight:700;">+${q.awarded ?? 1}</span>`
+        : (q.status === "wrong"
+          ? `<span style="color:var(--danger, #dc2626);font-weight:700;">${Number(q.awarded ?? 0) < 0 ? q.awarded : (Number(q.awarded ?? 0) === 0 ? "0" : "-" + Math.abs(Number(q.awarded ?? 0)))}</span>`
+          : `<span style="color:var(--muted, #475569);font-weight:700;">0</span>`);
+      const optionsHtml = Array.isArray(q.options) && q.options.length
+        ? q.options.map((opt, oi) => {
+            const cls = oi === q.correctIdx ? "rs-opt is-correct" : (oi === q.selectedIdx && q.status === "wrong" ? "rs-opt is-wrong" : "rs-opt");
+            return `<div class="${cls}">${esc(opt)}</div>`;
+          }).join("")
+        : `
+          <div class="rs-opt is-correct">${esc(q.correctAnswer || "—")}</div>
+          ${q.status === "wrong" && q.selected ? `<div class="rs-opt is-wrong">Your answer: ${esc(q.selected)}</div>` : ""}
+        `;
+      return `
+        <div class="rs-qcard">
+          <div class="rs-qlabel">
+            <span>Q${q._qNum}:</span>
+            ${showSecBadge && q.sectionName ? `<span class="rs-sec-pill">${esc(q.sectionName)}</span>` : ""}
+          </div>
+          ${q.passage ? `<div class="rs-passage"><em>${esc(q.passage)}</em></div>` : ""}
+          <div class="rs-qtext">${esc(q.question || "")}</div>
+          ${optionsHtml}
+          <div class="rs-score"><strong>Score:</strong> ${scoreHtml}</div>
+          ${q.explanation ? `<div class="rs-expl"><span class="rs-expl-title">Explanation:</span>${esc(q.explanation)}</div>` : ""}
+        </div>`;
+    }).join("");
+  }
+
+  function buildResultViewHtml(rec, opts = {}) {
+    ensureResultStyles();
+    const idPrefix = opts.idPrefix || "rstat-";
+    const listId = opts.listId || "resultsList";
+    const syncId = opts.syncId || "";
+    const filterFn = opts.onFilterCall || "setResultFilter";
+    const activeFilter = opts.activeFilter || "all";
+    const secStats = computeSectionStats(rec);
+    const catLabel = inferExamCategory(rec) === "live_mock" ? "Live Mock" : "Practice Exam";
+    const studentName = opts.studentName || "Student";
+    const subtitle = opts.subtitle !== undefined ? opts.subtitle : `<strong>${esc(rec?.testTitle || "Test")}</strong> • ${catLabel}`;
+    const syncNote = opts.syncNote !== undefined ? opts.syncNote : `Saved to student profile attempts. • PDF download is restricted to Admin.`;
+    const actionsHtml = opts.actionsHtml || "";
+
+    return `
+      <div class="rs-card">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:8px;">
+          <div>
+            <h2 style="color:var(--teal-dark, #0f766e);font-size:1.25rem;margin:0;">Results Summary</h2>
+            ${subtitle ? `<div style="font-size:0.82rem;color:var(--muted, #475569);margin-top:2px;">${subtitle}</div>` : ""}
+          </div>
+          ${actionsHtml ? `<div style="display:flex;gap:7px;flex-wrap:wrap;align-items:center;">${actionsHtml}</div>` : ""}
+        </div>
+
+        <div class="rs-stats">
+          <div class="rs-stat ${activeFilter === "correct" ? "active" : ""}" id="${idPrefix}correct" onclick="${filterFn}('correct')"><h4>Correct</h4><p>${rec?.correct ?? 0}</p></div>
+          <div class="rs-stat ${activeFilter === "wrong" ? "active" : ""}" id="${idPrefix}wrong" onclick="${filterFn}('wrong')"><h4>Wrong</h4><p>${rec?.wrong ?? 0}</p></div>
+          <div class="rs-stat ${activeFilter === "unattempted" ? "active" : ""}" id="${idPrefix}unattempted" onclick="${filterFn}('unattempted')"><h4>Unattempted</h4><p>${rec?.unattempted ?? 0}</p></div>
+          <div class="rs-stat ${activeFilter === "all" ? "active" : ""}" id="${idPrefix}all" onclick="${filterFn}('all')"><h4>Accuracy</h4><p>${rec?.accuracy ?? 0}%</p></div>
+          <div class="rs-stat" onclick="${filterFn}('all')"><h4>Total Marks</h4><p>${rec?.score ?? 0}</p></div>
+          <div class="rs-stat" onclick="${filterFn}('all')"><h4>Time</h4><p>${fmtTime(rec?.timeTakenSeconds || 0)}</p></div>
+        </div>
+        <div class="rs-sync-note" ${syncId ? `id="${esc(syncId)}"` : ""}>${esc(syncNote)}</div>
+      </div>
+
+      <div id="${esc(listId)}">${buildResultQuestionsHtml(rec, activeFilter, { showSectionBadges: secStats.length > 1 })}</div>
+
+      <div class="rs-card" style="margin-top:16px;">
+        ${secStats.length > 1 ? `
+          <h3 style="color:var(--teal-dark, #0f766e);font-size:0.98rem;margin:0 0 6px;">Section-wise Summary</h3>
+          <div class="rs-table-wrap">
+            <table>
+              <thead><tr><th>Section</th><th>Qs</th><th>Correct</th><th>Wrong</th><th>Skip</th><th>Score</th><th>Accuracy</th></tr></thead>
+              <tbody>${secStats.map((s) => `<tr><td><strong>${esc(s.name)}</strong></td><td>${s.total}</td><td style="color:var(--success, #16a34a);font-weight:700;">${s.correct}</td><td style="color:var(--danger, #dc2626);font-weight:700;">${s.wrong}</td><td>${s.unattempted}</td><td><strong>${s.score} / ${s.maxMarks}</strong></td><td>${s.accuracy}%</td></tr>`).join("")}</tbody>
+            </table>
+          </div>
+        ` : ""}
+        ${renderAiFeedbackHtml(rec, studentName)}
+      </div>
+    `;
   }
 
   function openAdminPdfReport(student, rec) {
@@ -412,6 +589,7 @@
     const qs = Array.isArray(rec?.questions) ? rec.questions : [];
     const maxMarks = rec?.maxMarks ?? "—";
     const aiHtml = renderAiFeedbackHtml(rec, name, { forPrint: true });
+    const pdfWmBg = buildWatermarkSvgDataUrl(`${name} • ${enroll}`, { forPrint: true });
 
     const html = `<!doctype html>
 <html lang="hi">
@@ -421,6 +599,7 @@
   <style>
     * { box-sizing: border-box; font-family: 'Segoe UI', system-ui, Arial, sans-serif; }
     body { margin: 0; padding: 24px; color: #1e293b; background: #fff; }
+    .wm-layer { position: fixed; inset: 0; pointer-events: none; z-index: 999; background-image: ${pdfWmBg}; background-repeat: repeat; }
     .top { border-bottom: 3px solid #0d9488; padding-bottom: 12px; margin-bottom: 16px; display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; flex-wrap: wrap; }
     .brand { font-size: 20px; font-weight: 900; color: #0f766e; }
     .meta { font-size: 12px; color: #475569; line-height: 1.6; }
@@ -439,12 +618,13 @@
     .opt.ok { background: #dcfce7; border-color: #16a34a; font-weight: 700; }
     .opt.bad { background: #fef2f2; border-color: #dc2626; }
     .expl { margin-top: 6px; font-size: 11.5px; color: #475569; background: #f8fafc; padding: 6px 8px; border-radius: 6px; }
-    .noprint { margin-bottom: 14px; text-align: right; }
+    .noprint { margin-bottom: 14px; text-align: right; position: relative; z-index: 1000; }
     .pbtn { background: #0d9488; color: #fff; border: none; border-radius: 8px; padding: 8px 16px; font-weight: 700; cursor: pointer; }
     @media print { .noprint { display: none; } body { padding: 10px; } }
   </style>
 </head>
 <body>
+  <div class="wm-layer"></div>
   <div class="noprint"><button class="pbtn" onclick="window.print()">Print / Save as PDF</button></div>
   <div class="top">
     <div>
@@ -532,6 +712,11 @@
     renderAiFeedbackHtml,
     buildWatermarkSvgDataUrl,
     renderWatermarkStyle,
+    applyWatermark,
+    refreshWatermarks,
+    ensureResultStyles,
+    buildResultQuestionsHtml,
+    buildResultViewHtml,
     openAdminPdfReport
   };
 })(window);
