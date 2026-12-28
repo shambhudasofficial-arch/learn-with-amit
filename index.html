@@ -1,0 +1,2191 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Learn With am!T</title>
+  <script src="lwa_shared.js"></script>
+  <style>
+    :root {
+      --bg: #eef2f6;
+      --surface: #fafcfd;
+      --surface-soft: #f1f5f9;
+      --teal: #0d9488;
+      --teal-dark: #0f766e;
+      --teal-tint: rgba(13, 148, 136, 0.11);
+      --text: #1e293b;
+      --muted: #475569;
+      --border: #cbd5e1;
+      --danger: #dc2626;
+      --danger-tint: #fef2f2;
+      --success: #15803d;
+      --success-tint: #dcfce7;
+      --warn: #b45309;
+      --warn-tint: #fef3c7;
+      --info: #1d4ed8;
+      --info-tint: #dbeafe;
+    }
+    body.dark {
+      --bg: #0f172a;
+      --surface: #182234;
+      --surface-soft: #1e293b;
+      --teal: #2dd4bf;
+      --teal-dark: #14b8a6;
+      --teal-tint: rgba(45, 212, 191, 0.14);
+      --text: #e2e8f0;
+      --muted: #94a3b8;
+      --border: #334155;
+      --danger: #f87171;
+      --danger-tint: rgba(239, 68, 68, 0.18);
+      --success: #4ade80;
+      --success-tint: rgba(34, 197, 94, 0.18);
+      --warn: #fbbf24;
+      --warn-tint: rgba(245, 158, 11, 0.18);
+      --info: #60a5fa;
+      --info-tint: rgba(59, 130, 246, 0.18);
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', system-ui, -apple-system, sans-serif; }
+    body {
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100dvh;
+      display: flex;
+      flex-direction: column;
+      position: relative;
+      overflow-x: hidden;
+      transition: background 0.18s ease, color 0.18s ease;
+    }
+    body::before {
+      content: "@m!T";
+      position: fixed;
+      inset: 0;
+      display: grid;
+      place-items: center;
+      font-size: clamp(6rem, 18vw, 13rem);
+      font-weight: 800;
+      color: rgba(13, 148, 136, 0.045);
+      pointer-events: none;
+      z-index: 0;
+      user-select: none;
+    }
+
+    header {
+      background: var(--surface);
+      border-bottom: 3px solid var(--teal);
+      padding: 12px 20px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+      position: sticky;
+      top: 0;
+      z-index: 40;
+      box-shadow: 0 2px 10px rgba(15, 23, 42, 0.05);
+    }
+    .brand-wrap { display: flex; align-items: center; gap: 10px; }
+    .brand { font-size: 1.38rem; font-weight: 800; color: var(--teal-dark); letter-spacing: -0.02em; cursor: pointer; }
+    .brand span { color: var(--text); }
+    .header-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .admin-badge {
+      display: none;
+      background: var(--teal-tint);
+      color: var(--teal-dark);
+      border: 1px solid rgba(13, 148, 136, 0.35);
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 0.74rem;
+      font-weight: 800;
+    }
+
+    .btn {
+      padding: 9px 15px; border-radius: 10px; border: 1.5px solid var(--border);
+      font-weight: 600; cursor: pointer; font-size: 0.88rem; transition: 0.15s ease;
+      display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+      background: var(--surface); color: var(--text);
+    }
+    .btn:hover { border-color: var(--teal); background: var(--surface-soft); }
+    .btn:disabled { opacity: 0.6; cursor: not-allowed; }
+    .btn-sm { padding: 6px 11px; font-size: 0.81rem; border-radius: 8px; }
+    .btn-xs { padding: 4px 8px; font-size: 0.76rem; border-radius: 7px; }
+    .btn-teal { background: #0d9488; color: #fff; border-color: #0d9488; }
+    .btn-teal:hover { background: #0f766e; border-color: #0f766e; color: #fff; }
+    .btn-success { background: #15803d; color: #fff; border-color: #15803d; }
+    .btn-success:hover { background: #166534; border-color: #166534; color: #fff; }
+    .btn-warn { background: var(--warn-tint); color: var(--warn); border-color: rgba(217,119,6,0.45); }
+    .btn-google { background: #0d9488; color: #fff; border-color: #0d9488; width: 100%; font-size: 1rem; padding: 13px 16px; border-radius: 12px; }
+    .btn-google:hover { background: #0f766e; }
+    .btn-primary { background: #0d9488; color: #fff; border-color: #0d9488; width: 100%; padding: 12px; border-radius: 12px; }
+    .btn-primary:hover { background: #0f766e; }
+    .btn-outline { background: var(--surface); color: var(--text); }
+    .btn-danger-soft { background: var(--danger-tint); color: var(--danger); border-color: rgba(220,38,38,0.35); }
+
+    /* Front Login View */
+    main#frontView {
+      position: relative; z-index: 1; max-width: 720px; width: 100%;
+      margin: 26px auto; padding: 0 18px; display: flex; flex-direction: column; gap: 20px;
+    }
+    .card, .admin-panel {
+      background: var(--surface); border: 1.5px solid var(--border); border-top: 5px solid var(--teal);
+      border-radius: 18px; padding: 22px; box-shadow: 0 12px 30px rgba(15, 23, 42, 0.06);
+    }
+    .overview-center { text-align: center; }
+    .overview-center h1 { font-size: 2rem; color: var(--teal-dark); margin-bottom: 12px; letter-spacing: -0.02em; }
+
+    /* Info Box below Learn With am!T */
+    .programs-info-box {
+      background: var(--surface-soft);
+      border: 1.5px solid var(--border);
+      border-left: 5px solid var(--teal);
+      border-radius: 14px;
+      padding: 16px;
+      margin-bottom: 18px;
+      text-align: left;
+    }
+    .info-tagline {
+      font-size: 0.92rem;
+      font-weight: 800;
+      color: var(--teal-dark);
+      margin-bottom: 10px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .topic-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+    }
+    @media (max-width: 580px) { .topic-grid { grid-template-columns: repeat(2, 1fr); } }
+    .topic-chip {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 9px 10px;
+      font-size: 0.84rem;
+      font-weight: 700;
+      color: var(--text);
+      text-align: center;
+      box-shadow: 0 2px 6px rgba(15, 23, 42, 0.03);
+    }
+
+    .tabs { display: grid; grid-template-columns: 1fr 1fr; background: var(--surface-soft); padding: 4px; border-radius: 12px; border: 1px solid var(--border); margin-bottom: 16px; }
+    .tab-btn { background: transparent; border: none; padding: 10px; border-radius: 9px; font-weight: 700; color: var(--muted); cursor: pointer; }
+    .tab-btn.active { background: var(--surface); color: var(--teal-dark); box-shadow: 0 2px 6px rgba(15, 23, 42, 0.06); }
+
+    .form-group { margin-bottom: 12px; }
+    .form-group label { display: block; font-size: 0.81rem; color: var(--muted); margin-bottom: 5px; font-weight: 700; }
+    .form-group input, .form-group select, .form-group textarea,
+    .input, .select, .textarea {
+      width: 100%; padding: 9px 12px; border-radius: 10px; border: 1.5px solid var(--border);
+      background: var(--surface-soft); color: var(--text); font-size: 0.91rem;
+    }
+    .form-group textarea, .textarea { min-height: 76px; resize: vertical; line-height: 1.45; }
+    .form-group input:focus, .form-group select:focus, .form-group textarea:focus,
+    .input:focus, .select:focus, .textarea:focus { outline: none; border-color: var(--teal); background: var(--surface); }
+    .status-msg { margin-top: 12px; padding: 10px 12px; border-radius: 10px; font-size: 0.88rem; display: none; line-height: 1.45; }
+    .status-error { display: block; background: var(--danger-tint); border: 1px solid rgba(220,38,38,0.35); color: var(--danger); }
+    .status-success { display: block; background: var(--teal-tint); border: 1px solid rgba(13,148,136,0.35); color: var(--teal-dark); }
+
+    /* Full-Screen Explore the Programs View (No separate login popup, no floating close button) */
+    #exploreView {
+      display: none;
+      flex: 1;
+      flex-direction: column;
+      width: 100%;
+      position: relative;
+      z-index: 2;
+    }
+    .explore-bar {
+      background: var(--surface);
+      border-bottom: 1.5px solid var(--border);
+      padding: 10px 18px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    .explore-tabs { display: flex; gap: 8px; flex-wrap: wrap; }
+    .explore-tab {
+      padding: 7px 14px; border-radius: 999px; border: 1.5px solid var(--border);
+      background: var(--surface-soft); color: var(--muted); font-size: 0.82rem; font-weight: 700; cursor: pointer;
+    }
+    .explore-tab.active { background: #0d9488; border-color: #0d9488; color: #fff; }
+    #exploreContentFrameWrap { flex: 1; min-height: calc(100dvh - 130px); width: 100%; }
+    .overview-frame { width: 100%; height: calc(100dvh - 130px); border: none; background: var(--surface); display: block; }
+    #exploreTestsWrap { max-width: 1040px; width: 100%; margin: 20px auto; padding: 0 16px 32px; display: none; }
+
+    /* Admin Dashboard */
+    #adminDashboard {
+      position: relative; z-index: 1; max-width: 1200px; width: 100%;
+      margin: 18px auto 38px; padding: 0 16px; display: none; flex-direction: column; gap: 16px;
+    }
+    .admin-nav {
+      display: flex; gap: 8px; flex-wrap: wrap; background: var(--surface);
+      padding: 8px; border-radius: 14px; border: 1.5px solid var(--border);
+      box-shadow: 0 4px 14px rgba(15, 23, 42, 0.04);
+    }
+    .admin-nav-btn {
+      padding: 9px 14px; border-radius: 10px; border: 1px solid transparent;
+      background: transparent; color: var(--muted); font-weight: 700; font-size: 0.86rem;
+      cursor: pointer; display: inline-flex; align-items: center; gap: 6px; transition: 0.14s ease;
+    }
+    .admin-nav-btn:hover { background: var(--surface-soft); color: var(--text); }
+    .admin-nav-btn.active { background: #0d9488; color: #fff; }
+    .nav-count { background: rgba(15,23,42,0.1); padding: 1px 7px; border-radius: 999px; font-size: 0.72rem; font-weight: 800; }
+    body.dark .nav-count { background: rgba(255,255,255,0.12); }
+    .admin-nav-btn.active .nav-count { background: rgba(255,255,255,0.25); color: #fff; }
+
+    .section-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; flex-wrap: wrap; margin-bottom: 14px; }
+    .section-head h2 { color: var(--teal-dark); font-size: 1.2rem; }
+    .section-head p { color: var(--muted); font-size: 0.85rem; margin-top: 2px; }
+
+    .stats-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(155px, 1fr)); gap: 12px; margin-bottom: 18px; }
+    .stat-box { background: var(--surface-soft); border: 1.5px solid var(--border); border-left: 4px solid var(--teal); border-radius: 12px; padding: 13px 14px; }
+    .stat-box strong { display: block; font-size: 1.5rem; color: var(--teal-dark); line-height: 1.15; }
+    .stat-box span { color: var(--muted); font-size: 0.79rem; font-weight: 600; }
+
+    .toolbar { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; margin-bottom: 14px; }
+    .toolbar .input { flex: 1; min-width: 210px; }
+    .toolbar .select { width: auto; min-width: 150px; }
+    .admin-row { display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 12px; align-items: flex-end; }
+    .admin-row > * { flex: 1; min-width: 150px; }
+    .admin-row > .fit { flex: 0 0 auto; min-width: auto; }
+
+    .grid-2 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; }
+    .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+    .grid-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; }
+    @media (max-width: 760px) { .grid-2, .grid-3, .grid-4 { grid-template-columns: 1fr; } }
+
+    .list { list-style: none; display: flex; flex-direction: column; gap: 10px; margin-top: 6px; }
+    .list-item {
+      background: var(--surface-soft); border: 1.5px solid var(--border); padding: 12px 14px;
+      border-radius: 12px; display: flex; justify-content: space-between; align-items: center;
+      flex-wrap: wrap; gap: 10px; font-size: 0.9rem;
+    }
+    .item-left { display: flex; align-items: center; gap: 11px; min-width: 230px; flex: 1; }
+    .item-actions { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
+
+    .badges { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 4px; }
+    .badge { display: inline-flex; align-items: center; gap: 4px; font-size: 0.72rem; font-weight: 800; padding: 2px 8px; border-radius: 999px; }
+    .badge-live { background: var(--success-tint); color: var(--success); }
+    .badge-draft { background: var(--warn-tint); color: var(--warn); }
+    .badge-teal { background: var(--teal-tint); color: var(--teal-dark); }
+    .badge-blue { background: var(--info-tint); color: var(--info); }
+    .badge-danger { background: var(--danger-tint); color: var(--danger); }
+    .badge-muted { background: var(--surface-soft); border: 1px solid var(--border); color: var(--muted); }
+
+    .sub-tabs { display: inline-flex; gap: 6px; background: var(--surface-soft); border: 1px solid var(--border); padding: 4px; border-radius: 10px; margin-bottom: 14px; flex-wrap: wrap; }
+    .sub-tab { border: none; background: transparent; padding: 7px 13px; border-radius: 7px; font-size: 0.83rem; font-weight: 700; color: var(--muted); cursor: pointer; }
+    .sub-tab.active { background: var(--surface); color: var(--teal-dark); box-shadow: 0 2px 6px rgba(15,23,42,0.06); }
+
+    .table-wrap { width: 100%; overflow-x: auto; border: 1px solid var(--border); border-radius: 12px; }
+    table { width: 100%; border-collapse: collapse; font-size: 0.86rem; min-width: 580px; }
+    th, td { padding: 10px 12px; text-align: left; border-bottom: 1px solid var(--border); }
+    th { background: var(--surface-soft); color: var(--muted); font-size: 0.76rem; text-transform: uppercase; font-weight: 800; }
+    tr:last-child td { border-bottom: none; }
+
+    .quick-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 12px; }
+    .quick-card { background: var(--surface-soft); border: 1.5px solid var(--border); border-radius: 14px; padding: 15px; display: flex; flex-direction: column; gap: 5px; cursor: pointer; }
+    .quick-card:hover { border-color: var(--teal); }
+    .quick-card strong { color: var(--teal-dark); font-size: 0.96rem; }
+    .quick-card span { color: var(--muted); font-size: 0.81rem; }
+
+    /* Multi-select Checkbox Chips */
+    .check-grid { display: flex; flex-wrap: wrap; gap: 8px; }
+    .check-chip {
+      display: inline-flex; align-items: center; gap: 6px; padding: 6px 11px;
+      border-radius: 10px; border: 1.5px solid var(--border); background: var(--surface-soft);
+      font-size: 0.82rem; font-weight: 600; cursor: pointer; color: var(--text);
+    }
+    .check-chip input { accent-color: #0d9488; width: 15px; height: 15px; cursor: pointer; }
+    .check-chip.checked { border-color: var(--teal); background: var(--teal-tint); color: var(--teal-dark); }
+
+    /* Test Console */
+    .test-cards-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(310px, 1fr)); gap: 14px; }
+    .test-item-card {
+      background: var(--surface-soft); border: 1.5px solid var(--border); border-top: 4px solid var(--teal);
+      border-radius: 14px; padding: 16px; display: flex; flex-direction: column; gap: 10px;
+    }
+    .test-item-card.is-draft { border-top-color: #d97706; }
+    .test-meta { font-size: 0.8rem; color: var(--muted); line-height: 1.5; }
+    .test-actions { display: flex; gap: 6px; flex-wrap: wrap; margin-top: auto; padding-top: 6px; border-top: 1px dashed var(--border); }
+
+    .builder-shell { border: 1.5px solid var(--teal); border-radius: 16px; background: var(--surface-soft); padding: 18px; margin-top: 12px; display: flex; flex-direction: column; gap: 14px; }
+    .section-card { background: var(--surface); border: 1.5px solid var(--border); border-left: 5px solid var(--teal); border-radius: 14px; padding: 16px; display: flex; flex-direction: column; gap: 12px; }
+    .section-card-head { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; padding-bottom: 10px; border-bottom: 1px solid var(--border); }
+    .q-editor-card { background: var(--surface-soft); border: 1.5px solid var(--border); border-radius: 12px; padding: 13px; display: flex; flex-direction: column; gap: 9px; }
+    .q-editor-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .opt-row { display: flex; align-items: center; gap: 8px; }
+    .opt-row input[type="radio"] { width: 17px; height: 17px; accent-color: #0d9488; flex-shrink: 0; cursor: pointer; }
+    .opt-label { font-size: 0.8rem; font-weight: 800; color: var(--teal-dark); min-width: 22px; }
+    .timer-banner { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px; background: var(--teal-tint); border: 1.5px solid rgba(13,148,136,0.35); border-radius: 12px; padding: 10px 14px; font-size: 0.85rem; color: var(--teal-dark); font-weight: 700; }
+
+    /* Modals */
+    .modal-bg { position: fixed; inset: 0; background: rgba(15,23,42,0.65); display: none; justify-content: center; align-items: center; padding: 14px; z-index: 200; }
+    .modal-bg.open { display: flex; }
+    .modal-box { background: var(--surface); border-top: 5px solid var(--teal); border-radius: 16px; width: 100%; max-width: 860px; max-height: 90dvh; overflow-y: auto; padding: 20px; box-shadow: 0 24px 60px rgba(15,23,42,0.3); }
+    .modal-box.narrow { max-width: 540px; }
+    .modal-top { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-bottom: 14px; padding-bottom: 10px; border-bottom: 1px solid var(--border); }
+    .modal-top h3 { color: var(--teal-dark); font-size: 1.12rem; }
+    .modal-foot { display: flex; justify-content: flex-end; gap: 8px; flex-wrap: wrap; margin-top: 16px; padding-top: 12px; border-top: 1px solid var(--border); }
+
+    .q-review { border: 1px solid var(--border); background: var(--surface-soft); border-radius: 11px; padding: 12px; margin-bottom: 9px; font-size: 0.88rem; }
+    .q-ok { border-left: 4px solid #16a34a; }
+    .q-bad { border-left: 4px solid #dc2626; }
+    .q-skip { border-left: 4px solid #d97706; }
+
+    .divider { height: 1px; background: var(--border); margin: 16px 0; }
+    .empty-msg { color: var(--muted); font-size: 0.9rem; padding: 14px 4px; text-align: center; }
+
+    .toast { position: fixed; left: 50%; bottom: 22px; transform: translateX(-50%) translateY(20px); background: #0f172a; color: #fff; padding: 10px 18px; border-radius: 999px; font-size: 0.86rem; font-weight: 600; z-index: 400; opacity: 0; pointer-events: none; transition: 0.2s ease; }
+    .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+    .offline-hint { margin-top: 12px; padding: 10px 12px; border-radius: 10px; background: var(--info-tint); color: var(--info); font-size: 0.8rem; display: none; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+    footer { position: relative; z-index: 1; margin-top: auto; text-align: center; padding: 16px; color: var(--muted); font-size: 0.84rem; }
+  </style>
+</head>
+<body>
+
+  <header>
+    <div class="brand-wrap">
+      <div class="brand" onclick="handleBrandClick()" title="Learn With am!T">Learn With <span>am!T</span></div>
+      <span class="admin-badge" id="adminBadge">ADMIN PANEL</span>
+    </div>
+    <div class="header-actions">
+      <button class="btn btn-sm btn-outline" data-theme-toggle="1" onclick="LWA.toggleTheme()">🌙 Dark</button>
+      <button class="btn btn-sm btn-outline" id="refreshAllBtn" style="display:none;" onclick="refreshAllAdminData()">↻ Refresh</button>
+      <button class="btn btn-sm btn-outline" id="logoutBtn" style="display:none;" onclick="logoutUser()">Logout</button>
+    </div>
+  </header>
+
+  <!-- Public Login & Landing View -->
+  <main id="frontView">
+    <section class="card overview-center">
+      <h1>Learn With am!T</h1>
+
+      <div class="programs-info-box">
+        <div class="info-tagline">
+          <span>✨ Easy methods to learn</span>
+        </div>
+        <div class="topic-grid">
+          <div class="topic-chip">Hindi</div>
+          <div class="topic-chip">English</div>
+          <div class="topic-chip">Rajbhasha</div>
+          <div class="topic-chip">Vocabulary Building</div>
+          <div class="topic-chip">RBI Glossary</div>
+          <div class="topic-chip">Mock Tests</div>
+        </div>
+      </div>
+
+      <button class="btn btn-teal" style="width:100%; padding:13px; border-radius:12px; font-size:1rem;" onclick="exploreProgramsDirect()">Explore the Programs</button>
+      <div id="exploreInlineErr" class="status-msg" style="text-align:left;"></div>
+    </section>
+
+    <section class="card">
+      <div class="tabs">
+        <button class="tab-btn active" id="tabStudent" onclick="switchTab('student')">Student Login</button>
+        <button class="tab-btn" id="tabAdmin" onclick="switchTab('admin')">Admin Login</button>
+      </div>
+
+      <div id="studentForm">
+        <button class="btn btn-google" onclick="studentGoogleLogin()">
+          <img src="https://www.gstatic.com/firebasejs/ui/2.0.0/images/auth/google.svg" width="18" alt="G" style="background:#fff; border-radius:50%; padding:2px;" />
+          Continue with Gmail
+        </button>
+      </div>
+
+      <form id="adminForm" style="display:none;" onsubmit="adminEmailLogin(event)">
+        <div class="form-group">
+          <label>Admin Email</label>
+          <input type="email" id="adminEmail" autocomplete="username" placeholder="Enter admin email" required />
+        </div>
+        <div class="form-group">
+          <label>Password</label>
+          <input type="password" id="adminPass" autocomplete="current-password" placeholder="Enter password" required />
+        </div>
+        <button type="submit" class="btn btn-primary">Login</button>
+        <div class="offline-hint" id="offlineAdminHint">
+          <span>Local Preview detected (no live Firebase auth needed).</span>
+          <button type="button" class="btn btn-xs btn-teal" onclick="enterOfflineAdminPreview()">Preview Admin Panel</button>
+        </div>
+      </form>
+
+      <div id="statusBox" class="status-msg"></div>
+    </section>
+  </main>
+
+  <!-- Direct Explore the Programs View (NO login popup, NO close button) -->
+  <section id="exploreView">
+    <div class="explore-bar">
+      <strong style="color:var(--teal-dark); font-size:1rem;">Explore the Programs</strong>
+      <div class="explore-tabs">
+        <button class="explore-tab active" id="expTabFeatured" onclick="switchExploreTab('featured')">Featured Program (Synonyms Day 1)</button>
+        <button class="explore-tab" id="expTabTests" onclick="switchExploreTab('tests')">Explore Tests (<span id="expTestsCount">0</span>)</button>
+      </div>
+    </div>
+    <div id="exploreContentFrameWrap">
+      <iframe id="overviewFrame" class="overview-frame" src="about:blank" title="Explore the Programs"></iframe>
+    </div>
+    <div id="exploreTestsWrap">
+      <div class="test-cards-grid" id="exploreTestsGrid"></div>
+    </div>
+  </section>
+
+  <!-- Full Admin Console (6 Tabs) -->
+  <section id="adminDashboard">
+    <nav class="admin-nav" aria-label="Admin Navigation">
+      <button class="admin-nav-btn active" data-atab="overview" onclick="switchAdminTab('overview')">Overview</button>
+      <button class="admin-nav-btn" data-atab="students" onclick="switchAdminTab('students')">Student Profiles <span class="nav-count" id="navCountStudents">0</span></button>
+      <button class="admin-nav-btn" data-atab="batches" onclick="switchAdminTab('batches')">Batches <span class="nav-count" id="navCountBatches">0</span></button>
+      <button class="admin-nav-btn" data-atab="visitors" onclick="switchAdminTab('visitors')">Visitors <span class="nav-count" id="navCountVisitors">0</span></button>
+      <button class="admin-nav-btn" data-atab="tests" onclick="switchAdminTab('tests')">Test Console <span class="nav-count" id="navCountTests">0</span></button>
+      <button class="admin-nav-btn" data-atab="performance" onclick="switchAdminTab('performance')">Performance & Ranks</button>
+    </nav>
+
+    <!-- TAB 1: Overview -->
+    <div class="admin-panel" id="atab-overview">
+      <div class="section-head">
+        <div>
+          <h2>Admin Overview</h2>
+          <p>Manage students, multi-batch assignments, visitors, tests, Explore visibility, notifications &amp; PDF reports.</p>
+        </div>
+      </div>
+
+      <div class="stats-grid">
+        <div class="stat-box"><strong id="kpiTotalStudents">0</strong><span>Total Students</span></div>
+        <div class="stat-box"><strong id="kpiActiveStudents">0</strong><span>Active Students</span></div>
+        <div class="stat-box"><strong id="kpiTotalBatches">0</strong><span>Batches</span></div>
+        <div class="stat-box"><strong id="kpiUniqueVisitors">0</strong><span>Explore Visitors</span></div>
+        <div class="stat-box"><strong id="kpiTotalViews">0</strong><span>Total Explore Opens</span></div>
+        <div class="stat-box"><strong id="kpiDraftTests">0</strong><span>Draft Tests</span></div>
+        <div class="stat-box"><strong id="kpiLiveTests">0</strong><span>Live Tests</span></div>
+      </div>
+
+      <div class="quick-grid" style="margin-bottom:18px;">
+        <div class="quick-card" onclick="switchAdminTab('students')">
+          <strong>Manage Student Profiles</strong>
+          <span>Search by name, assign multiple batches, issue credits.</span>
+        </div>
+        <div class="quick-card" onclick="switchAdminTab('batches')">
+          <strong>Batch Management</strong>
+          <span>Create batches &amp; assign students to multiple batches.</span>
+        </div>
+        <div class="quick-card" onclick="switchAdminTab('tests'); openNewTestBuilder();">
+          <strong>Create Mock / Practice Test</strong>
+          <span>Choose Live Mock or Practice, assign batches &amp; Explore visibility.</span>
+        </div>
+        <div class="quick-card" onclick="switchAdminTab('performance')">
+          <strong>Performance &amp; Admin PDF</strong>
+          <span>Inspect any student's results, AI feedback &amp; download PDF reports.</span>
+        </div>
+      </div>
+
+      <div class="divider"></div>
+      <h3 style="color:var(--teal-dark); font-size:1rem; margin-bottom:10px;">Send Notification to Student Portal (Bell Icon)</h3>
+      <div class="grid-3">
+        <div class="form-group">
+          <label>Title</label>
+          <input type="text" id="notifTitle" placeholder="e.g. New Live Mock Available!" />
+        </div>
+        <div class="form-group">
+          <label>Target</label>
+          <select id="notifTarget" onchange="document.getElementById('notifEmailWrap').style.display = this.value==='single' ? 'block' : 'none'">
+            <option value="all">All Students (Broadcast)</option>
+            <option value="single">Specific Student Email</option>
+          </select>
+        </div>
+        <div class="form-group" id="notifEmailWrap" style="display:none;">
+          <label>Student Gmail</label>
+          <input type="email" id="notifEmail" placeholder="student@gmail.com" />
+        </div>
+      </div>
+      <div class="form-group">
+        <label>Message</label>
+        <textarea id="notifMessage" placeholder="Write announcement or exam alert..."></textarea>
+      </div>
+      <div style="display:flex; gap:10px; align-items:center; flex-wrap:wrap;">
+        <button class="btn btn-teal btn-sm" onclick="sendNotification()">Send Notification</button>
+      </div>
+      <div id="recentNotifsWrap" style="margin-top:14px;"></div>
+    </div>
+
+    <!-- TAB 2: Student Profile Management -->
+    <div class="admin-panel" id="atab-students" style="display:none;">
+      <div class="section-head">
+        <div>
+          <h2>Student Profile Management</h2>
+          <p>Search any student by name, email, enrollment number, or batch to edit details, batches, or credits.</p>
+        </div>
+      </div>
+
+      <div style="background:var(--surface-soft); border:1.5px solid var(--border); border-radius:14px; padding:14px; margin-bottom:16px;">
+        <h3 style="color:var(--teal-dark); font-size:0.95rem; margin-bottom:10px;">+ Add New Student</h3>
+        <div class="admin-row">
+          <div><label class="label">Gmail *</label><input type="email" class="input" id="newStudentEmail" placeholder="student@gmail.com" /></div>
+          <div><label class="label">Full Name</label><input type="text" class="input" id="newStudentName" placeholder="Student Name" /></div>
+          <div><label class="label">Enrollment No.</label><input type="text" class="input" id="newStudentEnroll" placeholder="e.g. LWA-2026-01" /></div>
+          <div><label class="label">Initial Batch (comma-separated for multiple)</label><input type="text" class="input" id="newStudentBatch" placeholder="e.g. Morning A, RBI Batch" /></div>
+          <div style="max-width:110px;"><label class="label">Initial Pts</label><input type="number" class="input" id="newStudentPts" min="0" placeholder="0" /></div>
+          <div class="fit"><button class="btn btn-teal" onclick="addAllowedStudent()">Add Student</button></div>
+        </div>
+      </div>
+
+      <div class="toolbar">
+        <input type="search" class="input" id="studentSearchInput" placeholder="Search by name, email, enrollment no., or batch..." oninput="renderStudentsList()" />
+        <select class="select" id="studentFilterStatus" onchange="renderStudentsList()">
+          <option value="all">All Status</option>
+          <option value="active">Active Only</option>
+          <option value="inactive">Inactive Only</option>
+        </select>
+        <button class="btn btn-sm btn-outline" onclick="exportStudentsCSV()">Export CSV</button>
+      </div>
+
+      <div id="studentResultInfo" style="font-size:0.82rem; color:var(--muted); margin-bottom:8px;"></div>
+      <ul class="list" id="studentList"><li class="empty-msg">Loading students...</li></ul>
+    </div>
+
+    <!-- TAB 3: Batch Management -->
+    <div class="admin-panel" id="atab-batches" style="display:none;">
+      <div class="section-head">
+        <div>
+          <h2>Batch Management</h2>
+          <p>Create batches and assign a single student to multiple batches simultaneously.</p>
+        </div>
+      </div>
+
+      <div style="background:var(--surface-soft); border:1.5px solid var(--border); border-radius:14px; padding:14px; margin-bottom:16px;">
+        <h3 style="color:var(--teal-dark); font-size:0.95rem; margin-bottom:10px;">+ Create New Batch</h3>
+        <div class="admin-row">
+          <div><label class="label">Batch Name *</label><input type="text" class="input" id="newBatchName" placeholder="e.g. RBI Grade B 2026" /></div>
+          <div><label class="label">Description / Timing (Optional)</label><input type="text" class="input" id="newBatchDesc" placeholder="e.g. Mon–Fri 7:00 AM Rajbhasha &amp; English" /></div>
+          <div class="fit"><button class="btn btn-teal" onclick="createBatch()">Create Batch</button></div>
+        </div>
+      </div>
+
+      <div id="batchesGrid" class="test-cards-grid"><div class="empty-msg">Loading batches...</div></div>
+    </div>
+
+    <!-- TAB 4: Visitor Data Tracking -->
+    <div class="admin-panel" id="atab-visitors" style="display:none;">
+      <div class="section-head">
+        <div>
+          <h2>Visitor Data Tracking</h2>
+          <p>All normal visitors who opened <strong>Explore the Programs</strong>.</p>
+        </div>
+        <button class="btn btn-sm btn-outline" onclick="exportVisitorsCSV()">Export Visitors CSV</button>
+      </div>
+
+      <div class="stats-grid">
+        <div class="stat-box"><strong id="visUniqueCount">0</strong><span>Unique Gmail Visitors</span></div>
+        <div class="stat-box"><strong id="visTotalOpens">0</strong><span>Total Explore Opens</span></div>
+        <div class="stat-box"><strong id="visRepeatCount">0</strong><span>Repeat Visitors (2+)</span></div>
+        <div class="stat-box"><strong id="visTodayCount">0</strong><span>Visits Today</span></div>
+      </div>
+
+      <div class="sub-tabs">
+        <button class="sub-tab active" id="visSubSummary" onclick="switchVisitorView('summary')">Unique Visitors</button>
+        <button class="sub-tab" id="visSubLogs" onclick="switchVisitorView('logs')">Full Visit Log</button>
+      </div>
+
+      <div class="toolbar">
+        <input type="search" class="input" id="visitorSearchInput" placeholder="Search visitor by email, name, or device ID..." oninput="renderVisitors()" />
+        <select class="select" id="visitorSortSelect" onchange="renderVisitors()">
+          <option value="recent">Most Recent</option>
+          <option value="views">Most Visits</option>
+          <option value="email">Email (A–Z)</option>
+        </select>
+      </div>
+
+      <div class="table-wrap" id="visitorTableWrap"><div class="empty-msg">Loading visitors...</div></div>
+    </div>
+
+    <!-- TAB 5: Test Creation Console -->
+    <div class="admin-panel" id="atab-tests" style="display:none;">
+      <div class="section-head">
+        <div>
+          <h2>Test Creation Console</h2>
+          <p>Categorize tests as <strong>Live Mock</strong> or <strong>Practice Exam</strong>, assign batches, control <strong>Explore the Programs</strong> visibility, and enforce strict sectional timers.</p>
+        </div>
+        <div style="display:flex; gap:8px; flex-wrap:wrap;">
+          <label class="btn btn-sm btn-outline" style="cursor:pointer;">
+            Import JSON
+            <input type="file" id="importTestJsonInput" accept=".json,application/json" style="display:none;" onchange="handleImportTestJson(event)" />
+          </label>
+          <button class="btn btn-sm btn-teal" onclick="openNewTestBuilder()">+ Create New Test</button>
+        </div>
+      </div>
+
+      <div class="timer-banner" style="margin-bottom:14px;">
+        <span>Strict Sectional Timer Policy: Active for all multi-subject tests</span>
+        <span style="font-weight:600; font-size:0.8rem;">Drafts stay hidden from students until published Live.</span>
+      </div>
+
+      <div id="testListSection">
+        <div class="toolbar">
+          <div class="sub-tabs" style="margin-bottom:0;">
+            <button class="sub-tab active" data-tfilter="all" onclick="setTestFilter('all')">All Tests</button>
+            <button class="sub-tab" data-tfilter="draft" onclick="setTestFilter('draft')">Drafts</button>
+            <button class="sub-tab" data-tfilter="live" onclick="setTestFilter('live')">Live</button>
+            <button class="sub-tab" data-tfilter="live_mock" onclick="setTestFilter('live_mock')">Live Mocks</button>
+            <button class="sub-tab" data-tfilter="practice" onclick="setTestFilter('practice')">Practice Exams</button>
+            <button class="sub-tab" data-tfilter="explore" onclick="setTestFilter('explore')">In Explore</button>
+          </div>
+          <input type="search" class="input" id="testSearchInput" placeholder="Search tests by title or category..." oninput="renderTestsList()" />
+        </div>
+        <div class="test-cards-grid" id="adminTestsGrid"><div class="empty-msg">Loading tests...</div></div>
+      </div>
+
+      <div id="testBuilderWrap" style="display:none;"></div>
+    </div>
+
+    <!-- TAB 6: Performance & Leaderboard Access -->
+    <div class="admin-panel" id="atab-performance" style="display:none;">
+      <div class="section-head">
+        <div>
+          <h2>Student Performance, Ranks &amp; Admin PDF Reports</h2>
+          <p>Inspect any student's account, view AI feedback &amp; charts, check leaderboard ranks, and generate official test PDFs (Admin-only).</p>
+        </div>
+      </div>
+
+      <div class="sub-tabs">
+        <button class="sub-tab active" id="perfSubStudents" onclick="switchPerfView('students')">By Student</button>
+        <button class="sub-tab" id="perfSubLeaderboards" onclick="switchPerfView('leaderboards')">By Test Leaderboard</button>
+      </div>
+
+      <div id="perfStudentsView">
+        <div class="toolbar">
+          <input type="search" class="input" id="perfStudentSearch" placeholder="Search student by name, email, enrollment no., or batch..." oninput="renderPerfStudents()" />
+        </div>
+        <ul class="list" id="perfStudentsList"><li class="empty-msg">Loading students...</li></ul>
+      </div>
+
+      <div id="perfLeaderboardsView" style="display:none;">
+        <div class="toolbar">
+          <select class="select" id="lbTestSelect" style="flex:1; min-width:240px;" onchange="loadAdminLeaderboard()"></select>
+          <button class="btn btn-sm btn-outline" onclick="loadAdminLeaderboard()">↻ Reload</button>
+          <button class="btn btn-sm btn-outline" onclick="exportLeaderboardCSV()">Export CSV</button>
+        </div>
+        <div id="adminLeaderboardWrap"><div class="empty-msg">Select a test to view leaderboard rankings.</div></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Generic Admin Modal -->
+  <div class="modal-bg" id="adminModal" onclick="if(event.target===this) closeAdminModal()">
+    <div class="modal-box" id="adminModalBox">
+      <div class="modal-top">
+        <h3 id="adminModalTitle">Details</h3>
+        <button class="btn btn-sm btn-outline" onclick="closeAdminModal()">Close</button>
+      </div>
+      <div id="adminModalBody"></div>
+    </div>
+  </div>
+
+  <!-- Secondary Modal (Attempt Breakdown + AI Charts + Admin PDF) -->
+  <div class="modal-bg" id="subModal" style="z-index:260;" onclick="if(event.target===this) closeSubModal()">
+    <div class="modal-box">
+      <div class="modal-top">
+        <h3 id="subModalTitle">Breakdown</h3>
+        <div style="display:flex;gap:6px;flex-wrap:wrap;">
+          <button class="btn btn-sm btn-teal" id="subModalPdfBtn" style="display:none;">📄 Download PDF</button>
+          <button class="btn btn-sm btn-outline" onclick="closeSubModal()">Close</button>
+        </div>
+      </div>
+      <div id="subModalBody"></div>
+    </div>
+  </div>
+
+  <div class="toast" id="toastEl"></div>
+  <footer>Learn With am!T</footer>
+
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+    import { getAuth, GoogleAuthProvider, signInWithPopup, signInWithEmailAndPassword, signOut, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+    import {
+      getFirestore, doc, getDoc, setDoc, addDoc, deleteDoc, updateDoc,
+      collection, getDocs, query, where, orderBy, limit, increment, runTransaction, serverTimestamp
+    } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+
+    const firebaseConfig = {
+      apiKey: "AIzaSyBFnFTRf8jIt91YTGSA68mY8FXNvt7vDsQ",
+      authDomain: "learn-with-am-t.firebaseapp.com",
+      projectId: "learn-with-am-t",
+      storageBucket: "learn-with-am-t.firebasestorage.app",
+      messagingSenderId: "398748265367",
+      appId: "1:398748265367:web:707b2fde8c0453c78df2d2"
+    };
+
+    const ADMIN_UID = "2MS6QoGuYUUHuquoJCNz7RVif2X2";
+    const ADMIN_EMAIL = "sdasuidai@gmail.com";
+    const OFFLINE_PREVIEW_EMAIL = "shambhudasofficial@gmail.com";
+    const STUDENT_REDIRECT_PAGE = "dashboard.html";
+    const OVERVIEW_PAGE_FILE = "overview_extra.html";
+    const DEMO_KEY = "lwa_offline_admin_store_v2";
+
+    const BUILTIN_TESTS = [
+      { id: "vocab_set_1", title: "Vocabulary Mock 01", leaderboardEnabled: true },
+      { id: "rajbhasha_set_1", title: "Rajbhasha Act & Rules Test", leaderboardEnabled: true },
+      { id: "typing_practice", title: "Mangal Typing Drill", leaderboardEnabled: false }
+    ];
+
+    const isOfflineLocal =
+      location.protocol === "file:" ||
+      location.hostname === "localhost" ||
+      location.hostname === "127.0.0.1";
+
+    LWA.applyStoredTheme();
+    LWA.initProtection({ blockPrint: false });
+
+    const app = initializeApp(firebaseConfig);
+    const auth = getAuth(app);
+    const db = getFirestore(app);
+    const provider = new GoogleAuthProvider();
+    provider.setCustomParameters({ prompt: "select_account" });
+
+    if (isOfflineLocal) {
+      const hint = document.getElementById("offlineAdminHint");
+      if (hint) hint.style.display = "flex";
+    }
+
+    // State
+    let offlineAdminMode = false;
+    let studentsData = [];
+    let batchesData = [];
+    let visitorsSummary = [];
+    let visitorsLogs = [];
+    let testsData = [];
+    let notificationsData = [];
+    let exploreTestsCache = [];
+    let visitorViewMode = "summary";
+    let perfViewMode = "students";
+    let testFilter = "all";
+    let currentLeaderboardRows = [];
+    let currentLeaderboardTestTitle = "";
+    let editingTest = null;
+    let pendingEditPhoto = "";
+    let inspectAttemptsCache = [];
+    let inspectStudentRef = null;
+
+    const esc = LWA.esc;
+    function jsAttr(str) { return String(str ?? "").replace(/\\/g, "\\\\").replace(/'/g, "\\'").replace(/"/g, "&quot;"); }
+    function showToast(msg) {
+      const el = document.getElementById("toastEl");
+      el.textContent = msg;
+      el.classList.add("show");
+      clearTimeout(window.__toastTimer);
+      window.__toastTimer = setTimeout(() => el.classList.remove("show"), 2600);
+    }
+    function fmtDate(val) {
+      if (!val) return "—";
+      if (typeof val === "string") return val;
+      if (val?.toDate) return val.toDate().toLocaleString();
+      if (val?.seconds) return new Date(val.seconds * 1000).toLocaleString();
+      return String(val);
+    }
+    function isSameDay(val, ref = new Date()) {
+      let d = null;
+      if (val?.toDate) d = val.toDate();
+      else if (val?.seconds) d = new Date(val.seconds * 1000);
+      else if (typeof val === "string") { const p = new Date(val); if (!Number.isNaN(p.getTime())) d = p; }
+      return d ? d.getFullYear() === ref.getFullYear() && d.getMonth() === ref.getMonth() && d.getDate() === ref.getDate() : false;
+    }
+    function getDeviceId() {
+      let id = localStorage.getItem("lwa_device_id");
+      if (!id) {
+        id = "dev_" + (crypto?.randomUUID ? crypto.randomUUID() : Math.random().toString(36).slice(2));
+        localStorage.setItem("lwa_device_id", id);
+      }
+      return id;
+    }
+    function showStatus(msg, isError = false, boxId = "statusBox") {
+      const box = document.getElementById(boxId);
+      box.textContent = msg;
+      box.className = "status-msg " + (isError ? "status-error" : "status-success");
+    }
+    function avatarHtml(name, photoBase64, size = 36) {
+      if (photoBase64) return `<img src="${esc(photoBase64)}" alt="" style="width:${size}px;height:${size}px;border-radius:50%;object-fit:cover;border:2px solid var(--teal);flex-shrink:0;">`;
+      const ch = (String(name || "S").trim()[0] || "S").toUpperCase();
+      return `<span style="width:${size}px;height:${size}px;border-radius:50%;display:inline-grid;place-items:center;background:#0d9488;color:#fff;font-weight:800;font-size:${Math.round(size * 0.42)}px;flex-shrink:0;">${esc(ch)}</span>`;
+    }
+    function compressImageToBase64(file, size = 150, quality = 0.72) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => {
+          const img = new Image();
+          img.onload = () => {
+            const canvas = document.createElement("canvas");
+            canvas.width = size; canvas.height = size;
+            const ctx = canvas.getContext("2d");
+            const minSide = Math.min(img.width, img.height);
+            ctx.drawImage(img, (img.width - minSide) / 2, (img.height - minSide) / 2, minSide, minSide, 0, 0, size, size);
+            resolve(canvas.toDataURL("image/jpeg", quality));
+          };
+          img.onerror = reject; img.src = reader.result;
+        };
+        reader.onerror = reject; reader.readAsDataURL(file);
+      });
+    }
+    function downloadFile(filename, content, mime = "application/octet-stream") {
+      const blob = new Blob([content], { type: mime });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url; a.download = filename; document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+    }
+    function csvCell(v) { return `"${String(v ?? "").replace(/"/g, '""')}"`; }
+    function slugify(str) { return String(str || "test").toLowerCase().replace(/[^a-z0-9]+/g, "_").replace(/^_|_$/g, "").slice(0, 48) || "test"; }
+
+    // Offline Demo Store
+    function getDemoStore() {
+      try {
+        const existing = localStorage.getItem(DEMO_KEY);
+        if (existing) {
+          const parsed = JSON.parse(existing);
+          if (!Array.isArray(parsed.batches)) {
+            parsed.batches = [
+              { id: "batch_morning_a", name: "Rajbhasha Morning A", description: "Morning Rajbhasha & Translation Batch", createdAt: new Date().toLocaleString() },
+              { id: "batch_evening_b", name: "Rajbhasha Evening B", description: "Evening Practice & Mock Batch", createdAt: new Date().toLocaleString() },
+              { id: "batch_rbi_2026", name: "RBI Glossary Special", description: "Focused RBI Glossary & Vocabulary", createdAt: new Date().toLocaleString() }
+            ];
+          }
+          (parsed.students || []).forEach(s => {
+            s.batches = LWA.normalizeBatches(s.batches, s.batch);
+            s.batch = s.batches.join(", ");
+          });
+          (parsed.tests || []).forEach(t => {
+            t.examCategory = LWA.inferExamCategory(t);
+            if (!Array.isArray(t.assignedBatches) || !t.assignedBatches.length) t.assignedBatches = ["all"];
+            if (t.showInExplore === undefined) t.showInExplore = false;
+          });
+          return parsed;
+        }
+      } catch {}
+      const seed = {
+        batches: [
+          { id: "batch_morning_a", name: "Rajbhasha Morning A", description: "Morning Rajbhasha & Translation Batch", createdAt: new Date().toLocaleString() },
+          { id: "batch_evening_b", name: "Rajbhasha Evening B", description: "Evening Practice & Mock Batch", createdAt: new Date().toLocaleString() },
+          { id: "batch_rbi_2026", name: "RBI Glossary Special", description: "Focused RBI Glossary & Vocabulary", createdAt: new Date().toLocaleString() }
+        ],
+        students: [
+          {
+            email: "shambhudasofficial@gmail.com", uid: "demo_uid_1", name: "Shambhu Das",
+            enrollmentNo: "LWA-2026-001", batches: ["Rajbhasha Morning A", "RBI Glossary Special"], batch: "Rajbhasha Morning A, RBI Glossary Special",
+            active: true, photoBase64: "", notes: "Regular mock test attendee", balance: 180,
+            deviceId: "dev_demo_9a1b", lastLogin: new Date().toLocaleString(),
+            transactions: [
+              { type: "credit", points: 200, note: "Welcome Bonus", balanceAfter: 200, createdAt: new Date(Date.now() - 86400000 * 3).toLocaleString() },
+              { type: "debit", points: 20, note: "Paid Test: Rajbhasha Act & Rules Test", balanceAfter: 180, createdAt: new Date(Date.now() - 86400000).toLocaleString() }
+            ],
+            attempts: [
+              {
+                id: "att_1", testId: "rajbhasha_set_1", testTitle: "Rajbhasha Act & Rules Test",
+                examCategory: "live_mock", score: 36, maxMarks: 40, accuracy: 90,
+                correct: 18, wrong: 2, unattempted: 0, timeTakenSeconds: 740,
+                dateTimeText: new Date(Date.now() - 86400000).toLocaleString(),
+                sectionStats: [
+                  { name: "Rajbhasha Adhiniyam", total: 10, correct: 10, wrong: 0, unattempted: 0, score: 20, maxMarks: 20, accuracy: 100 },
+                  { name: "Rajbhasha Rules 1976", total: 10, correct: 8, wrong: 2, unattempted: 0, score: 16, maxMarks: 20, accuracy: 80 }
+                ],
+                questions: [
+                  { sectionName: "Rajbhasha Adhiniyam", question: "संविधान के किस अनुच्छेद में संघ की राजभाषा हिंदी का उल्लेख है?", options: ["अनुच्छेद 343", "अनुच्छेद 345", "अनुच्छेद 350", "अनुच्छेद 351"], selectedIdx: 0, correctIdx: 0, selected: "अनुच्छेद 343", correctAnswer: "अनुच्छेद 343", status: "correct", awarded: 2, explanation: "अनुच्छेद 343(1) के अनुसार संघ की राजभाषा हिंदी और लिपि देवनागरी होगी।" },
+                  { sectionName: "Rajbhasha Rules 1976", question: "राजभाषा नियम कब बनाए गए?", options: ["1972", "1974", "1976", "1978"], selectedIdx: 1, correctIdx: 2, selected: "1974", correctAnswer: "1976", status: "wrong", awarded: 0, explanation: "राजभाषा नियम 1976 में बनाए गए।" }
+                ]
+              }
+            ]
+          },
+          {
+            email: "priya.verma@gmail.com", uid: "demo_uid_2", name: "Priya Verma",
+            enrollmentNo: "LWA-2026-002", batches: ["Rajbhasha Evening B"], batch: "Rajbhasha Evening B",
+            active: true, photoBase64: "", notes: "Strong in English synonyms", balance: 95,
+            deviceId: "", lastLogin: new Date(Date.now() - 3600000 * 6).toLocaleString(),
+            transactions: [{ type: "credit", points: 100, note: "Batch Credit", balanceAfter: 100, createdAt: new Date(Date.now() - 86400000 * 5).toLocaleString() }],
+            attempts: [{ id: "att_2", testId: "rajbhasha_set_1", testTitle: "Rajbhasha Act & Rules Test", examCategory: "live_mock", score: 38, maxMarks: 40, accuracy: 95, correct: 19, wrong: 1, unattempted: 0, dateTimeText: new Date(Date.now() - 3600000 * 12).toLocaleString(), questions: [] }]
+          },
+          {
+            email: "rohit.kumar@gmail.com", uid: "demo_uid_3", name: "Rohit Kumar",
+            enrollmentNo: "LWA-2026-003", batches: ["RBI Glossary Special"], batch: "RBI Glossary Special",
+            active: false, photoBase64: "", notes: "Paused", balance: 40,
+            deviceId: "dev_rohit_77c", lastLogin: new Date(Date.now() - 86400000 * 7).toLocaleString(),
+            transactions: [], attempts: []
+          }
+        ],
+        visitors: [
+          { email: "visitor.one@gmail.com", name: "Ankit Sharma", lastDeviceId: "dev_v1_abc", visitCount: 5, lastVisitedAt: new Date().toLocaleString() },
+          { email: "neha.gupta@gmail.com", name: "Neha Gupta", lastDeviceId: "dev_v2_def", visitCount: 1, lastVisitedAt: new Date(Date.now() - 86400000 * 2).toLocaleString() },
+          { email: "suresh.rao@gmail.com", name: "Suresh Rao", lastDeviceId: "dev_v3_xyz", visitCount: 3, lastVisitedAt: new Date(Date.now() - 3600000 * 4).toLocaleString() }
+        ],
+        visitorLogs: [
+          { viewerEmail: "visitor.one@gmail.com", name: "Ankit Sharma", deviceId: "dev_v1_abc", viewedAt: new Date().toLocaleString() },
+          { viewerEmail: "suresh.rao@gmail.com", name: "Suresh Rao", deviceId: "dev_v3_xyz", viewedAt: new Date(Date.now() - 3600000 * 4).toLocaleString() }
+        ],
+        tests: [
+          {
+            id: "test_demo_raj_multi", title: "Rajbhasha + English Sectional Mock 01", category: "Multi-Subject",
+            examCategory: "live_mock", assignedBatches: ["all"], showInExplore: true,
+            description: "Strict sectional timed mock covering Rajbhasha rules and Reading Comprehension.",
+            isPaid: true, pointsCost: 20, leaderboardEnabled: true, url: "", status: "live",
+            defaultPositiveMarks: 2, defaultNegativeMarks: 0.5, strictSectionalTimer: true, totalDurationMinutes: 25,
+            passage: "Each section has its own strict timer. Once a section ends, you cannot go back.",
+            sections: [
+              { id: "sec_1", name: "Rajbhasha Adhiniyam", durationMinutes: 15, positiveMarks: 2, negativeMarks: 0.5, passage: "राजभाषा अधिनियम 1963 और नियम 1976 के आधार पर प्रश्नों के उत्तर दें।",
+                questions: [{ id: "q_1", passage: "", question: "राजभाषा नियम 1976 के अनुसार राज्यों को कितने क्षेत्रों में बांटा गया है?", options: ["2 क्षेत्र", "3 क्षेत्र (क, ख, ग)", "4 क्षेत्र", "5 क्षेत्र"], correctIndex: 1, explanation: "क, ख और ग तीन क्षेत्रों में विभाजित किया गया है।", positiveMarks: "", negativeMarks: "" }] },
+              { id: "sec_2", name: "English Synonyms", durationMinutes: 10, positiveMarks: 2, negativeMarks: 0.5, passage: "Choose the word closest in meaning.",
+                questions: [{ id: "q_2", passage: "", question: "Select the best synonym for ABUNDANT:", options: ["Scarce", "Plentiful", "Fragile", "Brief"], correctIndex: 1, explanation: "Abundant means plentiful.", positiveMarks: "", negativeMarks: "" }] }
+            ],
+            updatedAt: new Date().toLocaleString()
+          }
+        ],
+        leaderboards: {
+          rajbhasha_set_1: [
+            { uid: "demo_uid_2", email: "priya.verma@gmail.com", name: "Priya Verma", photoBase64: "", bestScore: 38, accuracy: 95, updatedAt: new Date(Date.now() - 3600000 * 12).toLocaleString() },
+            { uid: "demo_uid_1", email: "shambhudasofficial@gmail.com", name: "Shambhu Das", photoBase64: "", bestScore: 36, accuracy: 90, updatedAt: new Date(Date.now() - 86400000).toLocaleString() }
+          ]
+        },
+        notifications: [
+          { id: "n_1", title: "Welcome to Learn With am!T", message: "Explore Live Mocks, Practice Exams, AI Feedback & more.", targetType: "all", targetEmail: "", createdAt: new Date(Date.now() - 3600000 * 5).toLocaleString() }
+        ]
+      };
+      localStorage.setItem(DEMO_KEY, JSON.stringify(seed));
+      return seed;
+    }
+    function saveDemoStore(store) { localStorage.setItem(DEMO_KEY, JSON.stringify(store)); }
+
+    // Brand click returns to main page from Explore view
+    window.handleBrandClick = () => {
+      if (document.getElementById("exploreView").style.display === "flex") {
+        document.getElementById("exploreView").style.display = "none";
+        document.getElementById("frontView").style.display = "flex";
+      }
+    };
+
+    // ---- Direct Access: Explore the Programs (NO separate login popup, NO close button) ----
+    async function saveExploreVisitor(email, displayName) {
+      if (isOfflineLocal) return;
+      const cleanEmail = email.toLowerCase().trim();
+      const deviceId = getDeviceId();
+      await setDoc(doc(db, "overview_visitors", cleanEmail), {
+        email: cleanEmail, name: displayName || "", lastDeviceId: deviceId,
+        visitCount: increment(1), lastVisitedAt: serverTimestamp()
+      }, { merge: true });
+      await addDoc(collection(db, "overview_views"), {
+        viewerEmail: cleanEmail, name: displayName || "", deviceId, viewedAt: serverTimestamp()
+      });
+    }
+
+    async function loadExploreTests() {
+      exploreTestsCache = [];
+      if (isOfflineLocal) {
+        const store = getDemoStore();
+        exploreTestsCache = (store.tests || []).filter(t => t.status === "live" && t.showInExplore === true);
+      } else {
+        try {
+          const snap = await getDocs(query(collection(db, "tests"), where("status", "==", "live"), where("showInExplore", "==", true)));
+          snap.forEach(d => exploreTestsCache.push({ id: d.id, ...d.data() }));
+        } catch (err) {
+          console.warn("Explore tests load:", err.message);
+        }
+      }
+      document.getElementById("expTestsCount").textContent = String(exploreTestsCache.length);
+      const grid = document.getElementById("exploreTestsGrid");
+      if (!exploreTestsCache.length) {
+        grid.innerHTML = `<div class="card" style="grid-column:1/-1;text-align:center;color:var(--muted);">No extra tests added to Explore the Programs yet. Check back soon!</div>`;
+        return;
+      }
+      grid.innerHTML = exploreTestsCache.map(t => {
+        const { sectionsCount, totalQuestions, totalDuration } = computeTestTotals(t);
+        const catLabel = LWA.inferExamCategory(t) === "live_mock" ? "Live Mock" : "Practice Exam";
+        return `
+          <div class="test-item-card">
+            <div class="badges" style="margin-top:0;">
+              <span class="badge badge-teal">${catLabel}</span>
+              <span class="badge badge-blue">${sectionsCount} Sec • Strict Timer</span>
+            </div>
+            <h3>${esc(t.title || "Untitled Test")}</h3>
+            <div class="test-meta">${totalQuestions} Qs • ${totalDuration} min • +${t.defaultPositiveMarks ?? 2} / −${t.defaultNegativeMarks ?? 0}</div>
+            <div class="test-actions">
+              <button class="btn btn-sm btn-teal" onclick="launchExploreTest('${jsAttr(t.id)}', '${jsAttr(t.url || "")}')">Start Test →</button>
+            </div>
+          </div>
+        `;
+      }).join("");
+    }
+
+    window.launchExploreTest = (id, url) => {
+      sessionStorage.setItem("lwa_active_test", JSON.stringify({ id, mode: "explore" }));
+      location.href = url || `take_test.html?testId=${encodeURIComponent(id)}&mode=explore`;
+    };
+
+    window.switchExploreTab = (tab) => {
+      document.getElementById("expTabFeatured").classList.toggle("active", tab === "featured");
+      document.getElementById("expTabTests").classList.toggle("active", tab === "tests");
+      document.getElementById("exploreContentFrameWrap").style.display = tab === "featured" ? "block" : "none";
+      document.getElementById("exploreTestsWrap").style.display = tab === "tests" ? "block" : "none";
+    };
+
+    async function openExploreContentDirectly() {
+      document.getElementById("frontView").style.display = "none";
+      document.getElementById("adminDashboard").style.display = "none";
+      document.getElementById("exploreView").style.display = "flex";
+      const frame = document.getElementById("overviewFrame");
+      if (!(frame.getAttribute("src") || "").endsWith(OVERVIEW_PAGE_FILE)) {
+        frame.src = OVERVIEW_PAGE_FILE;
+      }
+      await loadExploreTests();
+      switchExploreTab("featured");
+    }
+
+    window.exploreProgramsDirect = async () => {
+      const errBox = document.getElementById("exploreInlineErr");
+      errBox.textContent = ""; errBox.className = "status-msg";
+
+      if (isOfflineLocal) {
+        localStorage.setItem("lwa_overview_gmail", OFFLINE_PREVIEW_EMAIL);
+        await openExploreContentDirectly();
+        return;
+      }
+
+      if (auth.currentUser && auth.currentUser.email) {
+        const email = auth.currentUser.email.toLowerCase().trim();
+        localStorage.setItem("lwa_overview_gmail", email);
+        await saveExploreVisitor(email, auth.currentUser.displayName || "").catch(() => {});
+        await openExploreContentDirectly();
+        return;
+      }
+
+      try {
+        const res = await signInWithPopup(auth, provider);
+        const email = (res.user.email || "").toLowerCase().trim();
+        const name = res.user.displayName || "";
+        localStorage.setItem("lwa_overview_gmail", email);
+        localStorage.setItem("lwa_overview_name", name);
+        await saveExploreVisitor(email, name).catch(() => {});
+        await openExploreContentDirectly();
+      } catch (err) {
+        showStatus(`Access error (${err.code || "auth"}): ${err.message}`, true, "exploreInlineErr");
+      }
+    };
+
+    // ---- Student & Admin Auth ----
+    window.studentGoogleLogin = async () => {
+      if (isOfflineLocal) {
+        localStorage.setItem("lwa_offline_student_email", OFFLINE_PREVIEW_EMAIL);
+        localStorage.setItem("lwa_overview_gmail", OFFLINE_PREVIEW_EMAIL);
+        window.location.href = STUDENT_REDIRECT_PAGE;
+        return;
+      }
+      try {
+        showStatus("Checking access...", false);
+        const result = await signInWithPopup(auth, provider);
+        const email = (result.user.email || "").toLowerCase().trim();
+        const allowSnap = await getDoc(doc(db, "allowed_students", email));
+        if (!allowSnap.exists() || allowSnap.data().active !== true) {
+          await signOut(auth);
+          showStatus("Access denied for this account.", true);
+          return;
+        }
+        const currentDevice = getDeviceId();
+        const sessionRef = doc(db, "active_sessions", email);
+        const sessionSnap = await getDoc(sessionRef);
+        if (sessionSnap.exists() && sessionSnap.data().deviceId && sessionSnap.data().deviceId !== currentDevice) {
+          await signOut(auth);
+          showStatus("Active on another device. Contact admin to reset.", true);
+          return;
+        }
+        await setDoc(sessionRef, { deviceId: currentDevice, uid: result.user.uid, email, lastLogin: serverTimestamp() }, { merge: true });
+        window.location.href = STUDENT_REDIRECT_PAGE;
+      } catch (err) {
+        showStatus("Login error: " + err.message, true);
+      }
+    };
+
+    window.adminEmailLogin = async (e) => {
+      e.preventDefault();
+      const email = document.getElementById("adminEmail").value.trim().toLowerCase();
+      const pass = document.getElementById("adminPass").value;
+      try {
+        showStatus("Signing in...", false);
+        const cred = await signInWithEmailAndPassword(auth, email, pass);
+        if (cred.user.uid !== ADMIN_UID || (cred.user.email || "").toLowerCase() !== ADMIN_EMAIL) {
+          await signOut(auth);
+          showStatus("Unauthorized account.", true);
+          return;
+        }
+        offlineAdminMode = false;
+        openAdminUI();
+      } catch (err) {
+        showStatus("Login failed: " + err.message, true);
+      }
+    };
+
+    window.enterOfflineAdminPreview = () => {
+      if (!isOfflineLocal) return;
+      offlineAdminMode = true;
+      openAdminUI();
+    };
+
+    function openAdminUI() {
+      document.getElementById("frontView").style.display = "none";
+      document.getElementById("exploreView").style.display = "none";
+      document.getElementById("adminDashboard").style.display = "flex";
+      document.getElementById("logoutBtn").style.display = "inline-flex";
+      document.getElementById("refreshAllBtn").style.display = "inline-flex";
+      document.getElementById("adminBadge").style.display = "inline-flex";
+      document.getElementById("adminBadge").textContent = offlineAdminMode ? "ADMIN (LOCAL PREVIEW)" : "ADMIN PANEL";
+      refreshAllAdminData();
+    }
+
+    window.logoutUser = async () => {
+      offlineAdminMode = false;
+      try { await signOut(auth); } catch {}
+      location.reload();
+    };
+
+    window.switchAdminTab = (tab) => {
+      document.querySelectorAll(".admin-nav-btn").forEach(b => b.classList.toggle("active", b.dataset.atab === tab));
+      ["overview", "students", "batches", "visitors", "tests", "performance"].forEach(t => {
+        document.getElementById("atab-" + t).style.display = t === tab ? "block" : "none";
+      });
+      if (tab === "batches") renderBatches();
+      if (tab === "performance") { populateLeaderboardDropdown(); renderPerfStudents(); }
+    };
+
+    window.refreshAllAdminData = async () => {
+      await Promise.all([loadBatches(), loadStudents(), loadVisitors(), loadTests(), loadNotifications()]);
+      updateKPIs();
+      populateLeaderboardDropdown();
+      renderPerfStudents();
+      showToast("Admin data refreshed");
+    };
+
+    function updateKPIs() {
+      const totalStudents = studentsData.length;
+      const activeStudents = studentsData.filter(s => s.active).length;
+      const uniqueVisitors = visitorsSummary.length;
+      const totalViews = visitorsSummary.reduce((sum, v) => sum + Number(v.visitCount || 1), 0);
+      const draftTests = testsData.filter(t => t.status !== "live").length;
+      const liveTests = testsData.filter(t => t.status === "live").length;
+
+      document.getElementById("kpiTotalStudents").textContent = totalStudents;
+      document.getElementById("kpiActiveStudents").textContent = activeStudents;
+      document.getElementById("kpiTotalBatches").textContent = batchesData.length;
+      document.getElementById("kpiUniqueVisitors").textContent = uniqueVisitors;
+      document.getElementById("kpiTotalViews").textContent = totalViews;
+      document.getElementById("kpiDraftTests").textContent = draftTests;
+      document.getElementById("kpiLiveTests").textContent = liveTests;
+
+      document.getElementById("navCountStudents").textContent = totalStudents;
+      document.getElementById("navCountBatches").textContent = batchesData.length;
+      document.getElementById("navCountVisitors").textContent = uniqueVisitors;
+      document.getElementById("navCountTests").textContent = testsData.length;
+    }
+
+    // ---- Notifications ----
+    async function loadNotifications() {
+      if (offlineAdminMode) {
+        notificationsData = getDemoStore().notifications || [];
+      } else {
+        try {
+          const snap = await getDocs(query(collection(db, "notifications"), orderBy("createdAt", "desc"), limit(20)));
+          notificationsData = []; snap.forEach(d => notificationsData.push({ id: d.id, ...d.data() }));
+        } catch { notificationsData = []; }
+      }
+      const wrap = document.getElementById("recentNotifsWrap");
+      if (!notificationsData.length) { wrap.innerHTML = `<div style="font-size:0.83rem;color:var(--muted);">No notifications sent yet.</div>`; return; }
+      wrap.innerHTML = `<ul class="list">${notificationsData.slice(0, 5).map(n => `
+        <li class="list-item" style="padding:9px 12px;">
+          <div><strong>${esc(n.title)}</strong> <span class="badge ${n.targetType === "single" ? "badge-blue" : "badge-teal"}">${n.targetType === "single" ? esc(n.targetEmail) : "All Students"}</span>
+          <div style="font-size:0.81rem;color:var(--muted);margin-top:2px;">${esc(n.message)}</div></div>
+          <div style="display:flex;align-items:center;gap:8px;"><span style="font-size:0.76rem;color:var(--muted);">${esc(fmtDate(n.createdAt))}</span><button class="btn btn-xs btn-danger-soft" onclick="deleteNotification('${jsAttr(n.id)}')">Delete</button></div>
+        </li>`).join("")}</ul>`;
+    }
+
+    window.sendNotification = async () => {
+      const title = document.getElementById("notifTitle").value.trim();
+      const message = document.getElementById("notifMessage").value.trim();
+      const targetType = document.getElementById("notifTarget").value;
+      const targetEmail = document.getElementById("notifEmail").value.toLowerCase().trim();
+      if (!title || !message) return alert("Enter title and message.");
+      if (targetType === "single" && (!targetEmail || !targetEmail.includes("@"))) return alert("Enter a valid Gmail.");
+      const payload = { title, message, targetType, targetEmail: targetType === "single" ? targetEmail : "" };
+      if (offlineAdminMode) {
+        const s = getDemoStore(); s.notifications = s.notifications || [];
+        s.notifications.unshift({ id: "n_" + Date.now(), ...payload, createdAt: new Date().toLocaleString() }); saveDemoStore(s);
+      } else {
+        await addDoc(collection(db, "notifications"), { ...payload, createdAt: serverTimestamp() });
+      }
+      document.getElementById("notifTitle").value = ""; document.getElementById("notifMessage").value = ""; document.getElementById("notifEmail").value = "";
+      await loadNotifications(); showToast("Notification sent!");
+    };
+    window.deleteNotification = async (id) => {
+      if (!confirm("Delete notification?")) return;
+      if (offlineAdminMode) { const s = getDemoStore(); s.notifications = (s.notifications || []).filter(n => n.id !== id); saveDemoStore(s); }
+      else await deleteDoc(doc(db, "notifications", id));
+      await loadNotifications();
+    };
+
+    // ---- Batch Management ----
+    async function loadBatches() {
+      if (offlineAdminMode) {
+        batchesData = (getDemoStore().batches || []).map(b => ({ ...b }));
+      } else {
+        try {
+          const snap = await getDocs(collection(db, "batches"));
+          batchesData = []; snap.forEach(d => batchesData.push({ id: d.id, ...d.data() }));
+        } catch (err) { console.warn("Batches load:", err.message); batchesData = []; }
+      }
+      batchesData.sort((a, b) => (a.name || "").localeCompare(b.name || ""));
+      renderBatches();
+      updateKPIs();
+    }
+
+    window.createBatch = async () => {
+      const name = document.getElementById("newBatchName").value.trim();
+      const description = document.getElementById("newBatchDesc").value.trim();
+      if (!name) return alert("Enter a batch name.");
+      const id = "batch_" + slugify(name) + "_" + Date.now().toString(36).slice(-3);
+      if (offlineAdminMode) {
+        const s = getDemoStore(); s.batches = s.batches || [];
+        if (s.batches.some(b => b.name.toLowerCase() === name.toLowerCase())) return alert("Batch already exists.");
+        s.batches.push({ id, name, description, createdAt: new Date().toLocaleString() }); saveDemoStore(s);
+      } else {
+        await setDoc(doc(db, "batches", id), { name, description, createdAt: serverTimestamp() });
+      }
+      document.getElementById("newBatchName").value = ""; document.getElementById("newBatchDesc").value = "";
+      await loadBatches(); showToast(`Batch "${name}" created!`);
+    };
+
+    window.deleteBatch = async (id, name) => {
+      if (!confirm(`Delete batch "${name}"? Students won't be deleted, just unassigned from this batch.`)) return;
+      if (offlineAdminMode) {
+        const s = getDemoStore();
+        s.batches = (s.batches || []).filter(b => b.id !== id);
+        (s.students || []).forEach(st => {
+          st.batches = LWA.normalizeBatches(st.batches, st.batch).filter(x => x !== name);
+          st.batch = st.batches.join(", ");
+        });
+        saveDemoStore(s);
+      } else {
+        await deleteDoc(doc(db, "batches", id));
+      }
+      await Promise.all([loadBatches(), loadStudents()]);
+      showToast("Batch deleted");
+    };
+
+    window.renderBatches = () => {
+      const grid = document.getElementById("batchesGrid");
+      if (!batchesData.length) { grid.innerHTML = `<div class="empty-msg" style="grid-column:1/-1;">No batches created yet. Create your first batch above!</div>`; return; }
+      grid.innerHTML = batchesData.map(b => {
+        const members = studentsData.filter(s => (s.batches || []).includes(b.name));
+        return `
+          <div class="test-item-card">
+            <div class="badges" style="margin-top:0;">
+              <span class="badge badge-teal">${members.length} Student${members.length !== 1 ? "s" : ""}</span>
+            </div>
+            <h3>${esc(b.name)}</h3>
+            ${b.description ? `<div class="test-meta">${esc(b.description)}</div>` : ""}
+            <div style="font-size:0.79rem;color:var(--muted);">
+              ${members.length ? members.slice(0, 4).map(m => esc(m.name)).join(", ") + (members.length > 4 ? ` +${members.length - 4} more` : "") : "No students assigned yet."}
+            </div>
+            <div class="test-actions">
+              <button class="btn btn-xs btn-teal" onclick="openAssignBatchModal('${jsAttr(b.name)}')">Manage Students</button>
+              <button class="btn btn-xs btn-danger-soft" onclick="deleteBatch('${jsAttr(b.id)}', '${jsAttr(b.name)}')">Delete</button>
+            </div>
+          </div>
+        `;
+      }).join("");
+    };
+
+    window.openAssignBatchModal = (batchName) => {
+      document.getElementById("adminModalBox").classList.add("narrow");
+      document.getElementById("adminModalTitle").textContent = `Assign Students — ${batchName}`;
+      document.getElementById("adminModalBody").innerHTML = `
+        <p style="font-size:0.84rem;color:var(--muted);margin-bottom:10px;">Select students to include in <strong>${esc(batchName)}</strong> (students can belong to multiple batches).</p>
+        <div style="display:flex;flex-direction:column;gap:7px;max-height:55dvh;overflow-y:auto;">
+          ${studentsData.map(s => {
+            const inBatch = (s.batches || []).includes(batchName);
+            return `
+              <label class="check-chip ${inBatch ? "checked" : ""}" style="width:100%;justify-content:space-between;">
+                <span style="display:flex;align-items:center;gap:8px;">
+                  <input type="checkbox" class="batchAssignChk" value="${esc(s.email)}" ${inBatch ? "checked" : ""} onchange="this.closest('label').classList.toggle('checked', this.checked)" />
+                  <span><strong>${esc(s.name)}</strong> <span style="font-size:0.76rem;color:var(--muted);">(${esc(s.email)})</span></span>
+                </span>
+              </label>
+            `;
+          }).join("") || `<div class="empty-msg">No students added yet.</div>`}
+        </div>
+        <div class="modal-foot">
+          <button class="btn btn-sm btn-outline" onclick="closeAdminModal()">Cancel</button>
+          <button class="btn btn-sm btn-teal" onclick="saveBatchAssignments('${jsAttr(batchName)}')">Save Assignments</button>
+        </div>
+      `;
+      document.getElementById("adminModal").classList.add("open");
+    };
+
+    window.saveBatchAssignments = async (batchName) => {
+      const checked = new Set(Array.from(document.querySelectorAll(".batchAssignChk:checked")).map(el => el.value));
+      if (offlineAdminMode) {
+        const store = getDemoStore();
+        (store.students || []).forEach(s => {
+          const arr = LWA.normalizeBatches(s.batches, s.batch).filter(x => x !== batchName);
+          if (checked.has(s.email)) arr.push(batchName);
+          s.batches = arr; s.batch = arr.join(", ");
+        });
+        saveDemoStore(store);
+      } else {
+        const jobs = [];
+        studentsData.forEach(s => {
+          const prev = new Set(s.batches || []);
+          const want = checked.has(s.email);
+          if (prev.has(batchName) === want) return;
+          const next = Array.from(prev).filter(x => x !== batchName);
+          if (want) next.push(batchName);
+          const batchStr = next.join(", ");
+          jobs.push(setDoc(doc(db, "allowed_students", s.email), { batches: next, batch: batchStr }, { merge: true }));
+          jobs.push(setDoc(doc(db, "student_profiles", s.email), { batches: next, batch: batchStr, updatedAt: serverTimestamp() }, { merge: true }));
+        });
+        await Promise.all(jobs);
+      }
+      closeAdminModal();
+      await Promise.all([loadStudents(), loadBatches()]);
+      showToast(`Updated students in "${batchName}"!`);
+    };
+
+    // ---- Students Management ----
+    async function loadStudents() {
+      if (offlineAdminMode) {
+        studentsData = (getDemoStore().students || []).map(s => ({
+          ...s, batches: LWA.normalizeBatches(s.batches, s.batch), batch: LWA.normalizeBatches(s.batches, s.batch).join(", ")
+        }));
+      } else {
+        const [allowSnap, profSnap, walletSnap, sessSnap] = await Promise.all([
+          getDocs(collection(db, "allowed_students")),
+          getDocs(collection(db, "student_profiles")),
+          getDocs(collection(db, "student_wallets")),
+          getDocs(collection(db, "active_sessions"))
+        ]);
+        const profiles = {}; profSnap.forEach(d => { profiles[d.id.toLowerCase()] = d.data(); });
+        const wallets = {}; walletSnap.forEach(d => { wallets[d.id.toLowerCase()] = Number(d.data().balance || 0); });
+        const sessions = {}; sessSnap.forEach(d => { sessions[d.id.toLowerCase()] = d.data(); });
+
+        const seen = new Set();
+        studentsData = [];
+        const pushStudent = (email, a, p, sess) => {
+          const batches = LWA.normalizeBatches(p.batches || a.batches, p.batch || a.batch);
+          studentsData.push({
+            email, uid: p.uid || sess.uid || "", name: p.name || a.name || "Student",
+            enrollmentNo: p.enrollmentNo || a.enrollmentNo || "",
+            batches, batch: batches.join(", "),
+            notes: p.notes || a.notes || "", photoBase64: p.photoBase64 || "",
+            active: a.active === true, balance: wallets[email] ?? 0,
+            deviceId: sess.deviceId || "", lastLogin: sess.lastLogin || null
+          });
+        };
+        allowSnap.forEach(d => { const e = d.id.toLowerCase(); seen.add(e); pushStudent(e, d.data() || {}, profiles[e] || {}, sessions[e] || {}); });
+        Object.keys(profiles).forEach(e => { if (!seen.has(e)) pushStudent(e, { active: false }, profiles[e] || {}, sessions[e] || {}); });
+      }
+      studentsData.sort((a, b) => (a.name || "").localeCompare(b.name || ""));
+      renderStudentsList();
+      renderBatches();
+      updateKPIs();
+    }
+
+    function filterStudentsByQuery(qText, statusFilter = "all") {
+      const q = (qText || "").toLowerCase().trim();
+      return studentsData.filter(s => {
+        if (statusFilter === "active" && !s.active) return false;
+        if (statusFilter === "inactive" && s.active) return false;
+        if (!q) return true;
+        return (s.name || "").toLowerCase().includes(q) || (s.email || "").toLowerCase().includes(q) ||
+          (s.enrollmentNo || "").toLowerCase().includes(q) || (s.batch || "").toLowerCase().includes(q);
+      });
+    }
+
+    window.renderStudentsList = () => {
+      const filtered = filterStudentsByQuery(document.getElementById("studentSearchInput").value, document.getElementById("studentFilterStatus").value);
+      document.getElementById("studentResultInfo").textContent = `Showing ${filtered.length} of ${studentsData.length} students`;
+      const listEl = document.getElementById("studentList");
+      if (!filtered.length) { listEl.innerHTML = `<li class="empty-msg">No matching students found.</li>`; return; }
+      listEl.innerHTML = filtered.map(s => `
+        <li class="list-item">
+          <div class="item-left">
+            ${avatarHtml(s.name, s.photoBase64, 42)}
+            <div>
+              <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+                <strong>${esc(s.name)}</strong>
+                <span class="badge ${s.active ? "badge-live" : "badge-danger"}">${s.active ? "Active" : "Inactive"}</span>
+                <span class="badge badge-teal">${Number(s.balance || 0)} Pts</span>
+                ${s.deviceId ? `<span class="badge badge-muted">Device Locked</span>` : ""}
+              </div>
+              <div style="color:var(--muted);font-size:0.81rem;margin-top:2px;">${esc(s.email)}</div>
+              <div class="badges">
+                ${s.enrollmentNo ? `<span class="badge badge-blue">Enroll: ${esc(s.enrollmentNo)}</span>` : `<span class="badge badge-muted">No Enrollment No.</span>`}
+                ${(s.batches || []).length ? s.batches.map(b => `<span class="badge badge-teal">${esc(b)}</span>`).join("") : `<span class="badge badge-muted">No Batch</span>`}
+              </div>
+            </div>
+          </div>
+          <div class="item-actions">
+            <button class="btn btn-sm btn-teal" onclick="openEditStudentModal('${jsAttr(s.email)}')">Edit Profile</button>
+            <button class="btn btn-sm btn-outline" onclick="openCreditsModal('${jsAttr(s.email)}')">± Credits</button>
+            <button class="btn btn-sm btn-outline" onclick="openInspectStudentModal('${jsAttr(s.email)}')">Performance</button>
+            <button class="btn btn-sm btn-outline" onclick="resetDeviceLock('${jsAttr(s.email)}')">Reset Device</button>
+            <button class="btn btn-sm btn-danger-soft" onclick="removeStudent('${jsAttr(s.email)}')">Remove</button>
+          </div>
+        </li>`).join("");
+    };
+
+    window.addAllowedStudent = async () => {
+      const email = document.getElementById("newStudentEmail").value.toLowerCase().trim();
+      const name = document.getElementById("newStudentName").value.trim() || "Student";
+      const enrollmentNo = document.getElementById("newStudentEnroll").value.trim();
+      const batches = LWA.normalizeBatches([], document.getElementById("newStudentBatch").value.trim());
+      const batch = batches.join(", ");
+      const initialPts = Math.max(0, Number(document.getElementById("newStudentPts").value || 0));
+      if (!email || !email.includes("@")) return alert("Enter a valid Gmail.");
+
+      if (offlineAdminMode) {
+        const store = getDemoStore();
+        const exists = store.students.find(s => s.email === email);
+        if (exists) Object.assign(exists, { name, enrollmentNo, batches, batch, active: true });
+        else store.students.push({ email, uid: "demo_" + Date.now(), name, enrollmentNo, batches, batch, active: true, photoBase64: "", notes: "", balance: initialPts, deviceId: "", lastLogin: "", transactions: [], attempts: [] });
+        saveDemoStore(store);
+      } else {
+        await Promise.all([
+          setDoc(doc(db, "allowed_students", email), { active: true, name, enrollmentNo, batches, batch, addedAt: serverTimestamp() }, { merge: true }),
+          setDoc(doc(db, "student_profiles", email), { email, name, enrollmentNo, batches, batch, updatedAt: serverTimestamp() }, { merge: true })
+        ]);
+        if (initialPts > 0) await applyWalletChange(email, initialPts, "credit", "Initial Admin Credit", true);
+      }
+      ["newStudentEmail", "newStudentName", "newStudentEnroll", "newStudentBatch", "newStudentPts"].forEach(id => document.getElementById(id).value = "");
+      await loadStudents(); showToast(`Student ${name} saved!`);
+    };
+
+    window.removeStudent = async (email) => {
+      if (!confirm(`Remove access for ${email}?`)) return;
+      if (offlineAdminMode) { const s = getDemoStore(); s.students = s.students.filter(x => x.email !== email); saveDemoStore(s); }
+      else { await deleteDoc(doc(db, "allowed_students", email)); await deleteDoc(doc(db, "active_sessions", email)); }
+      await loadStudents(); showToast("Student removed");
+    };
+    window.resetDeviceLock = async (email) => {
+      if (offlineAdminMode) { const s = getDemoStore(); const st = s.students.find(x => x.email === email); if (st) st.deviceId = ""; saveDemoStore(s); }
+      else await deleteDoc(doc(db, "active_sessions", email));
+      await loadStudents(); showToast("Device lock reset");
+    };
+
+    window.openEditStudentModal = (email) => {
+      const s = studentsData.find(x => x.email === email);
+      if (!s) return;
+      pendingEditPhoto = s.photoBase64 || "";
+      const allBatchNames = Array.from(new Set([...batchesData.map(b => b.name), ...(s.batches || [])])).sort();
+      document.getElementById("adminModalBox").classList.add("narrow");
+      document.getElementById("adminModalTitle").textContent = "Edit Student Profile";
+      document.getElementById("adminModalBody").innerHTML = `
+        <div style="display:flex;align-items:center;gap:14px;margin-bottom:14px;">
+          <div id="editPhotoWrap">${avatarHtml(s.name, s.photoBase64, 62)}</div>
+          <div>
+            <strong>${esc(s.email)}</strong>
+            <div style="margin-top:6px;">
+              <label class="btn btn-xs btn-outline" style="cursor:pointer;">Upload Photo<input type="file" accept="image/*" style="display:none;" onchange="handleAdminPhotoPick(event, '${jsAttr(s.name)}')" /></label>
+              <button class="btn btn-xs btn-danger-soft" onclick="clearAdminPhotoPick('${jsAttr(s.name)}')">Remove</button>
+            </div>
+          </div>
+        </div>
+        <div class="grid-2">
+          <div class="form-group"><label>Full Name</label><input type="text" id="editStuName" value="${esc(s.name)}" /></div>
+          <div class="form-group"><label>Enrollment Number</label><input type="text" id="editStuEnroll" value="${esc(s.enrollmentNo)}" /></div>
+        </div>
+        <div class="form-group">
+          <label>Assigned Batches (Multiple allowed)</label>
+          <div class="check-grid">
+            ${allBatchNames.length ? allBatchNames.map(bn => {
+              const checked = (s.batches || []).includes(bn);
+              return `<label class="check-chip ${checked ? "checked" : ""}"><input type="checkbox" class="editStuBatchChk" value="${esc(bn)}" ${checked ? "checked" : ""} onchange="this.closest('label').classList.toggle('checked', this.checked)" /> ${esc(bn)}</label>`;
+            }).join("") : `<span style="font-size:0.8rem;color:var(--muted);">No batches yet — create them in the Batches tab.</span>`}
+          </div>
+        </div>
+        <div class="form-group"><label>Access Status</label>
+          <select id="editStuActive"><option value="true" ${s.active ? "selected" : ""}>Active (Can Login)</option><option value="false" ${!s.active ? "selected" : ""}>Inactive (Blocked)</option></select>
+        </div>
+        <div class="form-group"><label>Admin Notes</label><textarea id="editStuNotes">${esc(s.notes || "")}</textarea></div>
+        <div class="modal-foot">
+          <button class="btn btn-sm btn-outline" onclick="closeAdminModal()">Cancel</button>
+          <button class="btn btn-sm btn-teal" onclick="saveStudentProfileAdmin('${jsAttr(s.email)}')">Save Profile</button>
+        </div>
+      `;
+      document.getElementById("adminModal").classList.add("open");
+    };
+    window.handleAdminPhotoPick = async (e, name) => {
+      const f = e.target.files?.[0]; if (!f) return;
+      pendingEditPhoto = await compressImageToBase64(f, 150, 0.72);
+      document.getElementById("editPhotoWrap").innerHTML = avatarHtml(name, pendingEditPhoto, 62);
+    };
+    window.clearAdminPhotoPick = (name) => { pendingEditPhoto = ""; document.getElementById("editPhotoWrap").innerHTML = avatarHtml(name, "", 62); };
+
+    window.saveStudentProfileAdmin = async (email) => {
+      const name = document.getElementById("editStuName").value.trim() || "Student";
+      const enrollmentNo = document.getElementById("editStuEnroll").value.trim();
+      const batches = Array.from(document.querySelectorAll(".editStuBatchChk:checked")).map(el => el.value);
+      const batch = batches.join(", ");
+      const active = document.getElementById("editStuActive").value === "true";
+      const notes = document.getElementById("editStuNotes").value.trim();
+
+      if (offlineAdminMode) {
+        const s = getDemoStore(); const st = s.students.find(x => x.email === email);
+        if (st) Object.assign(st, { name, enrollmentNo, batches, batch, active, notes, photoBase64: pendingEditPhoto });
+        saveDemoStore(s);
+      } else {
+        await Promise.all([
+          setDoc(doc(db, "allowed_students", email), { active, name, enrollmentNo, batches, batch, notes }, { merge: true }),
+          setDoc(doc(db, "student_profiles", email), { email, name, enrollmentNo, batches, batch, notes, photoBase64: pendingEditPhoto, updatedAt: serverTimestamp() }, { merge: true })
+        ]);
+      }
+      closeAdminModal(); await loadStudents(); renderPerfStudents(); showToast("Profile & batches updated!");
+    };
+
+    async function applyWalletChange(email, rawPts, mode, note = "", skipReload = false) {
+      const cleanEmail = (email || "").toLowerCase().trim();
+      const pts = Math.abs(Number(rawPts || 0));
+      if (!cleanEmail || !pts) return alert("Valid Gmail & positive points required.");
+      const txNote = note || (mode === "credit" ? "Added by Admin" : "Deducted by Admin");
+      if (offlineAdminMode) {
+        const s = getDemoStore(); const st = s.students.find(x => x.email === cleanEmail); if (!st) return;
+        const prev = Number(st.balance || 0); const updated = mode === "credit" ? prev + pts : Math.max(0, prev - pts);
+        st.balance = updated; st.transactions = st.transactions || [];
+        st.transactions.unshift({ type: mode, points: pts, note: txNote, balanceAfter: updated, createdAt: new Date().toLocaleString() });
+        saveDemoStore(s);
+      } else {
+        const wRef = doc(db, "student_wallets", cleanEmail);
+        const newBal = await runTransaction(db, async (tx) => {
+          const snap = await tx.get(wRef);
+          const prev = snap.exists() ? Number(snap.data().balance || 0) : 0;
+          const updated = mode === "credit" ? prev + pts : Math.max(0, prev - pts);
+          tx.set(wRef, { email: cleanEmail, balance: updated, updatedAt: serverTimestamp() }, { merge: true });
+          return updated;
+        });
+        await addDoc(collection(db, "student_wallets", cleanEmail, "transactions"), { type: mode, points: pts, note: txNote, balanceAfter: newBal, createdAt: serverTimestamp() });
+      }
+      if (!skipReload) { await loadStudents(); showToast(`${mode === "credit" ? "+" : "-"}${pts} Pts updated`); }
+    }
+    window.openCreditsModal = (email) => {
+      const s = studentsData.find(x => x.email === email); if (!s) return;
+      document.getElementById("adminModalBox").classList.add("narrow");
+      document.getElementById("adminModalTitle").textContent = `Manage Credits — ${s.name}`;
+      document.getElementById("adminModalBody").innerHTML = `
+        <div style="background:var(--surface-soft);border:1px solid var(--border);border-radius:12px;padding:12px;margin-bottom:14px;display:flex;justify-content:space-between;align-items:center;">
+          <div><strong>${esc(s.name)}</strong><div style="font-size:0.8rem;color:var(--muted);">${esc(s.email)}</div></div>
+          <span class="badge badge-teal">${Number(s.balance || 0)} Pts</span>
+        </div>
+        <div class="form-group"><label>Points Amount</label><input type="number" id="modalCredPts" min="1" value="20" /></div>
+        <div class="form-group"><label>Note</label><input type="text" id="modalCredNote" placeholder="Reason..." /></div>
+        <div class="modal-foot">
+          <button class="btn btn-sm btn-outline" onclick="closeAdminModal()">Cancel</button>
+          <button class="btn btn-sm btn-danger-soft" onclick="submitCreditsModal('${jsAttr(email)}','debit')">− Deduct</button>
+          <button class="btn btn-sm btn-teal" onclick="submitCreditsModal('${jsAttr(email)}','credit')">+ Issue Pts</button>
+        </div>`;
+      document.getElementById("adminModal").classList.add("open");
+    };
+    window.submitCreditsModal = async (email, mode) => {
+      await applyWalletChange(email, document.getElementById("modalCredPts").value, mode, document.getElementById("modalCredNote").value.trim());
+      closeAdminModal();
+    };
+    window.exportStudentsCSV = () => {
+      const h = ["Name", "Email", "EnrollmentNo", "Batches", "Status", "WalletBalance"];
+      const r = studentsData.map(s => [s.name, s.email, s.enrollmentNo, s.batch, s.active ? "Active" : "Inactive", s.balance].map(csvCell).join(","));
+      downloadFile("students_export.csv", [h.join(","), ...r].join("\n"), "text/csv;charset=utf-8");
+    };
+
+    // ---- Visitors ----
+    async function loadVisitors() {
+      if (offlineAdminMode) {
+        const s = getDemoStore(); visitorsSummary = s.visitors || []; visitorsLogs = s.visitorLogs || [];
+      } else {
+        const [vs, ls] = await Promise.all([
+          getDocs(collection(db, "overview_visitors")),
+          getDocs(query(collection(db, "overview_views"), orderBy("viewedAt", "desc"), limit(200))).catch(() => ({ forEach: () => {} }))
+        ]);
+        visitorsSummary = []; vs.forEach(d => { const x = d.data() || {}; visitorsSummary.push({ email: x.email || d.id, name: x.name || "", lastDeviceId: x.lastDeviceId || "", visitCount: Number(x.visitCount || 1), lastVisitedAt: x.lastVisitedAt || null }); });
+        visitorsLogs = []; ls.forEach(d => { const x = d.data() || {}; visitorsLogs.push({ viewerEmail: x.viewerEmail || "", name: x.name || "", deviceId: x.deviceId || "", viewedAt: x.viewedAt || null }); });
+      }
+      renderVisitors(); updateKPIs();
+    }
+    window.switchVisitorView = (mode) => {
+      visitorViewMode = mode;
+      document.getElementById("visSubSummary").classList.toggle("active", mode === "summary");
+      document.getElementById("visSubLogs").classList.toggle("active", mode === "logs");
+      renderVisitors();
+    };
+    window.renderVisitors = () => {
+      const q = document.getElementById("visitorSearchInput").value.toLowerCase().trim();
+      const sortBy = document.getElementById("visitorSortSelect").value;
+      document.getElementById("visUniqueCount").textContent = visitorsSummary.length;
+      document.getElementById("visTotalOpens").textContent = visitorsSummary.reduce((sum, v) => sum + Number(v.visitCount || 1), 0);
+      document.getElementById("visRepeatCount").textContent = visitorsSummary.filter(v => Number(v.visitCount || 1) > 1).length;
+      document.getElementById("visTodayCount").textContent = visitorsLogs.length ? visitorsLogs.filter(l => isSameDay(l.viewedAt)).length : visitorsSummary.filter(v => isSameDay(v.lastVisitedAt)).length;
+      const wrap = document.getElementById("visitorTableWrap");
+      if (visitorViewMode === "summary") {
+        let rows = visitorsSummary.filter(v => !q || (v.email || "").toLowerCase().includes(q) || (v.name || "").toLowerCase().includes(q));
+        rows.sort((a, b) => sortBy === "views" ? b.visitCount - a.visitCount : sortBy === "email" ? (a.email || "").localeCompare(b.email || "") : ((b.lastVisitedAt?.seconds || 0) - (a.lastVisitedAt?.seconds || 0)));
+        wrap.innerHTML = rows.length ? `<table><thead><tr><th>Email</th><th>Name</th><th>Opens</th><th>Device ID</th><th>Last Visited</th></tr></thead><tbody>${rows.map(v => `<tr><td><strong>${esc(v.email)}</strong></td><td>${esc(v.name || "—")}</td><td><span class="badge badge-teal">${v.visitCount}</span></td><td style="font-family:monospace;font-size:0.78rem;">${esc(v.lastDeviceId || "—")}</td><td>${esc(fmtDate(v.lastVisitedAt))}</td></tr>`).join("")}</tbody></table>` : `<div class="empty-msg">No visitors found.</div>`;
+      } else {
+        const rows = visitorsLogs.filter(l => !q || (l.viewerEmail || "").toLowerCase().includes(q) || (l.name || "").toLowerCase().includes(q));
+        wrap.innerHTML = rows.length ? `<table><thead><tr><th>Email</th><th>Name</th><th>Device ID</th><th>Viewed At</th></tr></thead><tbody>${rows.map(l => `<tr><td><strong>${esc(l.viewerEmail)}</strong></td><td>${esc(l.name || "—")}</td><td style="font-family:monospace;font-size:0.78rem;">${esc(l.deviceId || "—")}</td><td>${esc(fmtDate(l.viewedAt))}</td></tr>`).join("")}</tbody></table>` : `<div class="empty-msg">No logs found.</div>`;
+      }
+    };
+    window.exportVisitorsCSV = () => {
+      const h = ["Email", "Name", "Opens", "DeviceId", "LastVisited"];
+      const r = visitorsSummary.map(v => [v.email, v.name, v.visitCount, v.lastDeviceId, fmtDate(v.lastVisitedAt)].map(csvCell).join(","));
+      downloadFile("explore_visitors.csv", [h.join(","), ...r].join("\n"), "text/csv;charset=utf-8");
+    };
+
+    // ---- Test Creation Console ----
+    function makeEmptyQuestion() { return { id: "q_" + Math.random().toString(36).slice(2, 9), passage: "", question: "", options: ["", "", "", ""], correctIndex: 0, explanation: "", positiveMarks: "", negativeMarks: "" }; }
+    function makeEmptySection(idx = 1) { return { id: "sec_" + Math.random().toString(36).slice(2, 9), name: `Section ${idx}`, durationMinutes: 15, positiveMarks: 2, negativeMarks: 0.5, passage: "", questions: [makeEmptyQuestion()] }; }
+    function computeTestTotals(t) {
+      const secs = Array.isArray(t.sections) ? t.sections : [];
+      return { sectionsCount: secs.length, totalQuestions: secs.reduce((a, s) => a + (s.questions || []).length, 0), totalDuration: secs.reduce((a, s) => a + Math.max(0, Number(s.durationMinutes || 0)), 0) };
+    }
+
+    async function loadTests() {
+      if (offlineAdminMode) {
+        testsData = (getDemoStore().tests || []).map(t => JSON.parse(JSON.stringify(t)));
+      } else {
+        try {
+          const snap = await getDocs(collection(db, "tests"));
+          testsData = []; snap.forEach(d => testsData.push({ id: d.id, ...d.data() }));
+        } catch (err) { console.warn("Tests load:", err.message); testsData = []; }
+      }
+      renderTestsList(); updateKPIs();
+    }
+
+    window.setTestFilter = (f) => {
+      testFilter = f;
+      document.querySelectorAll("[data-tfilter]").forEach(b => b.classList.toggle("active", b.dataset.tfilter === f));
+      renderTestsList();
+    };
+
+    window.renderTestsList = () => {
+      const q = (document.getElementById("testSearchInput").value || "").toLowerCase().trim();
+      const filtered = testsData.filter(t => {
+        const pl = LWA.getTestPlacements(t);
+        if (testFilter === "draft" && t.status === "live") return false;
+        if (testFilter === "live" && t.status !== "live") return false;
+        if (testFilter === "live_mock" && !pl.liveMock) return false;
+        if (testFilter === "practice" && !pl.practice) return false;
+        if (testFilter === "explore" && !t.showInExplore) return false;
+        if (!q) return true;
+        return (t.title || "").toLowerCase().includes(q) || (t.category || "").toLowerCase().includes(q);
+      });
+      const grid = document.getElementById("adminTestsGrid");
+      if (!filtered.length) { grid.innerHTML = `<div class="empty-msg" style="grid-column:1/-1;">No tests found. Click <strong>+ Create New Test</strong> to build one!</div>`; return; }
+      grid.innerHTML = filtered.map(t => {
+        const isLive = t.status === "live";
+        const pl = LWA.getTestPlacements(t);
+        const batches = Array.isArray(t.assignedBatches) && t.assignedBatches.length ? t.assignedBatches : ["all"];
+        const { sectionsCount, totalQuestions, totalDuration } = computeTestTotals(t);
+        return `
+          <div class="test-item-card ${isLive ? "" : "is-draft"}">
+            <div class="badges" style="margin-top:0;">
+              <span class="badge ${isLive ? "badge-live" : "badge-draft"}">${isLive ? "● LIVE" : "DRAFT"}</span>
+              ${pl.liveMock ? `<span class="badge badge-blue">✓ Live Mocks</span>` : ""}
+              ${pl.practice ? `<span class="badge badge-teal">✓ Practice Exams</span>` : ""}
+              <span class="badge ${t.isPaid ? "badge-draft" : "badge-teal"}">${t.isPaid ? `Paid • ${Number(t.pointsCost || 0)} Pts` : "Free"}</span>
+              ${t.showInExplore ? `<span class="badge badge-live">✓ In Explore</span>` : ""}
+            </div>
+            <h3>${esc(t.title || "Untitled Test")}</h3>
+            <div class="test-meta">
+              <div>Questions: <strong>${totalQuestions}</strong> • Sections: <strong>${sectionsCount}</strong> • Timer: <strong>${totalDuration} min (Strict)</strong></div>
+              <div>Batches: <strong>${batches.includes("all") ? "All Batches" : batches.map(esc).join(", ")}</strong></div>
+              <div>Marks: <strong>+${t.defaultPositiveMarks ?? 2}</strong> / <strong>−${t.defaultNegativeMarks ?? 0}</strong></div>
+            </div>
+            <div class="test-actions">
+              ${isLive
+                ? `<button class="btn btn-xs btn-warn" onclick="toggleTestStatus('${jsAttr(t.id)}','draft')">Move to Draft</button>`
+                : `<button class="btn btn-xs btn-success" onclick="toggleTestStatus('${jsAttr(t.id)}','live')">🚀 Go Live</button>`}
+              <button class="btn btn-xs ${pl.liveMock ? "btn-teal" : "btn-outline"}" onclick="togglePlacementFlag('${jsAttr(t.id)}','liveMock')">${pl.liveMock ? "✓ Live Mock" : "+ Live Mock"}</button>
+              <button class="btn btn-xs ${pl.practice ? "btn-teal" : "btn-outline"}" onclick="togglePlacementFlag('${jsAttr(t.id)}','practice')">${pl.practice ? "✓ Practice" : "+ Practice"}</button>
+              <button class="btn btn-xs btn-outline" onclick="toggleExploreFlag('${jsAttr(t.id)}')">${t.showInExplore ? "Hide Explore" : "+ Explore"}</button>
+              <button class="btn btn-xs btn-teal" onclick="editTestById('${jsAttr(t.id)}')">Edit</button>
+              <button class="btn btn-xs btn-outline" onclick="exportTestJsonById('${jsAttr(t.id)}')">Export JSON</button>
+              <button class="btn btn-xs btn-danger-soft" onclick="deleteTestById('${jsAttr(t.id)}')">Delete</button>
+            </div>
+          </div>`;
+      }).join("");
+    };
+
+    window.togglePlacementFlag = async (testId, which) => {
+      const t = testsData.find(x => x.id === testId); if (!t) return;
+      const pl = LWA.getTestPlacements(t);
+      const nextLive = which === "liveMock" ? !pl.liveMock : pl.liveMock;
+      const nextPrac = which === "practice" ? !pl.practice : pl.practice;
+      const nextCat = nextLive ? "live_mock" : (nextPrac ? "practice" : LWA.inferExamCategory(t));
+      if (offlineAdminMode) {
+        const s = getDemoStore(); const item = s.tests.find(x => x.id === testId);
+        if (item) { item.includeInLiveMock = nextLive; item.includeInPractice = nextPrac; item.examCategory = nextCat; item.updatedAt = new Date().toLocaleString(); }
+        saveDemoStore(s);
+      } else {
+        await updateDoc(doc(db, "tests", testId), { includeInLiveMock: nextLive, includeInPractice: nextPrac, examCategory: nextCat, updatedAt: serverTimestamp() });
+      }
+      await loadTests();
+      const label = which === "liveMock" ? "Live Mocks" : "Practice Exams";
+      const on = which === "liveMock" ? nextLive : nextPrac;
+      showToast(on ? `Included in ${label}!` : `Removed from ${label}.`);
+    };
+
+    window.toggleExploreFlag = async (testId) => {
+      const t = testsData.find(x => x.id === testId); if (!t) return;
+      const next = !t.showInExplore;
+      if (offlineAdminMode) {
+        const s = getDemoStore(); const item = s.tests.find(x => x.id === testId);
+        if (item) item.showInExplore = next; saveDemoStore(s);
+      } else {
+        await updateDoc(doc(db, "tests", testId), { showInExplore: next, updatedAt: serverTimestamp() });
+      }
+      await loadTests(); showToast(next ? "Added to Explore the Programs!" : "Removed from Explore the Programs.");
+    };
+
+    window.toggleTestStatus = async (testId, newStatus) => {
+      const t = testsData.find(x => x.id === testId); if (!t) return;
+      if (newStatus === "live" && computeTestTotals(t).totalQuestions === 0) return alert("Add at least 1 question first.");
+      if (offlineAdminMode) {
+        const s = getDemoStore(); const item = s.tests.find(x => x.id === testId);
+        if (item) { item.status = newStatus; item.updatedAt = new Date().toLocaleString(); } saveDemoStore(s);
+      } else {
+        const upd = { status: newStatus, updatedAt: serverTimestamp() };
+        if (newStatus === "live") upd.publishedAt = serverTimestamp();
+        await updateDoc(doc(db, "tests", testId), upd);
+      }
+      await loadTests(); populateLeaderboardDropdown(); showToast(newStatus === "live" ? "Test is now LIVE!" : "Moved to Draft.");
+    };
+
+    window.openNewTestBuilder = () => {
+      editingTest = {
+        id: "", title: "", category: "", examCategory: "live_mock",
+        includeInLiveMock: true, includeInPractice: false,
+        assignedBatches: ["all"], showInExplore: false,
+        description: "", isPaid: false, pointsCost: 0, leaderboardEnabled: true, url: "", status: "draft",
+        defaultPositiveMarks: 2, defaultNegativeMarks: 0.5, strictSectionalTimer: true, passage: "",
+        sections: [makeEmptySection(1)]
+      };
+      renderTestBuilder();
+    };
+    window.editTestById = (id) => {
+      const found = testsData.find(x => x.id === id); if (!found) return;
+      editingTest = JSON.parse(JSON.stringify(found));
+      const pl = LWA.getTestPlacements(editingTest);
+      editingTest.includeInLiveMock = pl.liveMock;
+      editingTest.includeInPractice = pl.practice;
+      editingTest.examCategory = pl.liveMock ? "live_mock" : (pl.practice ? "practice" : LWA.inferExamCategory(editingTest));
+      if (!Array.isArray(editingTest.assignedBatches) || !editingTest.assignedBatches.length) editingTest.assignedBatches = ["all"];
+      if (!Array.isArray(editingTest.sections) || !editingTest.sections.length) editingTest.sections = [makeEmptySection(1)];
+      renderTestBuilder();
+    };
+    window.closeTestBuilder = () => {
+      editingTest = null;
+      document.getElementById("testBuilderWrap").style.display = "none";
+      document.getElementById("testListSection").style.display = "block";
+    };
+
+    function syncBuilderMetaFromDOM() {
+      if (!editingTest) return;
+      const g = id => document.getElementById(id);
+      if (!g("tbTitle")) return;
+      editingTest.title = g("tbTitle").value;
+      editingTest.category = g("tbCategory").value;
+      editingTest.includeInLiveMock = Boolean(g("tbIncludeLiveMock")?.checked);
+      editingTest.includeInPractice = Boolean(g("tbIncludePractice")?.checked);
+      editingTest.examCategory = editingTest.includeInLiveMock ? "live_mock" : (editingTest.includeInPractice ? "practice" : (editingTest.examCategory || "live_mock"));
+      editingTest.description = g("tbDesc").value;
+      editingTest.isPaid = g("tbPricing").value === "paid";
+      editingTest.pointsCost = Math.max(0, Number(g("tbCost").value || 0));
+      editingTest.leaderboardEnabled = g("tbLeaderboard").checked;
+      editingTest.showInExplore = g("tbExplore").checked;
+      editingTest.url = g("tbUrl").value.trim();
+      editingTest.defaultPositiveMarks = Number(g("tbDefPos").value || 0);
+      editingTest.defaultNegativeMarks = Math.max(0, Number(g("tbDefNeg").value || 0));
+      editingTest.passage = g("tbPassage").value;
+      const allChk = document.getElementById("tbBatchAll")?.checked;
+      const specific = Array.from(document.querySelectorAll(".tbBatchChk:checked")).map(el => el.value);
+      editingTest.assignedBatches = (allChk || !specific.length) ? ["all"] : specific;
+    }
+
+    function renderTestBuilder() {
+      document.getElementById("testListSection").style.display = "none";
+      const wrap = document.getElementById("testBuilderWrap"); wrap.style.display = "block";
+      const t = editingTest;
+      const { sectionsCount, totalQuestions, totalDuration } = computeTestTotals(t);
+      const isAllBatches = (t.assignedBatches || ["all"]).includes("all");
+
+      wrap.innerHTML = `
+        <div class="builder-shell">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;">
+            <div>
+              <h3 style="color:var(--teal-dark);">${t.id ? "Edit Test" : "Create New Test"}</h3>
+              <div style="font-size:0.8rem;color:var(--muted);">${totalQuestions} Qs • ${sectionsCount} Section(s) • Total Timer: <strong id="tbTotalDur">${totalDuration} min</strong></div>
+            </div>
+            <button class="btn btn-sm btn-outline" onclick="closeTestBuilder()">← Back to Tests</button>
+          </div>
+
+          <div class="section-card">
+            <h4 style="color:var(--teal-dark);">1. Test Settings, Category &amp; Batch Assignment</h4>
+            <div class="grid-2">
+              <div class="form-group"><label>Test Title *</label><input type="text" id="tbTitle" value="${esc(t.title)}" /></div>
+              <div class="form-group"><label>Subject / Tag</label><input type="text" id="tbCategory" value="${esc(t.category)}" placeholder="e.g. Rajbhasha / Hindi" /></div>
+            </div>
+            <div class="form-group"><label>Short Description</label><input type="text" id="tbDesc" value="${esc(t.description)}" /></div>
+            <div class="grid-4">
+              <div class="form-group"><label>Access</label><select id="tbPricing" onchange="document.getElementById('tbCost').disabled=this.value==='free'"><option value="free" ${!t.isPaid ? "selected" : ""}>Free</option><option value="paid" ${t.isPaid ? "selected" : ""}>Paid</option></select></div>
+              <div class="form-group"><label>Points Cost</label><input type="number" id="tbCost" min="0" value="${Number(t.pointsCost || 0)}" ${!t.isPaid ? "disabled" : ""} /></div>
+              <div class="form-group"><label>Default + Marks</label><input type="number" id="tbDefPos" step="0.25" min="0" value="${t.defaultPositiveMarks ?? 2}" /></div>
+              <div class="form-group"><label>Default − Marks</label><input type="number" id="tbDefNeg" step="0.25" min="0" value="${t.defaultNegativeMarks ?? 0.5}" /></div>
+            </div>
+            <div class="form-group">
+              <label>Assign to Batches (Batch-Wise Visibility)</label>
+              <div class="check-grid">
+                <label class="check-chip ${isAllBatches ? "checked" : ""}">
+                  <input type="checkbox" id="tbBatchAll" ${isAllBatches ? "checked" : ""} onchange="toggleAllBatchesChk(this.checked)" /> All Batches
+                </label>
+                ${batchesData.map(b => {
+                  const ck = !isAllBatches && (t.assignedBatches || []).includes(b.name);
+                  return `<label class="check-chip ${ck ? "checked" : ""}"><input type="checkbox" class="tbBatchChk" value="${esc(b.name)}" ${ck ? "checked" : ""} onchange="handleSingleBatchChk(this)" /> ${esc(b.name)}</label>`;
+                }).join("")}
+              </div>
+            </div>
+            <div class="grid-2">
+              <div class="form-group">
+                <label>Optional Custom URL (blank = built-in take_test.html)</label>
+                <input type="text" id="tbUrl" value="${esc(t.url || "")}" placeholder="Leave blank to use take_test.html" />
+              </div>
+              <div style="display:flex;flex-direction:column;gap:8px;padding-top:14px;">
+                <label style="display:flex;align-items:center;gap:8px;font-size:0.84rem;font-weight:700;cursor:pointer;">
+                  <input type="checkbox" id="tbLeaderboard" ${t.leaderboardEnabled !== false ? "checked" : ""} style="width:16px;height:16px;accent-color:#0d9488;" /> Enable Leaderboard
+                </label>
+                <label style="display:flex;align-items:center;gap:8px;font-size:0.84rem;font-weight:700;cursor:pointer;color:var(--teal-dark);">
+                  <input type="checkbox" id="tbExplore" ${t.showInExplore ? "checked" : ""} style="width:16px;height:16px;accent-color:#0d9488;" /> Include in "Explore the Programs"
+                </label>
+                <label style="display:flex;align-items:center;gap:8px;font-size:0.84rem;font-weight:700;cursor:pointer;color:var(--info);">
+                  <input type="checkbox" id="tbIncludeLiveMock" ${t.includeInLiveMock ? "checked" : ""} style="width:16px;height:16px;accent-color:#0d9488;" /> Include in "Live Mocks"
+                </label>
+                <label style="display:flex;align-items:center;gap:8px;font-size:0.84rem;font-weight:700;cursor:pointer;color:var(--teal-dark);">
+                  <input type="checkbox" id="tbIncludePractice" ${t.includeInPractice ? "checked" : ""} style="width:16px;height:16px;accent-color:#0d9488;" /> Include in "Practice Exams"
+                </label>
+              </div>
+            </div>
+            <div class="form-group"><label>General Instructions / Passage (Optional)</label><textarea id="tbPassage">${esc(t.passage || "")}</textarea></div>
+          </div>
+
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
+            <h4 style="color:var(--teal-dark);">2. Sections / Subjects (Strict Sectional Timers)</h4>
+            <button class="btn btn-sm btn-teal" onclick="addBuilderSection()">+ Add Section</button>
+          </div>
+          <div style="display:flex;flex-direction:column;gap:12px;">
+            ${t.sections.map((sec, sIdx) => renderSectionCardHtml(sec, sIdx, t.sections.length)).join("")}
+          </div>
+
+          <div style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px;padding-top:10px;border-top:1px solid var(--border);">
+            <div style="display:flex;gap:8px;"><button class="btn btn-sm btn-outline" onclick="exportEditingTestJson()">Export JSON</button><button class="btn btn-sm btn-outline" onclick="closeTestBuilder()">Cancel</button></div>
+            <div style="display:flex;gap:8px;"><button class="btn btn-sm btn-warn" onclick="saveBuilderTest('draft')">Save as Draft</button><button class="btn btn-sm btn-success" onclick="saveBuilderTest('live')">🚀 Save &amp; Go Live</button></div>
+          </div>
+        </div>`;
+    }
+
+    window.toggleAllBatchesChk = (checked) => {
+      document.getElementById("tbBatchAll").closest("label").classList.toggle("checked", checked);
+      if (checked) document.querySelectorAll(".tbBatchChk").forEach(el => { el.checked = false; el.closest("label").classList.remove("checked"); });
+    };
+    window.handleSingleBatchChk = (el) => {
+      el.closest("label").classList.toggle("checked", el.checked);
+      if (el.checked) {
+        const all = document.getElementById("tbBatchAll");
+        all.checked = false; all.closest("label").classList.remove("checked");
+      }
+    };
+
+    function renderSectionCardHtml(sec, sIdx, totalSecs) {
+      const letters = ["A", "B", "C", "D", "E", "F"];
+      return `
+        <div class="section-card">
+          <div class="section-card-head">
+            <div><span class="badge badge-blue">Section ${sIdx + 1}</span> <strong>${esc(sec.name)}</strong> <span class="badge badge-teal">${Number(sec.durationMinutes || 0)} min (Strict)</span></div>
+            <div style="display:flex;gap:5px;">
+              ${totalSecs > 1 ? `<button class="btn btn-xs btn-danger-soft" onclick="deleteBuilderSection(${sIdx})">Remove</button>` : ""}
+            </div>
+          </div>
+          <div class="grid-4">
+            <div class="form-group"><label>Section Name *</label><input type="text" value="${esc(sec.name)}" oninput="updateSectionField(${sIdx},'name',this.value)" /></div>
+            <div class="form-group"><label>Timer (Minutes) *</label><input type="number" min="1" value="${Number(sec.durationMinutes || 1)}" oninput="updateSectionField(${sIdx},'durationMinutes',Number(this.value||0))" /></div>
+            <div class="form-group"><label>+ Marks</label><input type="number" step="0.25" value="${sec.positiveMarks ?? ""}" oninput="updateSectionField(${sIdx},'positiveMarks',this.value)" /></div>
+            <div class="form-group"><label>− Marks</label><input type="number" step="0.25" value="${sec.negativeMarks ?? ""}" oninput="updateSectionField(${sIdx},'negativeMarks',this.value)" /></div>
+          </div>
+          <div class="form-group"><label>Section Passage (Optional)</label><textarea oninput="updateSectionField(${sIdx},'passage',this.value)">${esc(sec.passage || "")}</textarea></div>
+          ${(sec.questions || []).map((q, qIdx) => `
+            <div class="q-editor-card">
+              <div class="q-editor-head"><strong>Q${qIdx + 1}</strong><button class="btn btn-xs btn-danger-soft" onclick="deleteBuilderQuestion(${sIdx},${qIdx})">Delete</button></div>
+              <textarea class="textarea" style="min-height:46px;" placeholder="Optional question passage..." oninput="updateQuestionField(${sIdx},${qIdx},'passage',this.value)">${esc(q.passage || "")}</textarea>
+              <textarea class="textarea" style="min-height:54px;" placeholder="Question text *" oninput="updateQuestionField(${sIdx},${qIdx},'question',this.value)">${esc(q.question || "")}</textarea>
+              ${(q.options || ["","","",""]).map((opt, oi) => `
+                <div class="opt-row">
+                  <input type="radio" name="cor_${sIdx}_${qIdx}" ${Number(q.correctIndex) === oi ? "checked" : ""} onchange="updateQuestionField(${sIdx},${qIdx},'correctIndex',${oi})" />
+                  <span class="opt-label">${letters[oi]}.</span>
+                  <input type="text" class="input" style="padding:7px 10px;" value="${esc(opt)}" oninput="updateOptionText(${sIdx},${qIdx},${oi},this.value)" placeholder="Option ${letters[oi]}" />
+                </div>`).join("")}
+              <textarea class="textarea" style="min-height:48px;" placeholder="Explanation..." oninput="updateQuestionField(${sIdx},${qIdx},'explanation',this.value)">${esc(q.explanation || "")}</textarea>
+            </div>`).join("")}
+          <button class="btn btn-sm btn-outline" style="align-self:flex-start;" onclick="addBuilderQuestion(${sIdx})">+ Add Question</button>
+        </div>`;
+    }
+
+    window.updateSectionField = (sIdx, f, v) => { editingTest.sections[sIdx][f] = v; if (f === "durationMinutes") document.getElementById("tbTotalDur").textContent = computeTestTotals(editingTest).totalDuration + " min"; };
+    window.updateQuestionField = (sIdx, qIdx, f, v) => { editingTest.sections[sIdx].questions[qIdx][f] = v; };
+    window.updateOptionText = (sIdx, qIdx, oi, v) => { editingTest.sections[sIdx].questions[qIdx].options[oi] = v; };
+    window.addBuilderSection = () => { syncBuilderMetaFromDOM(); editingTest.sections.push(makeEmptySection(editingTest.sections.length + 1)); renderTestBuilder(); };
+    window.deleteBuilderSection = (sIdx) => { syncBuilderMetaFromDOM(); editingTest.sections.splice(sIdx, 1); renderTestBuilder(); };
+    window.addBuilderQuestion = (sIdx) => { syncBuilderMetaFromDOM(); editingTest.sections[sIdx].questions.push(makeEmptyQuestion()); renderTestBuilder(); };
+    window.deleteBuilderQuestion = (sIdx, qIdx) => { syncBuilderMetaFromDOM(); editingTest.sections[sIdx].questions.splice(qIdx, 1); renderTestBuilder(); };
+
+    window.saveBuilderTest = async (targetStatus) => {
+      syncBuilderMetaFromDOM();
+      const t = editingTest;
+      if (!t.title.trim()) return alert("Enter Test Title.");
+      if (!t.sections.length) return alert("Add at least 1 section.");
+      for (const s of t.sections) {
+        if (!s.durationMinutes || Number(s.durationMinutes) <= 0) return alert(`Section "${s.name}": duration must be > 0 min.`);
+        if (targetStatus === "live" && (!s.questions || !s.questions.length)) return alert(`Section "${s.name}" needs at least 1 question.`);
+      }
+      const { totalDuration } = computeTestTotals(t);
+      const clean = {
+        title: t.title.trim(), category: (t.category || "").trim(), examCategory: t.examCategory || "live_mock",
+        includeInLiveMock: Boolean(t.includeInLiveMock),
+        includeInPractice: Boolean(t.includeInPractice),
+        assignedBatches: Array.isArray(t.assignedBatches) && t.assignedBatches.length ? t.assignedBatches : ["all"],
+        showInExplore: Boolean(t.showInExplore),
+        description: (t.description || "").trim(), isPaid: Boolean(t.isPaid),
+        pointsCost: t.isPaid ? Math.max(0, Number(t.pointsCost || 0)) : 0,
+        leaderboardEnabled: t.leaderboardEnabled !== false, url: (t.url || "").trim(),
+        status: targetStatus, defaultPositiveMarks: Number(t.defaultPositiveMarks ?? 2),
+        defaultNegativeMarks: Math.max(0, Number(t.defaultNegativeMarks ?? 0)),
+        strictSectionalTimer: true, totalDurationMinutes: totalDuration, passage: t.passage || "", sections: t.sections
+      };
+      const docId = t.id || `${slugify(t.title)}_${Date.now().toString(36)}`;
+      if (offlineAdminMode) {
+        const s = getDemoStore(); const idx = (s.tests || []).findIndex(x => x.id === docId);
+        const rec = { id: docId, ...clean, updatedAt: new Date().toLocaleString() };
+        if (idx >= 0) s.tests[idx] = rec; else s.tests.unshift(rec); saveDemoStore(s);
+      } else {
+        const data = { ...clean, updatedAt: serverTimestamp() };
+        if (targetStatus === "live") data.publishedAt = serverTimestamp();
+        if (!t.id) data.createdAt = serverTimestamp();
+        await setDoc(doc(db, "tests", docId), data, { merge: true });
+      }
+      await loadTests(); populateLeaderboardDropdown(); closeTestBuilder();
+      showToast(targetStatus === "live" ? "Published LIVE!" : "Saved as Draft");
+    };
+
+    window.deleteTestById = async (id) => {
+      if (!confirm("Delete this test?")) return;
+      if (offlineAdminMode) { const s = getDemoStore(); s.tests = (s.tests || []).filter(x => x.id !== id); saveDemoStore(s); }
+      else await deleteDoc(doc(db, "tests", id));
+      await loadTests(); populateLeaderboardDropdown();
+    };
+    window.exportTestJsonById = (id) => { const t = testsData.find(x => x.id === id); if (t) downloadFile(`${slugify(t.title)}.json`, JSON.stringify(t, null, 2), "application/json"); };
+    window.exportEditingTestJson = () => { syncBuilderMetaFromDOM(); downloadFile(`${slugify(editingTest.title || "draft")}.json`, JSON.stringify(editingTest, null, 2), "application/json"); };
+    window.handleImportTestJson = async (e) => {
+      const file = e.target.files?.[0]; if (!file) return;
+      try {
+        const parsed = JSON.parse(await file.text());
+        if (!parsed.title || !Array.isArray(parsed.sections)) return alert("Invalid JSON format (requires title & sections).");
+        editingTest = { ...parsed, id: "", status: "draft", examCategory: LWA.inferExamCategory(parsed), assignedBatches: parsed.assignedBatches || ["all"], showInExplore: Boolean(parsed.showInExplore), strictSectionalTimer: true };
+        renderTestBuilder(); showToast("JSON imported as Draft!");
+      } catch (err) { alert("JSON error: " + err.message); } finally { e.target.value = ""; }
+    };
+
+    // ---- Performance, Leaderboards & Admin-Only PDF ----
+    window.switchPerfView = (mode) => {
+      perfViewMode = mode;
+      document.getElementById("perfSubStudents").classList.toggle("active", mode === "students");
+      document.getElementById("perfSubLeaderboards").classList.toggle("active", mode === "leaderboards");
+      document.getElementById("perfStudentsView").style.display = mode === "students" ? "block" : "none";
+      document.getElementById("perfLeaderboardsView").style.display = mode === "leaderboards" ? "block" : "none";
+      if (mode === "leaderboards") loadAdminLeaderboard();
+    };
+
+    window.renderPerfStudents = () => {
+      const filtered = filterStudentsByQuery(document.getElementById("perfStudentSearch").value, "all");
+      const listEl = document.getElementById("perfStudentsList");
+      if (!filtered.length) { listEl.innerHTML = `<li class="empty-msg">No matching students.</li>`; return; }
+      listEl.innerHTML = filtered.map(s => `
+        <li class="list-item">
+          <div class="item-left">
+            ${avatarHtml(s.name, s.photoBase64, 38)}
+            <div><strong>${esc(s.name)}</strong> <span class="badge badge-teal">${Number(s.balance || 0)} Pts</span>
+            <div style="font-size:0.8rem;color:var(--muted);">${esc(s.email)} ${s.enrollmentNo ? `• ${esc(s.enrollmentNo)}` : ""} ${s.batch ? `• ${esc(s.batch)}` : ""}</div></div>
+          </div>
+          <button class="btn btn-sm btn-teal" onclick="openInspectStudentModal('${jsAttr(s.email)}')">Inspect &amp; PDF Reports</button>
+        </li>`).join("");
+    };
+
+    function getAllLeaderboardTests() {
+      const map = new Map();
+      BUILTIN_TESTS.forEach(t => { if (t.leaderboardEnabled) map.set(t.id, t.title); });
+      testsData.forEach(t => { if (t.leaderboardEnabled !== false) map.set(t.id, t.title || t.id); });
+      return Array.from(map.entries()).map(([id, title]) => ({ id, title }));
+    }
+    function populateLeaderboardDropdown() {
+      const sel = document.getElementById("lbTestSelect"); if (!sel) return;
+      const list = getAllLeaderboardTests();
+      sel.innerHTML = list.map(t => `<option value="${esc(t.id)}">${esc(t.title)}</option>`).join("");
+    }
+    async function fetchLeaderboardForTest(testId) {
+      let rows = [];
+      if (offlineAdminMode) rows = (getDemoStore().leaderboards?.[testId] || []).map(r => ({ ...r }));
+      else { const snap = await getDocs(collection(db, "test_leaderboards", testId, "entries")); snap.forEach(d => rows.push({ id: d.id, ...d.data() })); }
+      rows.sort((a, b) => (Number(b.bestScore || 0) - Number(a.bestScore || 0)) || (Number(b.accuracy || 0) - Number(a.accuracy || 0)));
+      return rows;
+    }
+
+    window.loadAdminLeaderboard = async () => {
+      const sel = document.getElementById("lbTestSelect"); const wrap = document.getElementById("adminLeaderboardWrap");
+      const testId = sel.value; if (!testId) return;
+      currentLeaderboardTestTitle = sel.options[sel.selectedIndex]?.text || testId;
+      const rows = await fetchLeaderboardForTest(testId); currentLeaderboardRows = rows;
+      if (!rows.length) { wrap.innerHTML = `<div class="empty-msg">No entries yet.</div>`; return; }
+      wrap.innerHTML = `<div class="table-wrap"><table><thead><tr><th>Rank</th><th>Student</th><th>Batches</th><th>Best Score</th><th>Accuracy</th><th>Action</th></tr></thead><tbody>
+        ${rows.map((r, i) => {
+          const matched = studentsData.find(s => (r.uid && s.uid === r.uid) || (r.email && s.email === String(r.email).toLowerCase()) || s.name === r.name);
+          return `<tr><td><strong style="color:var(--teal-dark);">#${i + 1}</strong></td><td><strong>${esc(r.name || "Student")}</strong></td><td style="font-size:0.78rem;">${esc(matched?.batch || "—")}</td><td><strong>${Number(r.bestScore || 0)}</strong></td><td>${Number(r.accuracy ?? 0)}%</td><td>${matched ? `<button class="btn btn-xs btn-outline" onclick="openInspectStudentModal('${jsAttr(matched.email)}')">Inspect</button>` : "—"}</td></tr>`;
+        }).join("")}</tbody></table></div>`;
+    };
+    window.exportLeaderboardCSV = () => {
+      const h = ["Rank", "Name", "Email", "BestScore", "Accuracy"];
+      const r = currentLeaderboardRows.map((x, i) => [i + 1, x.name, x.email || "", x.bestScore, x.accuracy ?? 0].map(csvCell).join(","));
+      downloadFile(`leaderboard_${slugify(currentLeaderboardTestTitle)}.csv`, [h.join(","), ...r].join("\n"), "text/csv;charset=utf-8");
+    };
+
+    window.openInspectStudentModal = async (email) => {
+      const s = studentsData.find(x => x.email === email); if (!s) return;
+      inspectStudentRef = s;
+      document.getElementById("adminModalBox").classList.remove("narrow");
+      document.getElementById("adminModalTitle").textContent = `Student Account — ${s.name}`;
+      document.getElementById("adminModalBody").innerHTML = `<div class="empty-msg">Loading...</div>`;
+      document.getElementById("adminModal").classList.add("open");
+
+      let attempts = [], txs = [];
+      if (offlineAdminMode) {
+        const raw = getDemoStore().students.find(x => x.email === email);
+        attempts = raw?.attempts || []; txs = raw?.transactions || [];
+      } else {
+        const [aS, tS] = await Promise.all([
+          getDocs(query(collection(db, "student_attempts", email, "records"), orderBy("submittedAt", "desc"))).catch(() => ({ forEach: () => {} })),
+          getDocs(query(collection(db, "student_wallets", email, "transactions"), orderBy("createdAt", "desc"))).catch(() => ({ forEach: () => {} }))
+        ]);
+        aS.forEach(d => attempts.push({ id: d.id, ...d.data() }));
+        tS.forEach(d => txs.push({ id: d.id, ...d.data() }));
+      }
+      inspectAttemptsCache = attempts;
+
+      const ranks = (await Promise.all(getAllLeaderboardTests().map(async lt => {
+        const rows = await fetchLeaderboardForTest(lt.id);
+        const idx = rows.findIndex(r => (s.uid && r.uid === s.uid) || (r.email && String(r.email).toLowerCase() === s.email) || r.name === s.name);
+        return idx === -1 ? null : { title: lt.title, rank: idx + 1, total: rows.length, bestScore: rows[idx].bestScore, accuracy: rows[idx].accuracy ?? 0 };
+      }))).filter(Boolean);
+
+      document.getElementById("adminModalBody").innerHTML = `
+        <div style="display:flex;align-items:center;gap:14px;flex-wrap:wrap;background:var(--surface-soft);border:1px solid var(--border);border-radius:14px;padding:12px;margin-bottom:14px;">
+          ${avatarHtml(s.name, s.photoBase64, 52)}
+          <div style="flex:1;min-width:200px;"><strong>${esc(s.name)}</strong><div style="font-size:0.82rem;color:var(--muted);">${esc(s.email)}</div>
+          <div class="badges"><span class="badge badge-blue">Enroll: ${esc(s.enrollmentNo || "—")}</span>${(s.batches || []).map(b => `<span class="badge badge-teal">${esc(b)}</span>`).join("")}</div></div>
+        </div>
+        <div class="sub-tabs">
+          <button class="sub-tab active" data-itab="attempts" onclick="switchInspectTab('attempts')">Attempts &amp; PDF (${attempts.length})</button>
+          <button class="sub-tab" data-itab="ranks" onclick="switchInspectTab('ranks')">Leaderboard Ranks (${ranks.length})</button>
+          <button class="sub-tab" data-itab="wallet" onclick="switchInspectTab('wallet')">Wallet (${txs.length})</button>
+          <button class="sub-tab" data-itab="account" onclick="switchInspectTab('account')">Account</button>
+        </div>
+        <div id="itab-attempts">
+          ${attempts.length ? `<ul class="list">${attempts.map(a => {
+            const cat = LWA.inferExamCategory(a) === "live_mock" ? "Live Mock" : "Practice";
+            return `<li class="list-item">
+              <div><strong>${esc(a.testTitle || a.testId)}</strong> <span class="badge badge-blue">${cat}</span>
+              <div style="font-size:0.8rem;color:var(--muted);">Score: <strong>${a.score ?? 0}</strong> • Acc: <strong>${a.accuracy ?? 0}%</strong> • ${esc(fmtDate(a.submittedAt || a.dateTimeText))}</div></div>
+              <div style="display:flex;gap:6px;flex-wrap:wrap;">
+                <button class="btn btn-xs btn-teal" onclick="openAttemptBreakdown('${jsAttr(a.id)}')">View Breakdown</button>
+                <button class="btn btn-xs btn-outline" onclick="adminDownloadPdf('${jsAttr(a.id)}')">📄 PDF</button>
+              </div>
+            </li>`;
+          }).join("")}</ul>` : `<div class="empty-msg">No attempts yet.</div>`}
+        </div>
+        <div id="itab-ranks" style="display:none;">
+          ${ranks.length ? `<div class="table-wrap"><table><thead><tr><th>Test</th><th>Rank</th><th>Score</th><th>Accuracy</th></tr></thead><tbody>${ranks.map(r => `<tr><td><strong>${esc(r.title)}</strong></td><td><span class="badge badge-teal">#${r.rank} of ${r.total}</span></td><td>${r.bestScore}</td><td>${r.accuracy}%</td></tr>`).join("")}</tbody></table></div>` : `<div class="empty-msg">No ranks yet.</div>`}
+        </div>
+        <div id="itab-wallet" style="display:none;">
+          ${txs.length ? `<ul class="list">${txs.map(t => `<li class="list-item" style="padding:9px 12px;"><span><strong>${t.type === "credit" ? "+" : "-"}${t.points} Pts</strong> — ${esc(t.note)}</span><span style="font-size:0.78rem;color:var(--muted);">Bal: ${t.balanceAfter ?? "—"}</span></li>`).join("")}</ul>` : `<div class="empty-msg">No transactions.</div>`}
+        </div>
+        <div id="itab-account" style="display:none;">
+          <div class="grid-2"><div class="q-review"><strong>Device Lock</strong><div>${s.deviceId ? esc(s.deviceId) : "Unlocked"}</div></div><div class="q-review"><strong>Last Login</strong><div>${esc(fmtDate(s.lastLogin))}</div></div><div class="q-review"><strong>Notes</strong><div>${esc(s.notes || "—")}</div></div><div class="q-review"><strong>UID</strong><div style="font-family:monospace;font-size:0.8rem;">${esc(s.uid || "—")}</div></div></div>
+        </div>
+      `;
+    };
+
+    window.switchInspectTab = (tab) => {
+      document.querySelectorAll("[data-itab]").forEach(b => b.classList.toggle("active", b.dataset.itab === tab));
+      ["attempts", "ranks", "wallet", "account"].forEach(t => { const el = document.getElementById("itab-" + t); if (el) el.style.display = t === tab ? "block" : "none"; });
+    };
+
+    window.adminDownloadPdf = (attId) => {
+      const rec = inspectAttemptsCache.find(a => a.id === attId);
+      if (rec && inspectStudentRef) LWA.openAdminPdfReport(inspectStudentRef, rec);
+    };
+
+    window.openAttemptBreakdown = (attId) => {
+      const rec = inspectAttemptsCache.find(a => a.id === attId); if (!rec) return;
+      const qs = Array.isArray(rec.questions) ? rec.questions : [];
+      window.__adminReportQs = qs;
+      document.getElementById("subModalTitle").textContent = `${rec.testTitle || "Test"} — Admin Report`;
+      const pdfBtn = document.getElementById("subModalPdfBtn");
+      pdfBtn.style.display = "inline-flex";
+      pdfBtn.onclick = () => LWA.openAdminPdfReport(inspectStudentRef, rec);
+      document.getElementById("subModalBody").innerHTML = `
+        <div style="margin-bottom:10px;font-size:0.88rem;">Score: <strong>${rec.score ?? 0}</strong> | Accuracy: <strong>${rec.accuracy ?? 0}%</strong> | Correct: <strong>${rec.correct ?? 0}</strong> | Wrong: <strong>${rec.wrong ?? 0}</strong> | Skip: <strong>${rec.unattempted ?? 0}</strong></div>
+        ${LWA.renderAiFeedbackHtml(rec, inspectStudentRef?.name || "Student")}
+        <div style="display:flex;gap:6px;flex-wrap:wrap;margin:10px 0;">
+          <button class="btn btn-xs btn-teal" onclick="renderAdminReportQs('all')">All (${qs.length})</button>
+          <button class="btn btn-xs btn-outline" onclick="renderAdminReportQs('correct')">Correct</button>
+          <button class="btn btn-xs btn-outline" onclick="renderAdminReportQs('wrong')">Wrong</button>
+          <button class="btn btn-xs btn-outline" onclick="renderAdminReportQs('unattempted')">Unattempted</button>
+        </div>
+        <div id="adminReportQsList"></div>`;
+      renderAdminReportQs("all");
+      document.getElementById("subModal").classList.add("open");
+    };
+
+    window.renderAdminReportQs = (mode) => {
+      const list = (window.__adminReportQs || []).filter(q => mode === "all" ? true : q.status === mode);
+      document.getElementById("adminReportQsList").innerHTML = list.length ? list.map((q, idx) => `
+        <div class="q-review q-${q.status === "correct" ? "ok" : q.status === "wrong" ? "bad" : "skip"}">
+          <div style="font-weight:700;margin-bottom:4px;">Q${idx + 1}. ${esc(q.question || "")}</div>
+          <div style="font-size:0.84rem;">Selected: <strong>${esc(q.selected || "Unattempted")}</strong> | Correct: <strong>${esc(q.correctAnswer || "")}</strong></div>
+          ${q.explanation ? `<div style="color:var(--muted);font-size:0.81rem;margin-top:4px;">${esc(q.explanation)}</div>` : ""}
+        </div>`).join("") : `<div class="empty-msg">No questions in this filter.</div>`;
+    };
+
+    window.closeAdminModal = () => document.getElementById("adminModal").classList.remove("open");
+    window.closeSubModal = () => document.getElementById("subModal").classList.remove("open");
+
+    onAuthStateChanged(auth, (user) => {
+      if (user && user.uid === ADMIN_UID && (user.email || "").toLowerCase() === ADMIN_EMAIL) {
+        offlineAdminMode = false; openAdminUI();
+      }
+    });
+  </script>
+
+  <script>
+    function switchTab(role) {
+      document.getElementById("tabStudent").classList.toggle("active", role === "student");
+      document.getElementById("tabAdmin").classList.toggle("active", role === "admin");
+      document.getElementById("studentForm").style.display = role === "student" ? "block" : "none";
+      document.getElementById("adminForm").style.display = role === "admin" ? "block" : "none";
+      document.getElementById("statusBox").style.display = "none";
+    }
+  </script>
+</body>
+</html>
