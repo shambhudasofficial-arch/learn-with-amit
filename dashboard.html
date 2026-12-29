@@ -100,45 +100,50 @@
     }
     .drawer-backdrop.open { opacity: 1; pointer-events: auto; }
     .side-drawer {
-      position: fixed; top: 0; left: 0; bottom: 0; width: min(285px, 82vw); z-index: 220;
-      background: var(--surface); border-right: 2px solid var(--border);
-      box-shadow: 12px 0 36px rgba(15, 23, 42, 0.2);
+      position: fixed; top: 0; left: 0; bottom: 0; width: min(295px, 74vw); z-index: 220;
+      background: var(--surface); border-right: 1px solid var(--border);
+      box-shadow: 10px 0 32px rgba(15, 23, 42, 0.16);
       transform: translateX(-100%); transition: transform 0.24s cubic-bezier(0.22, 1, 0.36, 1);
       display: flex; flex-direction: column; overflow-y: auto;
     }
     .side-drawer.open { transform: translateX(0); }
     .drawer-brand {
-      display: flex; align-items: center; justify-content: space-between; gap: 10px;
-      padding: 16px 16px 14px; border-bottom: 1px solid var(--border);
+      display: flex; align-items: center; gap: 11px;
+      padding: 18px 18px 16px; border-bottom: 1px solid var(--border);
     }
-    .drawer-brand-left { display: flex; align-items: center; gap: 10px; }
     .drawer-logo {
-      width: 36px; height: 36px; border-radius: 10px; background: linear-gradient(135deg, #0f766e, #14b8a6);
-      color: #fff; font-weight: 900; font-size: 1.15rem; display: grid; place-items: center; flex-shrink: 0;
+      width: 34px; height: 34px; border-radius: 50%; background: linear-gradient(135deg, #0f766e, #14b8a6);
+      color: #fff; font-weight: 900; font-size: 1rem; display: grid; place-items: center; flex-shrink: 0;
+      border: 2px solid rgba(13,148,136,0.28);
     }
-    .drawer-brand-name { font-size: 1.05rem; font-weight: 900; color: var(--teal-dark); letter-spacing: -0.02em; }
+    .drawer-brand-name { font-size: 1.08rem; font-weight: 800; color: var(--text); letter-spacing: -0.015em; }
     .drawer-user {
-      display: flex; align-items: center; gap: 11px; padding: 14px 16px;
-      background: var(--surface-soft); border-bottom: 1px solid var(--border); cursor: pointer;
+      display: flex; align-items: center; gap: 12px; padding: 18px 18px 14px;
+      cursor: pointer;
     }
-    .drawer-user:hover { background: var(--teal-tint); }
+    .drawer-user:hover { background: var(--surface-soft); }
     .drawer-avatar {
-      width: 44px; height: 44px; border-radius: 50%; flex-shrink: 0; overflow: hidden;
-      background: #0d9488; color: #fff; font-weight: 800; font-size: 1.05rem;
-      display: grid; place-items: center; border: 2px solid var(--teal);
+      width: 46px; height: 46px; border-radius: 50%; flex-shrink: 0; overflow: hidden;
+      background: #0d9488; color: #fff; font-weight: 800; font-size: 1.1rem;
+      display: grid; place-items: center; border: 1.5px solid var(--border);
     }
     .drawer-avatar img { width: 100%; height: 100%; object-fit: cover; display: block; }
-    .drawer-nav { display: flex; flex-direction: column; gap: 4px; padding: 12px 10px; flex: 1; }
+    .drawer-section-label {
+      font-size: 0.8rem; font-weight: 600; color: var(--muted);
+      padding: 12px 18px 8px;
+    }
+    .drawer-nav { display: flex; flex-direction: column; gap: 2px; padding: 0 10px 10px; flex: 1; }
     .drawer-item {
       display: flex; align-items: center; gap: 12px; width: 100%; text-align: left;
-      padding: 11px 12px; border-radius: 11px; border: none; background: transparent;
-      color: var(--text); font-size: 0.93rem; font-weight: 700; cursor: pointer; transition: 0.14s ease;
+      padding: 11px 12px; border-radius: 10px; border: none; background: transparent;
+      color: var(--text); font-size: 0.96rem; font-weight: 500; cursor: pointer; transition: 0.14s ease;
     }
-    .drawer-item svg { width: 20px; height: 20px; stroke: currentColor; fill: none; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; flex-shrink: 0; }
-    .drawer-item:hover { background: var(--surface-soft); color: var(--teal-dark); }
-    .drawer-item.active { background: var(--teal-tint); color: var(--teal-dark); }
-    .drawer-item.logout { color: var(--danger); margin-top: auto; border-top: 1px solid var(--border); border-radius: 0; padding-top: 14px; }
-    .drawer-item.logout:hover { background: var(--danger-tint); }
+    .drawer-item svg { width: 19px; height: 19px; stroke: currentColor; fill: none; stroke-width: 1.85; stroke-linecap: round; stroke-linejoin: round; flex-shrink: 0; }
+    .drawer-item:hover { background: var(--surface-soft); }
+    .drawer-item.active { background: var(--surface-soft); font-weight: 700; color: var(--text); }
+    .drawer-footer { padding: 8px 10px 14px; border-top: 1px solid var(--border); margin-top: auto; }
+    .drawer-item.logout { color: var(--text); font-weight: 500; }
+    .drawer-item.logout:hover { background: var(--danger-tint); color: var(--danger); }
 
     .btn {
       padding: 9px 14px; border-radius: 10px; border: 1.5px solid var(--border);
@@ -370,37 +375,53 @@
   <div class="drawer-backdrop" id="drawerBackdrop" onclick="closeSideDrawer()"></div>
   <aside class="side-drawer" id="sideDrawer" aria-label="Main Menu">
     <div class="drawer-brand">
-      <div class="drawer-brand-left">
-        <div class="drawer-logo">A</div>
-        <div class="drawer-brand-name">Learn with Amit</div>
-      </div>
-      <button class="icon-btn" onclick="closeSideDrawer()" aria-label="Close menu" style="width:30px;height:30px;">×</button>
+      <div class="drawer-logo">A</div>
+      <div class="drawer-brand-name">Learn with Amit</div>
     </div>
     <div class="drawer-user" onclick="switchDashTab('profile'); closeSideDrawer();" title="Open Profile">
       <div class="drawer-avatar" id="drawerAvatarWrap">S</div>
       <div style="min-width:0;">
-        <div style="font-weight:800;font-size:0.95rem;color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;" id="drawerStudentName">Student</div>
-        <div style="font-size:0.74rem;color:var(--muted);margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;" id="drawerStudentMeta">View Profile</div>
+        <div style="font-weight:700;font-size:0.96rem;color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-transform:uppercase;letter-spacing:0.01em;" id="drawerStudentName">Student</div>
+        <div style="font-size:0.78rem;color:var(--muted);margin-top:1px;" id="drawerStudentMeta">Student</div>
       </div>
     </div>
+    <div class="drawer-section-label">Student Portal</div>
     <nav class="drawer-nav">
       <button class="drawer-item active" data-dtab="dashboard" onclick="switchDashTab('dashboard'); closeSideDrawer();">
-        <svg viewBox="0 0 24 24"><path d="M3 10.5L12 3l9 7.5"></path><path d="M5 10v10h14V10"></path></svg>
+        <svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1"></rect><rect x="14" y="3" width="7" height="7" rx="1"></rect><rect x="3" y="14" width="7" height="7" rx="1"></rect><rect x="14" y="14" width="7" height="7" rx="1"></rect></svg>
         <span>Dashboard</span>
       </button>
+      <button class="drawer-item" data-dtab="exams" onclick="switchDashTab('exams'); closeSideDrawer();">
+        <svg viewBox="0 0 24 24"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"></path><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"></path></svg>
+        <span>Exams</span>
+      </button>
+      <button class="drawer-item" data-dtab="results" onclick="switchDashTab('results'); closeSideDrawer();">
+        <svg viewBox="0 0 24 24"><polyline points="22 7 13.5 15.5 8.5 10.5 2 17"></polyline><polyline points="16 7 22 7 22 13"></polyline></svg>
+        <span>Results</span>
+      </button>
       <button class="drawer-item" data-dtab="library" onclick="switchDashTab('library'); closeSideDrawer();">
-        <svg viewBox="0 0 24 24"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"></path><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"></path></svg>
+        <svg viewBox="0 0 24 24"><path d="M4 4v16"></path><path d="M8 4v16"></path><path d="M12 4v16"></path><path d="M16 5l4 15"></path></svg>
         <span>Library</span>
       </button>
       <button class="drawer-item" data-dtab="leaderboard" onclick="switchDashTab('leaderboard'); closeSideDrawer();">
-        <svg viewBox="0 0 24 24"><path d="M8 21h8"></path><path d="M12 17v4"></path><path d="M7 4h10v5a5 5 0 0 1-10 0V4z"></path><path d="M7 5H4v2a3 3 0 0 0 3 3"></path><path d="M17 5h3v2a3 3 0 0 1-3 3"></path></svg>
+        <svg viewBox="0 0 24 24"><path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6"></path><path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18"></path><path d="M4 22h16"></path><path d="M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22"></path><path d="M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22"></path><path d="M18 2H6v7a6 6 0 0 0 12 0V2Z"></path></svg>
         <span>Leaderboard</span>
       </button>
+      <button class="drawer-item" data-dtab="credits" onclick="openCreditsSection(); closeSideDrawer();">
+        <svg viewBox="0 0 24 24"><circle cx="8" cy="8" r="5"></circle><path d="M18.09 10.37A5 5 0 1 1 10.34 18"></path><path d="M7 6h1v4"></path></svg>
+        <span>Credits</span>
+      </button>
+      <button class="drawer-item" data-dtab="profile" onclick="switchDashTab('profile'); closeSideDrawer();">
+        <svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"></circle><path d="M4 20c0-4 3.6-7 8-7s8 3 8 7"></path></svg>
+        <span>Profile</span>
+      </button>
+    </nav>
+    <div class="drawer-footer">
       <button class="drawer-item logout" onclick="logoutStudent()">
         <svg viewBox="0 0 24 24"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path><polyline points="16 17 21 12 16 7"></polyline><line x1="21" y1="12" x2="9" y2="12"></line></svg>
         <span>Logout</span>
       </button>
-    </nav>
+    </div>
   </aside>
 
   <div class="notif-panel" id="notifPanel">
@@ -699,6 +720,15 @@
       closeNotifPanel();
     };
 
+    window.openCreditsSection = () => {
+      switchDashTab("profile");
+      document.querySelectorAll(".drawer-item[data-dtab]").forEach(b => b.classList.toggle("active", b.dataset.dtab === "credits"));
+      setTimeout(() => {
+        const wb = document.querySelector(".wallet-banner");
+        if (wb) wb.scrollIntoView({ behavior: "smooth", block: "center" });
+      }, 60);
+    };
+
     let libraryCache = [];
     let libraryLoaded = false;
 
@@ -923,7 +953,7 @@
       const dName = document.getElementById("drawerStudentName");
       if (dName) dName.textContent = name;
       const dMeta = document.getElementById("drawerStudentMeta");
-      if (dMeta) dMeta.textContent = enroll !== "Not Assigned" ? `${enroll}${batchStr !== "Not Assigned" ? " • " + batchStr : ""}` : (batchStr !== "Not Assigned" ? batchStr : "Tap to view profile");
+      if (dMeta) dMeta.textContent = "Student";
 
       document.getElementById("profileNameInput").value = name;
       document.getElementById("profileEmailReadonly").value = currentEmail;
