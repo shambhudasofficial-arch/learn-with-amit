@@ -397,11 +397,13 @@
     const sub = subRaw ? subRaw.slice(0, 64) : "Learn With am!T";
     const key = (isDark ? "d:" : "l:") + sub;
     if (wmCache.has(key)) return wmCache.get(key);
-    const mainFill = isDark ? "rgba(94,234,212,0.13)" : "rgba(15,118,110,0.14)";
-    const subFill = isDark ? "rgba(226,232,240,0.08)" : "rgba(15,23,42,0.085)";
+    const mainFill = isDark ? "#5eead4" : "#0f766e";
+    const mainOp = isDark ? "0.13" : "0.12";
+    const subFill = isDark ? "#e2e8f0" : "#0f172a";
+    const subOp = isDark ? "0.08" : "0.08";
     const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="280" height="190">
-      <text x="140" y="92" fill="${mainFill}" font-family="Segoe UI, Arial, sans-serif" font-size="24" font-weight="900" letter-spacing="1.5" text-anchor="middle" transform="rotate(-24 140 92)">@m!T</text>
-      <text x="140" y="114" fill="${subFill}" font-family="Segoe UI, Arial, sans-serif" font-size="10.5" font-weight="600" text-anchor="middle" transform="rotate(-24 140 114)">${esc(sub)}</text>
+      <text x="140" y="92" fill="${mainFill}" fill-opacity="${mainOp}" font-family="Arial,sans-serif" font-size="24" font-weight="900" letter-spacing="1.5" text-anchor="middle" transform="rotate(-24 140 92)">@m!T</text>
+      <text x="140" y="114" fill="${subFill}" fill-opacity="${subOp}" font-family="Arial,sans-serif" font-size="10.5" font-weight="600" text-anchor="middle" transform="rotate(-24 140 114)">${esc(sub)}</text>
     </svg>`;
     const url = `url("data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}")`;
     if (wmCache.size > 24) wmCache.clear();
@@ -595,110 +597,172 @@
     const qs = Array.isArray(rec?.questions) ? rec.questions : [];
     const maxMarks = rec?.maxMarks ?? "—";
     const aiHtml = renderAiFeedbackHtml(rec, name, { forPrint: true });
-    const pdfWmBg = buildWatermarkSvgDataUrl(`${name} • ${enroll}`, { forPrint: true });
+    // Build a light-mode, standards-compliant SVG watermark strictly for print background (no fixed z-index overlay!)
+    const wmSub = String(`${name} • ${enroll}`).slice(0, 64);
+    const wmSvg = `<svg xmlns="http://www.w3.org/2000/svg" width="280" height="190"><text x="140" y="92" fill="#0f766e" fill-opacity="0.11" font-family="Arial,sans-serif" font-size="24" font-weight="900" letter-spacing="1.5" text-anchor="middle" transform="rotate(-24 140 92)">@m!T</text><text x="140" y="114" fill="#0f172a" fill-opacity="0.075" font-family="Arial,sans-serif" font-size="10.5" font-weight="600" text-anchor="middle" transform="rotate(-24 140 114)">${esc(wmSub)}</text></svg>`;
+    const pdfWmBg = `url("data:image/svg+xml;charset=utf-8,${encodeURIComponent(wmSvg)}")`;
 
     const html = `<!doctype html>
 <html lang="hi">
 <head>
   <meta charset="utf-8" />
+  <meta name="color-scheme" content="light only" />
   <title>${esc(rec?.testTitle || "Test Report")} — ${esc(name)}</title>
   <style>
-    * { box-sizing: border-box; font-family: 'Segoe UI', system-ui, Arial, sans-serif; }
-    body { margin: 0; padding: 24px; color: #1e293b; background: #fff; }
-    .wm-layer { position: fixed; inset: 0; pointer-events: none; z-index: 999; background-image: ${pdfWmBg}; background-repeat: repeat; }
+    @page { size: A4; margin: 12mm; }
+    :root, html, body {
+      color-scheme: light only !important;
+      background-color: #ffffff !important;
+      color: #1e293b !important;
+      -webkit-print-color-adjust: exact !important;
+      print-color-adjust: exact !important;
+    }
+    *, *::before, *::after { box-sizing: border-box; }
+    body {
+      margin: 0; padding: 20px 24px;
+      font-family: 'Segoe UI', system-ui, Arial, sans-serif;
+      background-color: #ffffff !important;
+      background-image: ${pdfWmBg};
+      background-repeat: repeat;
+      background-position: 0 0;
+      color: #1e293b !important;
+    }
+    .report-sheet { max-width: 820px; margin: 0 auto; position: relative; }
     .top { border-bottom: 3px solid #0d9488; padding-bottom: 12px; margin-bottom: 16px; display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; flex-wrap: wrap; }
     .brand { font-size: 20px; font-weight: 900; color: #0f766e; }
     .meta { font-size: 12px; color: #475569; line-height: 1.6; }
-    .kpis { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; margin: 12px 0 16px; }
-    .kpi { border: 1px solid #cbd5e1; border-left: 4px solid #0d9488; border-radius: 8px; padding: 8px 10px; text-align: center; }
+    .kpis { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; margin: 12px 0 16px; break-inside: avoid; page-break-inside: avoid; }
+    .kpi { background: rgba(255,255,255,0.9); border: 1px solid #cbd5e1; border-left: 4px solid #0d9488; border-radius: 8px; padding: 8px 10px; text-align: center; }
     .kpi strong { display: block; font-size: 17px; color: #0f766e; }
     .kpi span { font-size: 11px; color: #64748b; font-weight: 700; }
-    table { width: 100%; border-collapse: collapse; margin: 10px 0 16px; font-size: 12px; }
-    th, td { border: 1px solid #cbd5e1; padding: 7px 9px; text-align: left; }
-    th { background: #f1f5f9; font-weight: 800; color: #334155; }
-    .q-item { border: 1px solid #cbd5e1; border-radius: 10px; padding: 10px 12px; margin-bottom: 10px; page-break-inside: avoid; }
+    h3 { page-break-after: avoid; break-after: avoid; }
+    table { width: 100%; border-collapse: collapse; margin: 10px 0 16px; font-size: 12px; background: rgba(255,255,255,0.92); break-inside: avoid; page-break-inside: avoid; }
+    th, td { border: 1px solid #cbd5e1; padding: 7px 9px; text-align: left; color: #1e293b; }
+    th { background: #f1f5f9 !important; font-weight: 800; color: #334155; }
+    .lwa-ai-card { break-inside: avoid; page-break-inside: avoid; }
+    .q-item { background: rgba(255,255,255,0.92); border: 1px solid #cbd5e1; border-radius: 10px; padding: 10px 12px; margin-bottom: 10px; break-inside: avoid; page-break-inside: avoid; }
     .q-item.correct { border-left: 4px solid #16a34a; }
     .q-item.wrong { border-left: 4px solid #dc2626; }
     .q-item.unattempted { border-left: 4px solid #d97706; }
-    .opt { padding: 4px 8px; border-radius: 6px; margin: 3px 0; font-size: 12px; border: 1px solid #e2e8f0; }
-    .opt.ok { background: #dcfce7; border-color: #16a34a; font-weight: 700; }
-    .opt.bad { background: #fef2f2; border-color: #dc2626; }
-    .expl { margin-top: 6px; font-size: 11.5px; color: #475569; background: #f8fafc; padding: 6px 8px; border-radius: 6px; }
-    .noprint { margin-bottom: 14px; text-align: right; position: relative; z-index: 1000; }
-    .pbtn { background: #0d9488; color: #fff; border: none; border-radius: 8px; padding: 8px 16px; font-weight: 700; cursor: pointer; }
-    @media print { .noprint { display: none; } body { padding: 10px; } }
+    .opt { padding: 5px 8px; border-radius: 6px; margin: 4px 0; font-size: 12px; border: 1px solid #e2e8f0; background: #ffffff; color: #1e293b; }
+    .opt.ok { background: #dcfce7 !important; border-color: #16a34a; font-weight: 700; }
+    .opt.bad { background: #fef2f2 !important; border-color: #dc2626; }
+    .expl { margin-top: 6px; font-size: 11.5px; color: #334155; background: #f0f9ff !important; border: 1px solid #bae6fd; border-left: 3px solid #0d9488; padding: 6px 8px; border-radius: 6px; }
+    .noprint { margin: 0 auto 14px; max-width: 820px; display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; background: #f1f5f9; border: 1px solid #cbd5e1; border-radius: 10px; padding: 10px 14px; }
+    .pbtn { background: #0d9488; color: #fff; border: none; border-radius: 8px; padding: 8px 16px; font-weight: 700; cursor: pointer; font-size: 13px; }
+    .cbtn { background: #ffffff; color: #334155; border: 1px solid #cbd5e1; border-radius: 8px; padding: 8px 14px; font-weight: 700; cursor: pointer; font-size: 13px; }
+    @media print {
+      .noprint { display: none !important; }
+      html, body { padding: 0 !important; margin: 0 !important; background-color: #ffffff !important; }
+      .report-sheet { max-width: none !important; }
+    }
   </style>
 </head>
 <body>
-  <div class="wm-layer"></div>
-  <div class="noprint"><button class="pbtn" onclick="window.print()">Print / Save as PDF</button></div>
-  <div class="top">
-    <div>
-      <div class="brand">Learn With am!T — Official Test Report</div>
-      <div style="font-size:15px;font-weight:800;margin-top:4px;">${esc(rec?.testTitle || "Test")} (${esc(cat)})</div>
-      <div class="meta">Submitted: ${esc(rec?.dateTimeText || "—")} • Time Taken: ${esc(fmtTime(rec?.timeTakenSeconds || 0))}</div>
-    </div>
-    <div class="meta" style="text-align:right;">
-      <strong>${esc(name)}</strong><br/>
-      ${esc(email)}<br/>
-      Enroll: <strong>${esc(enroll)}</strong><br/>
-      Batch(es): <strong>${esc(batches)}</strong>
+  <div class="noprint">
+    <span style="font-size:12.5px;color:#475569;font-weight:600;">Choose <strong>Save as PDF</strong> in your print dialog destination.</span>
+    <div style="display:flex;gap:8px;">
+      <button class="pbtn" onclick="window.print()">Print / Save as PDF</button>
+      <button class="cbtn" onclick="window.close()">Close</button>
     </div>
   </div>
-
-  <div class="kpis">
-    <div class="kpi"><strong>${esc(rec?.score ?? 0)} / ${esc(maxMarks)}</strong><span>Score</span></div>
-    <div class="kpi"><strong>${esc(rec?.accuracy ?? 0)}%</strong><span>Accuracy</span></div>
-    <div class="kpi"><strong style="color:#16a34a;">${esc(rec?.correct ?? 0)}</strong><span>Correct</span></div>
-    <div class="kpi"><strong style="color:#dc2626;">${esc(rec?.wrong ?? 0)}</strong><span>Wrong</span></div>
-    <div class="kpi"><strong style="color:#d97706;">${esc(rec?.unattempted ?? 0)}</strong><span>Unattempted</span></div>
-  </div>
-
-  <h3 style="font-size:14px;color:#0f766e;margin:10px 0 4px;">Section-wise Summary</h3>
-  <table>
-    <thead><tr><th>Section</th><th>Questions</th><th>Correct</th><th>Wrong</th><th>Skip</th><th>Score</th><th>Accuracy</th></tr></thead>
-    <tbody>
-      ${secStats.map((s) => `
-        <tr>
-          <td><strong>${esc(s.name)}</strong></td>
-          <td>${s.total}</td>
-          <td>${s.correct}</td>
-          <td>${s.wrong}</td>
-          <td>${s.unattempted}</td>
-          <td>${s.score} / ${s.maxMarks}</td>
-          <td>${s.accuracy}%</td>
-        </tr>
-      `).join("")}
-    </tbody>
-  </table>
-
-  ${aiHtml}
-
-  ${qs.length ? `<h3 style="font-size:14px;color:#0f766e;margin:14px 0 8px;">Question-wise Answer Sheet (${qs.length})</h3>` : ""}
-  ${qs.map((q, i) => `
-    <div class="q-item ${esc(q.status || "unattempted")}">
-      <div style="font-size:11px;font-weight:800;color:#0f766e;margin-bottom:3px;">
-        Q${i + 1} ${q.sectionName ? `• ${esc(q.sectionName)}` : ""} • ${q.status === "correct" ? `Correct (+${q.awarded ?? 0})` : q.status === "wrong" ? `Wrong (${q.awarded ?? 0})` : "Unattempted (0)"}
+  <div class="report-sheet">
+    <div class="top">
+      <div>
+        <div class="brand">Learn With am!T — Official Test Report</div>
+        <div style="font-size:15px;font-weight:800;margin-top:4px;color:#1e293b;">${esc(rec?.testTitle || "Test")} (${esc(cat)})</div>
+        <div class="meta">Submitted: ${esc(rec?.dateTimeText || "—")} • Time Taken: ${esc(fmtTime(rec?.timeTakenSeconds || 0))}</div>
       </div>
-      <div style="font-weight:700;font-size:13px;margin-bottom:6px;white-space:pre-wrap;">${esc(q.question || "")}</div>
-      ${Array.isArray(q.options) && q.options.length
-        ? q.options.map((opt, oi) => `<div class="opt ${oi === q.correctIdx ? "ok" : (oi === q.selectedIdx && q.status === "wrong" ? "bad" : "")}">${letters[oi] || oi + 1}. ${esc(opt)}</div>`).join("")
-        : `<div style="font-size:12px;">Selected: <strong>${esc(q.selected || "Unattempted")}</strong> | Correct: <strong>${esc(q.correctAnswer || "")}</strong></div>`}
-      ${q.explanation ? `<div class="expl"><strong>Explanation:</strong> ${esc(q.explanation)}</div>` : ""}
+      <div class="meta" style="text-align:right;">
+        <strong style="color:#1e293b;">${esc(name)}</strong><br/>
+        ${esc(email)}<br/>
+        Enroll: <strong style="color:#1e293b;">${esc(enroll)}</strong><br/>
+        Batch(es): <strong style="color:#1e293b;">${esc(batches)}</strong>
+      </div>
     </div>
-  `).join("")}
-  <script>window.addEventListener('load', () => { setTimeout(() => window.print(), 350); });<\/script>
+
+    <div class="kpis">
+      <div class="kpi"><strong>${esc(rec?.score ?? 0)} / ${esc(maxMarks)}</strong><span>Score</span></div>
+      <div class="kpi"><strong>${esc(rec?.accuracy ?? 0)}%</strong><span>Accuracy</span></div>
+      <div class="kpi"><strong style="color:#16a34a;">${esc(rec?.correct ?? 0)}</strong><span>Correct</span></div>
+      <div class="kpi"><strong style="color:#dc2626;">${esc(rec?.wrong ?? 0)}</strong><span>Wrong</span></div>
+      <div class="kpi"><strong style="color:#d97706;">${esc(rec?.unattempted ?? 0)}</strong><span>Unattempted</span></div>
+    </div>
+
+    <h3 style="font-size:14px;color:#0f766e;margin:10px 0 4px;">Section-wise Summary</h3>
+    <table>
+      <thead><tr><th>Section</th><th>Questions</th><th>Correct</th><th>Wrong</th><th>Skip</th><th>Score</th><th>Accuracy</th></tr></thead>
+      <tbody>
+        ${secStats.map((s) => `
+          <tr>
+            <td><strong>${esc(s.name)}</strong></td>
+            <td>${s.total}</td>
+            <td>${s.correct}</td>
+            <td>${s.wrong}</td>
+            <td>${s.unattempted}</td>
+            <td>${s.score} / ${s.maxMarks}</td>
+            <td>${s.accuracy}%</td>
+          </tr>
+        `).join("")}
+      </tbody>
+    </table>
+
+    ${aiHtml}
+
+    ${qs.length ? `<h3 style="font-size:14px;color:#0f766e;margin:14px 0 8px;">Question-wise Answer Sheet (${qs.length})</h3>` : ""}
+    ${qs.map((q, i) => `
+      <div class="q-item ${esc(q.status || "unattempted")}">
+        <div style="font-size:11px;font-weight:800;color:#0f766e;margin-bottom:3px;">
+          Q${i + 1} ${q.sectionName ? `• ${esc(q.sectionName)}` : ""} • ${q.status === "correct" ? `Correct (+${q.awarded ?? 0})` : q.status === "wrong" ? `Wrong (${q.awarded ?? 0})` : "Unattempted (0)"}
+        </div>
+        <div style="font-weight:700;font-size:13px;margin-bottom:6px;white-space:pre-wrap;color:#1e293b;">${esc(q.question || "")}</div>
+        ${Array.isArray(q.options) && q.options.length
+          ? q.options.map((opt, oi) => `<div class="opt ${oi === q.correctIdx ? "ok" : (oi === q.selectedIdx && q.status === "wrong" ? "bad" : "")}">${letters[oi] || oi + 1}. ${esc(opt)}</div>`).join("")
+          : `<div style="font-size:12px;">Selected: <strong>${esc(q.selected || "Unattempted")}</strong> | Correct: <strong>${esc(q.correctAnswer || "")}</strong></div>`}
+        ${q.explanation ? `<div class="expl"><strong>Explanation:</strong> ${esc(q.explanation)}</div>` : ""}
+      </div>
+    `).join("")}
+  </div>
+  <script>
+    (function () {
+      var printed = false;
+      function doPrint() {
+        if (printed) return;
+        printed = true;
+        try { window.focus(); } catch (e) {}
+        try { window.print(); } catch (e) {}
+      }
+      if (document.readyState === "complete") {
+        requestAnimationFrame(function () { requestAnimationFrame(function () { setTimeout(doPrint, 350); }); });
+      } else {
+        window.addEventListener("load", function () {
+          requestAnimationFrame(function () { requestAnimationFrame(function () { setTimeout(doPrint, 350); }); });
+        });
+      }
+    })();
+  <\/script>
 </body>
 </html>`;
 
-    const w = window.open("", "_blank", "width=920,height=760");
-    if (!w) {
+    try {
+      const blob = new Blob([html], { type: "text/html;charset=utf-8" });
+      const blobUrl = URL.createObjectURL(blob);
+      const w = window.open(blobUrl, "_blank", "width=960,height=780");
+      if (w) {
+        setTimeout(() => { try { URL.revokeObjectURL(blobUrl); } catch {} }, 60000);
+        return;
+      }
+      try { URL.revokeObjectURL(blobUrl); } catch {}
+    } catch {}
+
+    const w2 = window.open("", "_blank", "width=960,height=780");
+    if (!w2) {
       alert("Pop-up blocked! Please allow pop-ups for this site to generate the PDF report.");
       return;
     }
-    w.document.open();
-    w.document.write(html);
-    w.document.close();
+    w2.document.open();
+    w2.document.write(html);
+    w2.document.close();
   }
 
   global.LWA = {
