@@ -4,6 +4,10 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <title>Student Dashboard — Learn With am!T</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%230d9488'/%3E%3Ctext x='32' y='43' font-family='Arial,sans-serif' font-size='28' font-weight='900' fill='%23fff' text-anchor='middle'%3EA%3C/text%3E%3C/svg%3E" />
+  <link rel="preconnect" href="https://www.gstatic.com" crossorigin />
+  <link rel="preconnect" href="https://firestore.googleapis.com" crossorigin />
+  <link rel="preconnect" href="https://identitytoolkit.googleapis.com" crossorigin />
   <script src="lwa_shared.js"></script>
   <style>
     :root {
@@ -210,6 +214,7 @@
     .result-watermark-layer {
       position: fixed; inset: 0; pointer-events: none; z-index: 240;
       background-repeat: repeat; background-position: 0 0;
+      will-change: transform; transform: translateZ(0); contain: strict;
     }
     .result-inner { max-width: 920px; margin: 0 auto; position: relative; z-index: 146; }
     .table-wrap { width: 100%; overflow-x: auto; border: 1px solid var(--border); border-radius: 12px; margin: 12px 0; }
@@ -915,10 +920,10 @@
         photoBase64: profData.photoBase64 || ""
       };
       applyProfileHeader();
-      await Promise.all([loadExamsCatalog(), loadWallet(), loadAttempts(), loadNotifications()]);
       document.getElementById("guardBox").style.display = "none";
       document.getElementById("dashMain").style.display = "flex";
       document.getElementById("bottomNav").style.display = "block";
+      await Promise.allSettled([loadExamsCatalog(), loadWallet(), loadAttempts(), loadNotifications()]);
     });
   </script>
 </body>

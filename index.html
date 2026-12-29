@@ -4,6 +4,10 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Learn With am!T</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%230d9488'/%3E%3Ctext x='32' y='43' font-family='Arial,sans-serif' font-size='28' font-weight='900' fill='%23fff' text-anchor='middle'%3EA%3C/text%3E%3C/svg%3E" />
+  <link rel="preconnect" href="https://www.gstatic.com" crossorigin />
+  <link rel="preconnect" href="https://firestore.googleapis.com" crossorigin />
+  <link rel="preconnect" href="https://identitytoolkit.googleapis.com" crossorigin />
   <script src="lwa_shared.js"></script>
   <style>
     :root {
@@ -397,6 +401,15 @@
       </div>
 
       <form id="adminForm" style="display:none;" onsubmit="adminEmailLogin(event)">
+        <button type="button" class="btn btn-google" onclick="adminGoogleLogin()" style="margin-bottom:12px;">
+          <img src="https://www.gstatic.com/firebasejs/ui/2.0.0/images/auth/google.svg" width="18" alt="G" style="background:#fff; border-radius:50%; padding:2px;" />
+          Continue with Google (Admin)
+        </button>
+        <div style="display:flex;align-items:center;gap:8px;margin:2px 0 12px;color:var(--muted);font-size:0.75rem;font-weight:700;">
+          <span style="flex:1;height:1px;background:var(--border);"></span>
+          <span>OR EMAIL &amp; PASSWORD</span>
+          <span style="flex:1;height:1px;background:var(--border);"></span>
+        </div>
         <div class="form-group">
           <label>Admin Email</label>
           <input type="email" id="adminEmail" autocomplete="username" placeholder="Enter admin email" required />
@@ -1102,6 +1115,29 @@
       }
     };
 
+    window.adminGoogleLogin = async () => {
+      if (isOfflineLocal) {
+        offlineAdminMode = true;
+        openAdminUI();
+        return;
+      }
+      try {
+        showStatus("Signing in with Google...", false);
+        const cred = await signInWithPopup(auth, provider);
+        if (cred.user.uid !== ADMIN_UID || (cred.user.email || "").toLowerCase() !== ADMIN_EMAIL) {
+          await signOut(auth);
+          showStatus("Unauthorized Google account. Use the Admin Gmail account.", true);
+          return;
+        }
+        offlineAdminMode = false;
+        showStatus("", false);
+        document.getElementById("statusBox").style.display = "none";
+        openAdminUI();
+      } catch (err) {
+        showStatus("Google login failed: " + err.message, true);
+      }
+    };
+
     window.adminEmailLogin = async (e) => {
       e.preventDefault();
       const email = document.getElementById("adminEmail").value.trim().toLowerCase();
@@ -1117,7 +1153,11 @@
         offlineAdminMode = false;
         openAdminUI();
       } catch (err) {
-        showStatus("Login failed: " + err.message, true);
+        const code = err?.code || "";
+        const hint = (code === "auth/invalid-credential" || code === "auth/wrong-password" || code === "auth/user-not-found")
+          ? " — This admin account is linked to Google Sign-In. Please click 'Continue with Google (Admin)' above."
+          : "";
+        showStatus("Login failed: " + err.message + hint, true);
       }
     };
 
@@ -1154,7 +1194,7 @@
     };
 
     window.refreshAllAdminData = async () => {
-      await Promise.all([loadBatches(), loadStudents(), loadVisitors(), loadTests(), loadNotifications()]);
+      await Promise.allSettled([loadBatches(), loadStudents(), loadVisitors(visitorViewMode === "logs"), loadTests(), loadNotifications()]);
       updateKPIs();
       populateLeaderboardDropdown();
       renderPerfStudents();
@@ -1597,24 +1637,34 @@
       downloadFile("students_export.csv", [h.join(","), ...r].join("\n"), "text/csv;charset=utf-8");
     };
 
-    // ---- Visitors ----
-    async function loadVisitors() {
+    let visitorLogsLoaded = false;
+    async function loadVisitors(includeLogs = false) {
       if (offlineAdminMode) {
         const s = getDemoStore(); visitorsSummary = s.visitors || []; visitorsLogs = s.visitorLogs || [];
+        visitorLogsLoaded = true;
       } else {
-        const [vs, ls] = await Promise.all([
-          getDocs(collection(db, "overview_visitors")),
-          getDocs(query(collection(db, "overview_views"), orderBy("viewedAt", "desc"), limit(200))).catch(() => ({ forEach: () => {} }))
-        ]);
+        const vs = await getDocs(collection(db, "overview_visitors"));
         visitorsSummary = []; vs.forEach(d => { const x = d.data() || {}; visitorsSummary.push({ email: x.email || d.id, name: x.name || "", lastDeviceId: x.lastDeviceId || "", visitCount: Number(x.visitCount || 1), lastVisitedAt: x.lastVisitedAt || null }); });
-        visitorsLogs = []; ls.forEach(d => { const x = d.data() || {}; visitorsLogs.push({ viewerEmail: x.viewerEmail || "", name: x.name || "", deviceId: x.deviceId || "", viewedAt: x.viewedAt || null }); });
+        if (includeLogs) {
+          const ls = await getDocs(query(collection(db, "overview_views"), orderBy("viewedAt", "desc"), limit(200))).catch(() => ({ forEach: () => {} }));
+          visitorsLogs = []; ls.forEach(d => { const x = d.data() || {}; visitorsLogs.push({ viewerEmail: x.viewerEmail || "", name: x.name || "", deviceId: x.deviceId || "", viewedAt: x.viewedAt || null }); });
+          visitorLogsLoaded = true;
+        } else {
+          visitorLogsLoaded = false;
+        }
       }
       renderVisitors(); updateKPIs();
     }
-    window.switchVisitorView = (mode) => {
+    window.switchVisitorView = async (mode) => {
       visitorViewMode = mode;
       document.getElementById("visSubSummary").classList.toggle("active", mode === "summary");
       document.getElementById("visSubLogs").classList.toggle("active", mode === "logs");
+      if (mode === "logs" && !visitorLogsLoaded && !offlineAdminMode) {
+        document.getElementById("visitorTableWrap").innerHTML = `<div class="empty-msg">Loading visit logs...</div>`;
+        const ls = await getDocs(query(collection(db, "overview_views"), orderBy("viewedAt", "desc"), limit(200))).catch(() => ({ forEach: () => {} }));
+        visitorsLogs = []; ls.forEach(d => { const x = d.data() || {}; visitorsLogs.push({ viewerEmail: x.viewerEmail || "", name: x.name || "", deviceId: x.deviceId || "", viewedAt: x.viewedAt || null }); });
+        visitorLogsLoaded = true;
+      }
       renderVisitors();
     };
     window.renderVisitors = () => {

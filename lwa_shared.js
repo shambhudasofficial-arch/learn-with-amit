@@ -390,17 +390,24 @@
     `;
   }
 
+  const wmCache = new Map();
+
   function buildWatermarkSvgDataUrl(labelText, opts = {}) {
     const isDark = opts.forPrint ? false : (document.body && document.body.classList.contains("dark"));
-    const mainFill = isDark ? "rgba(94,234,212,0.13)" : "rgba(15,118,110,0.14)";
-    const subFill = isDark ? "rgba(226,232,240,0.08)" : "rgba(15,23,42,0.085)";
     const subRaw = String(labelText || "").trim();
     const sub = subRaw ? subRaw.slice(0, 64) : "Learn With am!T";
+    const key = (isDark ? "d:" : "l:") + sub;
+    if (wmCache.has(key)) return wmCache.get(key);
+    const mainFill = isDark ? "rgba(94,234,212,0.13)" : "rgba(15,118,110,0.14)";
+    const subFill = isDark ? "rgba(226,232,240,0.08)" : "rgba(15,23,42,0.085)";
     const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="280" height="190">
       <text x="140" y="92" fill="${mainFill}" font-family="Segoe UI, Arial, sans-serif" font-size="24" font-weight="900" letter-spacing="1.5" text-anchor="middle" transform="rotate(-24 140 92)">@m!T</text>
       <text x="140" y="114" fill="${subFill}" font-family="Segoe UI, Arial, sans-serif" font-size="10.5" font-weight="600" text-anchor="middle" transform="rotate(-24 140 114)">${esc(sub)}</text>
     </svg>`;
-    return `url("data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}")`;
+    const url = `url("data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}")`;
+    if (wmCache.size > 24) wmCache.clear();
+    wmCache.set(key, url);
+    return url;
   }
 
   function renderWatermarkStyle(labelText, opts = {}) {
@@ -450,7 +457,7 @@
       .rs-qcard {
         background: var(--surface, #fafcfd); border: 1px solid var(--border, #cbd5e1); border-radius: 14px;
         padding: 18px 20px; margin-bottom: 14px; box-shadow: 0 4px 12px rgba(15,23,42,0.045);
-        color: var(--text, #1e293b);
+        color: var(--text, #1e293b); content-visibility: auto; contain-intrinsic-size: 260px;
       }
       .rs-qlabel { font-size: 0.94rem; font-weight: 800; color: var(--text, #1e293b); margin-bottom: 6px; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
       .rs-sec-pill { font-size: 0.72rem; font-weight: 800; padding: 2px 9px; border-radius: 999px; background: var(--teal-tint, rgba(13,148,136,0.12)); color: var(--teal-dark, #0f766e); }
@@ -475,7 +482,7 @@
       .rs-table-wrap th, .rs-table-wrap td { padding: 9px 12px; text-align: left; border-bottom: 1px solid var(--border, #cbd5e1); }
       .rs-table-wrap th { background: var(--surface-soft, #f1f5f9); color: var(--muted, #475569); font-size: 0.75rem; text-transform: uppercase; font-weight: 800; }
       .rs-table-wrap tr:last-child td { border-bottom: none; }
-      .lwa-wm-fixed { position: fixed; inset: 0; pointer-events: none; z-index: 275; background-repeat: repeat; background-position: 0 0; }
+      .lwa-wm-fixed { position: fixed; inset: 0; pointer-events: none; z-index: 275; background-repeat: repeat; background-position: 0 0; will-change: transform; transform: translateZ(0); contain: strict; }
       body.dark .rs-card, body.dark .rs-qcard { background: var(--surface, #182234); border-color: var(--border, #334155); color: var(--text, #e2e8f0); }
       body.dark .rs-stat { background: var(--surface-soft, #1e293b); border-color: var(--border, #334155); }
       body.dark .rs-stat.active { border-color: var(--teal, #2dd4bf); background: var(--teal-tint, rgba(45,212,191,0.14)); }
