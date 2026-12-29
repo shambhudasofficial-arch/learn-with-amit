@@ -2900,7 +2900,7 @@ async function submitQuiz(isFilterRedraw = false){
       studentName: window.__lwaStudentName || "Student",
       syncNote: isFilterRedraw ? (el("syncStatus")?.textContent || "Saved to student profile attempts.") : "Saved to student profile attempts. • PDF download is restricted to Admin.",
       actionsHtml: `
-        <button class="btn-ghost" data-theme-toggle="1" onclick="LWA.toggleTheme()">${document.body.classList.contains("dark") ? "☀ Light" : "🌙 Dark"}</button>
+        <button class="btn-ghost" data-theme-toggle="1" data-theme-icon-only="1" onclick="LWA.toggleTheme()" title="Toggle Theme" aria-label="Toggle Theme"></button>
         <button class="btn" onclick="location.reload()">Re-Attempt</button>
         <button class="btn-ghost" onclick="window.location.href='dashboard.html'">← Dashboard</button>
       `
@@ -2918,10 +2918,11 @@ async function submitQuiz(isFilterRedraw = false){
       <h1>${QUIZ_TITLE}</h1>
     </div>
     <div style="display:flex;align-items:center;gap:10px">
-      <button class="btn-ghost" data-theme-toggle="1" onclick="LWA.toggleTheme()">${document.body.classList.contains("dark") ? "☀ Light" : "🌙 Dark"}</button>
+      <button class="btn-ghost" data-theme-toggle="1" data-theme-icon-only="1" onclick="LWA.toggleTheme()" title="Toggle Theme" aria-label="Toggle Theme"></button>
       <button class="btn" onclick="location.reload()">Re-Attempt</button>
     </div>
   `;
+  if (window.LWA) LWA.applyStoredTheme();
 
   if(!isFilterRedraw && typeof window.__lwaSyncAttempt === "function"){
     const statusEl = el("syncStatus");

@@ -382,7 +382,7 @@
       <span class="admin-badge" id="adminBadge">ADMIN PANEL</span>
     </div>
     <div class="header-actions">
-      <button class="btn btn-sm btn-outline" data-theme-toggle="1" onclick="LWA.toggleTheme()">🌙 Dark</button>
+      <button class="btn btn-sm btn-outline" data-theme-toggle="1" data-theme-icon-only="1" onclick="LWA.toggleTheme()" title="Toggle Theme" aria-label="Toggle Theme" style="padding:7px 9px;"></button>
       <button class="btn btn-sm btn-outline" id="refreshAllBtn" style="display:none;" onclick="refreshAllAdminData()">↻ Refresh</button>
       <button class="btn btn-sm btn-outline" id="logoutBtn" style="display:none;" onclick="logoutUser()">Logout</button>
     </div>
@@ -798,7 +798,7 @@
       <div class="modal-top">
         <h3 id="subModalTitle">Result</h3>
         <div style="display:flex;gap:6px;flex-wrap:wrap;">
-          <button class="btn btn-sm" data-theme-toggle="1" onclick="LWA.toggleTheme()">🌙 Dark</button>
+          <button class="btn btn-sm" data-theme-toggle="1" data-theme-icon-only="1" onclick="LWA.toggleTheme()" title="Toggle Theme" aria-label="Toggle Theme" style="padding:7px 9px;"></button>
           <button class="btn btn-sm btn-teal" id="subModalPdfBtn" style="display:none;">📄 Download PDF</button>
           <button class="btn btn-sm btn-outline" onclick="closeSubModal()">Close</button>
         </div>
@@ -1172,27 +1172,22 @@
           </div>
           <div class="exp-hub-grid">
             <button class="exp-hub-card" onclick="openExploreLevel('hindi')">
-              <div class="exp-hub-icon">अ</div>
               <strong>Hindi</strong>
               <span>Grammar, comprehension &amp; practice sets</span>
             </button>
             <button class="exp-hub-card" onclick="openExploreLevel('english')">
-              <div class="exp-hub-icon">Aa</div>
               <strong>English</strong>
               <span>Chapters &amp; Vocabulary building sets</span>
             </button>
             <button class="exp-hub-card" onclick="openExploreLevel('rajbhasha')">
-              <div class="exp-hub-icon">रा</div>
               <strong>Rajbhasha</strong>
               <span>Official Language Act, Rules &amp; practice</span>
             </button>
             <button class="exp-hub-card" onclick="openExploreLevel('rbi_glossary')">
-              <div class="exp-hub-icon">₹</div>
               <strong>RBI Glossary</strong>
               <span>Banking &amp; administrative terminology</span>
             </button>
             <button class="exp-hub-card" onclick="openExploreLevel('live_mock')">
-              <div class="exp-hub-icon">★</div>
               <strong>Live Mock</strong>
               <span>Timed mock exams open to explore</span>
             </button>
@@ -1212,12 +1207,10 @@
           </div>
           <div class="exp-hub-grid">
             <button class="exp-hub-card" onclick="openExploreLevel('english_chapters')">
-              <div class="exp-hub-icon">📖</div>
               <strong>Chapters</strong>
               <span>Structured grammar &amp; concept lessons</span>
             </button>
             <button class="exp-hub-card" onclick="openExploreLevel('english_vocab')">
-              <div class="exp-hub-icon">Aa</div>
               <strong>Vocabulary</strong>
               <span>Synonyms, antonyms &amp; word power sets</span>
             </button>
@@ -1238,7 +1231,6 @@
           </div>
           <div class="exp-hub-grid">
             <button class="exp-hub-card" onclick="openExploreLevel('vocab_set_1')">
-              <div class="exp-hub-icon">01</div>
               <strong>Set 1</strong>
               <span>Open Vocabulary Building Set 1</span>
             </button>

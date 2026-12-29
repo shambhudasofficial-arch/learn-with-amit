@@ -482,7 +482,6 @@
     <!-- TAB 2: My Exams (Live Mocks + Practice Exams) -->
     <section class="card" id="tab-exams" style="display:none;">
       <h2>My Exams</h2>
-      <p class="muted-note">Only live exams assigned to your batch(es) appear here.</p>
       <div class="sub-tabs">
         <button class="sub-tab active" id="exCatLive" onclick="switchExamCat('live_mock')">Live Mocks <span class="tab-pill" id="cntLiveMocks">0</span></button>
         <button class="sub-tab" id="exCatPractice" onclick="switchExamCat('practice')">Practice Exams <span class="tab-pill" id="cntPractice">0</span></button>
@@ -1158,11 +1157,12 @@
         subtitle: `<strong>${esc(rec.testTitle || "Test")}</strong> • ${catLabel}`,
         syncNote: `Saved to student profile attempts. • ${fmtDate(rec.submittedAt) || rec.dateTimeText} • PDF download is restricted to Admin.`,
         actionsHtml: `
-          <button class="btn btn-sm" data-theme-toggle="1" onclick="LWA.toggleTheme()">${document.body.classList.contains("dark") ? "☀ Light" : "🌙 Dark"}</button>
+          <button class="btn btn-sm" data-theme-toggle="1" data-theme-icon-only="1" onclick="LWA.toggleTheme()" title="Toggle Theme" aria-label="Toggle Theme"></button>
           ${rec.testId ? `<button class="btn btn-sm" onclick="openLeaderboard('${jsAttr(rec.testId)}','${jsAttr(rec.testTitle || "Test")}')">Leaderboard</button>` : ""}
           <button class="btn btn-sm btn-teal" onclick="closeResultOverlay()">← Back</button>
         `
       });
+      LWA.applyStoredTheme();
       document.getElementById("resultOverlay").classList.add("open");
     };
 
