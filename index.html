@@ -220,6 +220,28 @@
     #exploreContentFrameWrap { flex: 1; min-height: calc(100dvh - 130px); width: 100%; }
     .overview-frame { width: 100%; height: calc(100dvh - 130px); border: none; background: var(--surface); display: block; }
     #exploreTestsWrap { max-width: 1040px; width: 100%; margin: 20px auto; padding: 0 16px 32px; display: none; }
+    .exp-hub-wrap { max-width: 980px; width: 100%; margin: 26px auto; padding: 0 16px 38px; }
+    .exp-hub-head { margin-bottom: 18px; }
+    .exp-hub-head h2 { color: var(--teal-dark); font-size: 1.45rem; margin-bottom: 4px; }
+    .exp-hub-head p { color: var(--muted); font-size: 0.9rem; }
+    .exp-hub-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 14px; }
+    .exp-hub-card {
+      background: var(--surface); border: 1.5px solid var(--border); border-top: 4px solid var(--teal);
+      border-radius: 16px; padding: 20px 18px; text-align: left; cursor: pointer;
+      display: flex; flex-direction: column; gap: 8px; transition: 0.16s ease;
+      box-shadow: 0 6px 18px rgba(15,23,42,0.045); color: var(--text);
+    }
+    .exp-hub-card:hover { border-color: var(--teal); transform: translateY(-2px); box-shadow: 0 12px 26px rgba(13,148,136,0.14); }
+    .exp-hub-icon {
+      width: 44px; height: 44px; border-radius: 12px; background: var(--teal-tint); color: var(--teal-dark);
+      display: grid; place-items: center; font-size: 1.35rem; font-weight: 800;
+    }
+    .exp-hub-card strong { font-size: 1.08rem; color: var(--teal-dark); }
+    .exp-hub-card span { font-size: 0.82rem; color: var(--muted); line-height: 1.4; }
+    .exp-crumb { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; font-size: 0.9rem; font-weight: 700; color: var(--teal-dark); }
+    .exp-crumb button { border: none; background: transparent; color: var(--teal-dark); font-weight: 800; cursor: pointer; font-size: 0.9rem; padding: 2px 4px; border-radius: 6px; }
+    .exp-crumb button:hover { background: var(--teal-tint); }
+    .exp-crumb .sep { color: var(--muted); font-weight: 600; }
 
     /* Admin Dashboard */
     #adminDashboard {
@@ -432,21 +454,24 @@
   <!-- Direct Explore the Programs View (NO login popup, NO close button) -->
   <section id="exploreView">
     <div class="explore-bar">
-      <strong style="color:var(--teal-dark); font-size:1rem;">Explore the Programs</strong>
-      <div class="explore-tabs">
-        <button class="explore-tab active" id="expTabFeatured" onclick="switchExploreTab('featured')">Featured Program (Synonyms Day 1)</button>
-        <button class="explore-tab" id="expTabTests" onclick="switchExploreTab('tests')">Explore Tests (<span id="expTestsCount">0</span>)</button>
+      <div class="exp-crumb" id="exploreBreadcrumb">
+        <button onclick="openExploreLevel('root')">Explore the Programs</button>
+      </div>
+      <div style="display:flex; gap:8px; flex-wrap:wrap;">
+        <button class="btn btn-sm btn-outline" id="exploreBackBtn" style="display:none;" onclick="exploreGoBack()">← Back</button>
+        <button class="btn btn-sm btn-outline" onclick="handleBrandClick()">← Home</button>
       </div>
     </div>
-    <div id="exploreContentFrameWrap">
-      <iframe id="overviewFrame" class="overview-frame" src="about:blank" title="Explore the Programs"></iframe>
+    <div id="exploreHubWrap" class="exp-hub-wrap"></div>
+    <div id="exploreContentFrameWrap" style="display:none;">
+      <iframe id="overviewFrame" class="overview-frame" src="about:blank" title="Vocabulary Set 1"></iframe>
     </div>
     <div id="exploreTestsWrap">
       <div class="test-cards-grid" id="exploreTestsGrid"></div>
     </div>
   </section>
 
-  <!-- Full Admin Console (6 Tabs) -->
+  <!-- Full Admin Console (7 Tabs) -->
   <section id="adminDashboard">
     <nav class="admin-nav" aria-label="Admin Navigation">
       <button class="admin-nav-btn active" data-atab="overview" onclick="switchAdminTab('overview')">Overview</button>
@@ -454,6 +479,7 @@
       <button class="admin-nav-btn" data-atab="batches" onclick="switchAdminTab('batches')">Batches <span class="nav-count" id="navCountBatches">0</span></button>
       <button class="admin-nav-btn" data-atab="visitors" onclick="switchAdminTab('visitors')">Visitors <span class="nav-count" id="navCountVisitors">0</span></button>
       <button class="admin-nav-btn" data-atab="tests" onclick="switchAdminTab('tests')">Test Console <span class="nav-count" id="navCountTests">0</span></button>
+      <button class="admin-nav-btn" data-atab="library" onclick="switchAdminTab('library')">Library <span class="nav-count" id="navCountLibrary">0</span></button>
       <button class="admin-nav-btn" data-atab="performance" onclick="switchAdminTab('performance')">Performance & Ranks</button>
     </nav>
 
@@ -682,6 +708,73 @@
         </div>
         <div id="adminLeaderboardWrap"><div class="empty-msg">Select a test to view leaderboard rankings.</div></div>
       </div>
+    </div>
+
+    <!-- TAB 7: Study Library Management -->
+    <div class="admin-panel" id="atab-library" style="display:none;">
+      <div class="section-head">
+        <div>
+          <h2>Library Management Console</h2>
+          <p>Upload PDFs, notes, glossaries, or links for students. Uploaded items automatically appear in the Student Dashboard <strong>Library</strong> with a Download button.</p>
+        </div>
+      </div>
+
+      <div style="background:var(--surface-soft); border:1.5px solid var(--border); border-radius:14px; padding:16px; margin-bottom:18px;">
+        <h3 style="color:var(--teal-dark); font-size:0.98rem; margin-bottom:10px;">Upload New Study Material</h3>
+        <div class="grid-3">
+          <div class="form-group">
+            <label>Title *</label>
+            <input type="text" id="libTitle" placeholder="e.g. Rajbhasha Niyam 1976 Notes" />
+          </div>
+          <div class="form-group">
+            <label>Subject / Category</label>
+            <select id="libCategory">
+              <option value="Hindi">Hindi</option>
+              <option value="English">English</option>
+              <option value="Rajbhasha">Rajbhasha</option>
+              <option value="RBI Glossary">RBI Glossary</option>
+              <option value="Live Mock">Live Mock</option>
+              <option value="General">General</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label>Upload File (PDF/DOC/IMG, max 700 KB)</label>
+            <input type="file" id="libFileInput" accept=".pdf,.doc,.docx,.ppt,.pptx,.xls,.xlsx,.csv,.txt,.png,.jpg,.jpeg,.webp" />
+          </div>
+        </div>
+        <div class="grid-2">
+          <div class="form-group">
+            <label>OR External Download Link (for large files &gt; 700 KB)</label>
+            <input type="url" id="libExternalUrl" placeholder="https://drive.google.com/..." />
+          </div>
+          <div class="form-group">
+            <label>Description (optional)</label>
+            <input type="text" id="libDescription" placeholder="Short note about this study material..." />
+          </div>
+        </div>
+        <div class="form-group">
+          <label>Assign to Batch(es) <span style="font-weight:500;color:var(--muted);">(leave unchecked for All Students)</span></label>
+          <div id="libBatchCheckboxes" style="display:flex; gap:8px; flex-wrap:wrap;"></div>
+        </div>
+        <div style="display:flex; gap:10px; align-items:center; flex-wrap:wrap;">
+          <button class="btn btn-teal btn-sm" id="libUploadBtn" onclick="uploadLibraryItem()">Upload to Library</button>
+          <span id="libUploadStatus" style="font-size:0.83rem; color:var(--muted);"></span>
+        </div>
+      </div>
+
+      <div class="toolbar">
+        <input type="search" class="input" id="libSearchInput" placeholder="Search library files by title or category..." oninput="renderAdminLibrary()" />
+        <select class="select" id="libFilterCat" onchange="renderAdminLibrary()">
+          <option value="all">All Categories</option>
+          <option value="Hindi">Hindi</option>
+          <option value="English">English</option>
+          <option value="Rajbhasha">Rajbhasha</option>
+          <option value="RBI Glossary">RBI Glossary</option>
+          <option value="Live Mock">Live Mock</option>
+          <option value="General">General</option>
+        </select>
+      </div>
+      <ul class="list" id="adminLibraryList"><li class="empty-msg">No study materials uploaded yet.</li></ul>
     </div>
   </section>
 
@@ -989,6 +1082,8 @@
       });
     }
 
+    let exploreCurrentLevel = "root";
+
     async function loadExploreTests() {
       exploreTestsCache = [];
       if (isOfflineLocal) {
@@ -1002,13 +1097,27 @@
           console.warn("Explore tests load:", err.message);
         }
       }
-      document.getElementById("expTestsCount").textContent = String(exploreTestsCache.length);
+    }
+
+    function renderExploreTestsFor(filterCat = "") {
       const grid = document.getElementById("exploreTestsGrid");
-      if (!exploreTestsCache.length) {
-        grid.innerHTML = `<div class="card" style="grid-column:1/-1;text-align:center;color:var(--muted);">No extra tests added to Explore the Programs yet. Check back soon!</div>`;
+      const wrap = document.getElementById("exploreTestsWrap");
+      const q = filterCat.toLowerCase();
+      const list = filterCat === "live_mock"
+        ? exploreTestsCache.filter(t => LWA.getTestPlacements(t).liveMock)
+        : (filterCat ? exploreTestsCache.filter(t => `${t.category || ""} ${t.title || ""}`.toLowerCase().includes(q)) : exploreTestsCache);
+      if (!list.length) {
+        if (filterCat === "live_mock") {
+          wrap.style.display = "block";
+          grid.innerHTML = `<div class="card" style="grid-column:1/-1;text-align:center;color:var(--muted);">No Live Mock tests added to Explore the Programs yet. Check back soon!</div>`;
+        } else {
+          wrap.style.display = "none";
+          grid.innerHTML = "";
+        }
         return;
       }
-      grid.innerHTML = exploreTestsCache.map(t => {
+      wrap.style.display = "block";
+      grid.innerHTML = list.map(t => {
         const { sectionsCount, totalQuestions, totalDuration } = computeTestTotals(t);
         const catLabel = LWA.inferExamCategory(t) === "live_mock" ? "Live Mock" : "Practice Exam";
         return `
@@ -1032,23 +1141,183 @@
       location.href = url || `take_test.html?testId=${encodeURIComponent(id)}&mode=explore`;
     };
 
-    window.switchExploreTab = (tab) => {
-      document.getElementById("expTabFeatured").classList.toggle("active", tab === "featured");
-      document.getElementById("expTabTests").classList.toggle("active", tab === "tests");
-      document.getElementById("exploreContentFrameWrap").style.display = tab === "featured" ? "block" : "none";
-      document.getElementById("exploreTestsWrap").style.display = tab === "tests" ? "block" : "none";
+    window.openExploreLevel = (level) => {
+      exploreCurrentLevel = level || "root";
+      const hub = document.getElementById("exploreHubWrap");
+      const frameWrap = document.getElementById("exploreContentFrameWrap");
+      const testsWrap = document.getElementById("exploreTestsWrap");
+      const crumb = document.getElementById("exploreBreadcrumb");
+      const backBtn = document.getElementById("exploreBackBtn");
+
+      frameWrap.style.display = "none";
+      testsWrap.style.display = "none";
+      hub.style.display = "block";
+      backBtn.style.display = level === "root" ? "none" : "inline-flex";
+
+      const setCrumb = (items) => {
+        crumb.innerHTML = items.map((it, i) => {
+          const sep = i > 0 ? `<span class="sep">›</span>` : "";
+          return `${sep}<button onclick="openExploreLevel('${it.level}')">${esc(it.label)}</button>`;
+        }).join("");
+      };
+
+      if (level === "root") {
+        setCrumb([{ label: "Explore the Programs", level: "root" }]);
+        hub.innerHTML = `
+          <div class="exp-hub-head">
+            <h2>Explore the Programs</h2>
+            <p>Choose a program below to start learning.</p>
+          </div>
+          <div class="exp-hub-grid">
+            <button class="exp-hub-card" onclick="openExploreLevel('hindi')">
+              <div class="exp-hub-icon">अ</div>
+              <strong>Hindi</strong>
+              <span>Grammar, comprehension &amp; practice sets</span>
+            </button>
+            <button class="exp-hub-card" onclick="openExploreLevel('english')">
+              <div class="exp-hub-icon">Aa</div>
+              <strong>English</strong>
+              <span>Chapters &amp; Vocabulary building sets</span>
+            </button>
+            <button class="exp-hub-card" onclick="openExploreLevel('rajbhasha')">
+              <div class="exp-hub-icon">रा</div>
+              <strong>Rajbhasha</strong>
+              <span>Official Language Act, Rules &amp; practice</span>
+            </button>
+            <button class="exp-hub-card" onclick="openExploreLevel('rbi_glossary')">
+              <div class="exp-hub-icon">₹</div>
+              <strong>RBI Glossary</strong>
+              <span>Banking &amp; administrative terminology</span>
+            </button>
+            <button class="exp-hub-card" onclick="openExploreLevel('live_mock')">
+              <div class="exp-hub-icon">★</div>
+              <strong>Live Mock</strong>
+              <span>Timed mock exams open to explore</span>
+            </button>
+          </div>`;
+        return;
+      }
+
+      if (level === "english") {
+        setCrumb([
+          { label: "Explore the Programs", level: "root" },
+          { label: "English", level: "english" }
+        ]);
+        hub.innerHTML = `
+          <div class="exp-hub-head">
+            <h2>English</h2>
+            <p>Select Chapters or Vocabulary to continue.</p>
+          </div>
+          <div class="exp-hub-grid">
+            <button class="exp-hub-card" onclick="openExploreLevel('english_chapters')">
+              <div class="exp-hub-icon">📖</div>
+              <strong>Chapters</strong>
+              <span>Structured grammar &amp; concept lessons</span>
+            </button>
+            <button class="exp-hub-card" onclick="openExploreLevel('english_vocab')">
+              <div class="exp-hub-icon">Aa</div>
+              <strong>Vocabulary</strong>
+              <span>Synonyms, antonyms &amp; word power sets</span>
+            </button>
+          </div>`;
+        return;
+      }
+
+      if (level === "english_vocab") {
+        setCrumb([
+          { label: "Explore the Programs", level: "root" },
+          { label: "English", level: "english" },
+          { label: "Vocabulary", level: "english_vocab" }
+        ]);
+        hub.innerHTML = `
+          <div class="exp-hub-head">
+            <h2>English — Vocabulary</h2>
+            <p>Click <strong>Set 1</strong> to open the Vocabulary program.</p>
+          </div>
+          <div class="exp-hub-grid">
+            <button class="exp-hub-card" onclick="openExploreLevel('vocab_set_1')">
+              <div class="exp-hub-icon">01</div>
+              <strong>Set 1</strong>
+              <span>Open Vocabulary Building Set 1</span>
+            </button>
+          </div>`;
+        return;
+      }
+
+      if (level === "vocab_set_1") {
+        setCrumb([
+          { label: "Explore the Programs", level: "root" },
+          { label: "English", level: "english" },
+          { label: "Vocabulary", level: "english_vocab" },
+          { label: "Set 1", level: "vocab_set_1" }
+        ]);
+        hub.style.display = "none";
+        frameWrap.style.display = "block";
+        const frame = document.getElementById("overviewFrame");
+        if (!(frame.getAttribute("src") || "").endsWith(OVERVIEW_PAGE_FILE)) {
+          frame.src = OVERVIEW_PAGE_FILE;
+        }
+        return;
+      }
+
+      if (level === "live_mock") {
+        setCrumb([
+          { label: "Explore the Programs", level: "root" },
+          { label: "Live Mock", level: "live_mock" }
+        ]);
+        hub.innerHTML = `
+          <div class="exp-hub-head">
+            <h2>Live Mock</h2>
+            <p>Mock tests enabled for Explore the Programs appear below.</p>
+          </div>`;
+        renderExploreTestsFor("live_mock");
+        return;
+      }
+
+      const labels = {
+        hindi: { name: "Hindi", filter: "hindi" },
+        english_chapters: { name: "Chapters", filter: "english", parent: { label: "English", level: "english" } },
+        rajbhasha: { name: "Rajbhasha", filter: "rajbhasha" },
+        rbi_glossary: { name: "RBI Glossary", filter: "glossary" }
+      };
+      const info = labels[level] || { name: "Program", filter: "" };
+      const crumbs = [{ label: "Explore the Programs", level: "root" }];
+      if (info.parent) crumbs.push(info.parent);
+      crumbs.push({ label: info.name, level });
+      setCrumb(crumbs);
+      hub.innerHTML = `
+        <div class="exp-hub-head">
+          <h2>${esc(info.name)}</h2>
+          <p>Study sets and practice modules for <strong>${esc(info.name)}</strong> will be added here soon.</p>
+        </div>
+        <div class="card" style="text-align:center;color:var(--muted);">
+          <strong style="color:var(--teal-dark);display:block;margin-bottom:6px;">Content Coming Soon</strong>
+          Check back soon — or explore <strong>English → Vocabulary → Set 1</strong>.
+        </div>`;
+      renderExploreTestsFor(info.filter);
+    };
+
+    window.exploreGoBack = () => {
+      const parentMap = {
+        english: "root",
+        english_chapters: "english",
+        english_vocab: "english",
+        vocab_set_1: "english_vocab",
+        hindi: "root",
+        rajbhasha: "root",
+        rbi_glossary: "root",
+        live_mock: "root"
+      };
+      openExploreLevel(parentMap[exploreCurrentLevel] || "root");
     };
 
     async function openExploreContentDirectly() {
       document.getElementById("frontView").style.display = "none";
       document.getElementById("adminDashboard").style.display = "none";
       document.getElementById("exploreView").style.display = "flex";
-      const frame = document.getElementById("overviewFrame");
-      if (!(frame.getAttribute("src") || "").endsWith(OVERVIEW_PAGE_FILE)) {
-        frame.src = OVERVIEW_PAGE_FILE;
-      }
+      openExploreLevel("root");
       await loadExploreTests();
-      switchExploreTab("featured");
+      if (exploreCurrentLevel === "live_mock") renderExploreTestsFor("live_mock");
     }
 
     window.exploreProgramsDirect = async () => {
@@ -1184,21 +1453,184 @@
       location.reload();
     };
 
+    let libraryData = [];
+
     window.switchAdminTab = (tab) => {
       document.querySelectorAll(".admin-nav-btn").forEach(b => b.classList.toggle("active", b.dataset.atab === tab));
-      ["overview", "students", "batches", "visitors", "tests", "performance"].forEach(t => {
+      ["overview", "students", "batches", "visitors", "tests", "library", "performance"].forEach(t => {
         document.getElementById("atab-" + t).style.display = t === tab ? "block" : "none";
       });
       if (tab === "batches") renderBatches();
+      if (tab === "library") { renderLibBatchCheckboxes(); renderAdminLibrary(); }
       if (tab === "performance") { populateLeaderboardDropdown(); renderPerfStudents(); }
     };
 
     window.refreshAllAdminData = async () => {
-      await Promise.allSettled([loadBatches(), loadStudents(), loadVisitors(visitorViewMode === "logs"), loadTests(), loadNotifications()]);
+      await Promise.allSettled([loadBatches(), loadStudents(), loadVisitors(visitorViewMode === "logs"), loadTests(), loadNotifications(), loadLibrary()]);
       updateKPIs();
       populateLeaderboardDropdown();
       renderPerfStudents();
+      renderLibBatchCheckboxes();
       showToast("Admin data refreshed");
+    };
+
+    function fmtBytes(b) {
+      const n = Number(b || 0);
+      if (!n) return "";
+      if (n < 1024) return n + " B";
+      if (n < 1024 * 1024) return (n / 1024).toFixed(1) + " KB";
+      return (n / (1024 * 1024)).toFixed(2) + " MB";
+    }
+
+    window.renderLibBatchCheckboxes = () => {
+      const wrap = document.getElementById("libBatchCheckboxes");
+      if (!wrap) return;
+      if (!batchesData.length) {
+        wrap.innerHTML = `<span style="font-size:0.8rem;color:var(--muted);">No batches created yet — file will be visible to all students.</span>`;
+        return;
+      }
+      wrap.innerHTML = batchesData.map(b => `
+        <label class="check-chip">
+          <input type="checkbox" class="libBatchChk" value="${esc(b.name)}" onchange="this.closest('label').classList.toggle('checked', this.checked)" />
+          <span>${esc(b.name)}</span>
+        </label>`).join("");
+    };
+
+    async function loadLibrary() {
+      if (offlineAdminMode) {
+        libraryData = (getDemoStore().library || []).map(x => ({ ...x }));
+      } else {
+        try {
+          const snap = await getDocs(query(collection(db, "library_files"), orderBy("createdAt", "desc")));
+          libraryData = [];
+          snap.forEach(d => libraryData.push({ id: d.id, ...d.data() }));
+        } catch (err) {
+          console.warn("Library load:", err.message);
+          libraryData = [];
+        }
+      }
+      renderAdminLibrary();
+      const navEl = document.getElementById("navCountLibrary");
+      if (navEl) navEl.textContent = libraryData.length;
+    }
+
+    window.uploadLibraryItem = async () => {
+      const title = (document.getElementById("libTitle").value || "").trim();
+      const category = document.getElementById("libCategory").value || "General";
+      const description = (document.getElementById("libDescription").value || "").trim();
+      const externalUrl = (document.getElementById("libExternalUrl").value || "").trim();
+      const fileInput = document.getElementById("libFileInput");
+      const file = fileInput.files && fileInput.files[0];
+      const assignedBatches = Array.from(document.querySelectorAll(".libBatchChk:checked")).map(el => el.value);
+      const statusEl = document.getElementById("libUploadStatus");
+      const btn = document.getElementById("libUploadBtn");
+
+      if (!title) return alert("Please enter a title.");
+      if (!file && !externalUrl) return alert("Please select a file to upload OR paste an external download link.");
+      if (externalUrl && !/^https?:\/\//i.test(externalUrl)) return alert("External link must start with http:// or https://");
+
+      let fileName = "", fileType = "", fileSize = 0, fileDataUrl = "";
+      if (file) {
+        if (file.size > 700 * 1024) {
+          return alert("Uploaded file exceeds 700 KB limit for direct database storage. Please upload it to Google Drive and paste the link in 'External Download Link'.");
+        }
+        statusEl.textContent = "Reading file...";
+        fileDataUrl = await new Promise((resolve, reject) => {
+          const r = new FileReader();
+          r.onload = () => resolve(String(r.result || ""));
+          r.onerror = reject;
+          r.readAsDataURL(file);
+        });
+        fileName = file.name;
+        fileType = file.type || "application/octet-stream";
+        fileSize = file.size;
+      }
+
+      const payload = {
+        title, category, description, assignedBatches,
+        fileName, fileType, fileSize, fileDataUrl,
+        externalUrl: file ? "" : externalUrl,
+        dateText: new Date().toLocaleString()
+      };
+
+      btn.disabled = true;
+      statusEl.textContent = "Uploading...";
+      try {
+        if (offlineAdminMode) {
+          const s = getDemoStore();
+          s.library = s.library || [];
+          s.library.unshift({ id: "lib_" + Date.now(), ...payload, createdAt: new Date().toLocaleString() });
+          saveDemoStore(s);
+        } else {
+          await addDoc(collection(db, "library_files"), { ...payload, createdAt: serverTimestamp() });
+        }
+        document.getElementById("libTitle").value = "";
+        document.getElementById("libDescription").value = "";
+        document.getElementById("libExternalUrl").value = "";
+        fileInput.value = "";
+        document.querySelectorAll(".libBatchChk").forEach(el => { el.checked = false; el.closest("label")?.classList.remove("checked"); });
+        await loadLibrary();
+        statusEl.textContent = "Uploaded!";
+        showToast("Study material added to Library!");
+        setTimeout(() => { if (statusEl.textContent === "Uploaded!") statusEl.textContent = ""; }, 2500);
+      } catch (err) {
+        statusEl.textContent = "Error: " + err.message;
+        alert("Upload failed: " + err.message);
+      } finally {
+        btn.disabled = false;
+      }
+    };
+
+    window.renderAdminLibrary = () => {
+      const listEl = document.getElementById("adminLibraryList");
+      if (!listEl) return;
+      const q = (document.getElementById("libSearchInput")?.value || "").toLowerCase().trim();
+      const cat = document.getElementById("libFilterCat")?.value || "all";
+      const filtered = libraryData.filter(item => {
+        if (cat !== "all" && item.category !== cat) return false;
+        if (!q) return true;
+        return `${item.title || ""} ${item.category || ""} ${item.fileName || ""} ${item.description || ""}`.toLowerCase().includes(q);
+      });
+      if (!filtered.length) {
+        listEl.innerHTML = `<li class="empty-msg">No study materials found.</li>`;
+        return;
+      }
+      listEl.innerHTML = filtered.map(item => {
+        const href = item.fileDataUrl || item.externalUrl || "";
+        const isExt = !item.fileDataUrl && Boolean(item.externalUrl);
+        const dlAttr = item.fileDataUrl ? `download="${esc(item.fileName || (item.title + ".file"))}"` : `target="_blank" rel="noopener noreferrer"`;
+        const bText = (item.assignedBatches && item.assignedBatches.length) ? item.assignedBatches.join(", ") : "All Students";
+        return `
+          <li class="list-item">
+            <div style="min-width:0;flex:1;">
+              <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+                <strong>${esc(item.title || "Untitled")}</strong>
+                <span class="badge badge-teal">${esc(item.category || "General")}</span>
+                <span class="badge badge-blue">${esc(bText)}</span>
+                ${item.fileSize ? `<span class="badge badge-muted">${esc(fmtBytes(item.fileSize))}</span>` : (isExt ? `<span class="badge badge-muted">External Link</span>` : "")}
+              </div>
+              ${item.description ? `<div style="font-size:0.82rem;color:var(--muted);margin-top:3px;">${esc(item.description)}</div>` : ""}
+              <div style="font-size:0.76rem;color:var(--muted);margin-top:3px;">${item.fileName ? `File: ${esc(item.fileName)} • ` : ""}${esc(fmtDate(item.createdAt) || item.dateText || "")}</div>
+            </div>
+            <div class="item-actions">
+              ${href ? `<a class="btn btn-xs btn-teal" href="${esc(href)}" ${dlAttr}>⬇ Download</a>` : ""}
+              <button class="btn btn-xs btn-danger-soft" onclick="deleteLibraryItem('${jsAttr(item.id)}')">Delete</button>
+            </div>
+          </li>`;
+      }).join("");
+    };
+
+    window.deleteLibraryItem = async (id) => {
+      if (!confirm("Delete this Library item?")) return;
+      if (offlineAdminMode) {
+        const s = getDemoStore();
+        s.library = (s.library || []).filter(x => x.id !== id);
+        saveDemoStore(s);
+      } else {
+        await deleteDoc(doc(db, "library_files", id));
+      }
+      await loadLibrary();
+      showToast("Library item deleted");
     };
 
     function updateKPIs() {
@@ -1221,6 +1653,8 @@
       document.getElementById("navCountBatches").textContent = batchesData.length;
       document.getElementById("navCountVisitors").textContent = uniqueVisitors;
       document.getElementById("navCountTests").textContent = testsData.length;
+      const navLib = document.getElementById("navCountLibrary");
+      if (navLib) navLib.textContent = libraryData.length;
     }
 
     // ---- Notifications ----

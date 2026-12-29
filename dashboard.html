@@ -60,36 +60,85 @@
     }
 
     header {
-      background: var(--surface); border-bottom: 3px solid var(--teal); padding: 10px 16px;
-      display: flex; justify-content: space-between; align-items: center; gap: 12px;
-      position: sticky; top: 0; z-index: 40; box-shadow: 0 3px 12px rgba(15, 23, 42, 0.05);
+      background: var(--surface); border-bottom: 2px solid var(--teal); padding: 6px 12px;
+      display: flex; justify-content: space-between; align-items: center; gap: 8px;
+      position: sticky; top: 0; z-index: 40; box-shadow: 0 2px 10px rgba(15, 23, 42, 0.05);
+      min-height: 48px;
     }
-    .student-id-block { display: flex; align-items: center; gap: 11px; min-width: 0; flex: 1; }
+    .student-id-block { display: flex; align-items: center; gap: 8px; min-width: 0; flex: 1; }
     .header-avatar-box {
-      width: 44px; height: 44px; border-radius: 50%; flex-shrink: 0; overflow: hidden;
+      width: 34px; height: 34px; border-radius: 50%; flex-shrink: 0; overflow: hidden;
       display: grid; place-items: center; background: #0d9488; color: #fff; font-weight: 800;
-      font-size: 1.05rem; border: 2px solid var(--teal);
+      font-size: 0.9rem; border: 2px solid var(--teal); cursor: pointer;
     }
     .header-avatar-box img { width: 100%; height: 100%; object-fit: cover; display: block; }
-    .student-meta { min-width: 0; }
-    .student-name { font-size: 0.98rem; font-weight: 800; color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; line-height: 1.2; }
-    .student-sub-meta { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; margin-top: 3px; }
-    .meta-pill { font-size: 0.72rem; font-weight: 700; padding: 2px 7px; border-radius: 999px; background: var(--surface-soft); border: 1px solid var(--border); color: var(--muted); white-space: nowrap; }
+    .student-meta { min-width: 0; display: flex; align-items: center; gap: 6px; flex-wrap: nowrap; overflow: hidden; }
+    .student-name { font-size: 0.88rem; font-weight: 800; color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; line-height: 1.1; }
+    .student-sub-meta { display: none; }
+    .meta-pill { font-size: 0.69rem; font-weight: 700; padding: 1px 6px; border-radius: 999px; background: var(--surface-soft); border: 1px solid var(--border); color: var(--muted); white-space: nowrap; }
     .meta-pill.enroll { color: var(--teal-dark); background: var(--teal-tint); border-color: rgba(13, 148, 136, 0.3); }
 
-    .header-right { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
+    .header-right { display: flex; align-items: center; gap: 6px; flex-shrink: 0; }
     .icon-btn {
-      position: relative; width: 40px; height: 40px; border-radius: 12px;
+      position: relative; width: 34px; height: 34px; border-radius: 10px;
       border: 1.5px solid var(--border); background: var(--surface-soft); color: var(--text);
       display: inline-grid; place-items: center; cursor: pointer;
     }
+    .icon-btn svg { width: 18px; height: 18px; }
     .icon-btn:hover { border-color: var(--teal); color: var(--teal-dark); }
     .notif-badge {
-      position: absolute; top: -5px; right: -5px; min-width: 19px; height: 19px; padding: 0 5px;
-      border-radius: 999px; background: #dc2626; color: #fff; font-size: 0.68rem; font-weight: 800;
+      position: absolute; top: -4px; right: -4px; min-width: 17px; height: 17px; padding: 0 4px;
+      border-radius: 999px; background: #dc2626; color: #fff; font-size: 0.64rem; font-weight: 800;
       display: none; align-items: center; justify-content: center; border: 2px solid var(--surface);
     }
     .notif-badge.show { display: inline-flex; }
+
+    /* Left Slide-Out Drawer Menu (Sidebar) */
+    .drawer-backdrop {
+      position: fixed; inset: 0; background: rgba(15, 23, 42, 0.48); z-index: 210;
+      opacity: 0; pointer-events: none; transition: opacity 0.22s ease;
+    }
+    .drawer-backdrop.open { opacity: 1; pointer-events: auto; }
+    .side-drawer {
+      position: fixed; top: 0; left: 0; bottom: 0; width: min(285px, 82vw); z-index: 220;
+      background: var(--surface); border-right: 2px solid var(--border);
+      box-shadow: 12px 0 36px rgba(15, 23, 42, 0.2);
+      transform: translateX(-100%); transition: transform 0.24s cubic-bezier(0.22, 1, 0.36, 1);
+      display: flex; flex-direction: column; overflow-y: auto;
+    }
+    .side-drawer.open { transform: translateX(0); }
+    .drawer-brand {
+      display: flex; align-items: center; justify-content: space-between; gap: 10px;
+      padding: 16px 16px 14px; border-bottom: 1px solid var(--border);
+    }
+    .drawer-brand-left { display: flex; align-items: center; gap: 10px; }
+    .drawer-logo {
+      width: 36px; height: 36px; border-radius: 10px; background: linear-gradient(135deg, #0f766e, #14b8a6);
+      color: #fff; font-weight: 900; font-size: 1.15rem; display: grid; place-items: center; flex-shrink: 0;
+    }
+    .drawer-brand-name { font-size: 1.05rem; font-weight: 900; color: var(--teal-dark); letter-spacing: -0.02em; }
+    .drawer-user {
+      display: flex; align-items: center; gap: 11px; padding: 14px 16px;
+      background: var(--surface-soft); border-bottom: 1px solid var(--border); cursor: pointer;
+    }
+    .drawer-user:hover { background: var(--teal-tint); }
+    .drawer-avatar {
+      width: 44px; height: 44px; border-radius: 50%; flex-shrink: 0; overflow: hidden;
+      background: #0d9488; color: #fff; font-weight: 800; font-size: 1.05rem;
+      display: grid; place-items: center; border: 2px solid var(--teal);
+    }
+    .drawer-avatar img { width: 100%; height: 100%; object-fit: cover; display: block; }
+    .drawer-nav { display: flex; flex-direction: column; gap: 4px; padding: 12px 10px; flex: 1; }
+    .drawer-item {
+      display: flex; align-items: center; gap: 12px; width: 100%; text-align: left;
+      padding: 11px 12px; border-radius: 11px; border: none; background: transparent;
+      color: var(--text); font-size: 0.93rem; font-weight: 700; cursor: pointer; transition: 0.14s ease;
+    }
+    .drawer-item svg { width: 20px; height: 20px; stroke: currentColor; fill: none; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; flex-shrink: 0; }
+    .drawer-item:hover { background: var(--surface-soft); color: var(--teal-dark); }
+    .drawer-item.active { background: var(--teal-tint); color: var(--teal-dark); }
+    .drawer-item.logout { color: var(--danger); margin-top: auto; border-top: 1px solid var(--border); border-radius: 0; padding-top: 14px; }
+    .drawer-item.logout:hover { background: var(--danger-tint); }
 
     .btn {
       padding: 9px 14px; border-radius: 10px; border: 1.5px solid var(--border);
@@ -287,7 +336,14 @@
 
   <header>
     <div class="student-id-block">
-      <div class="header-avatar-box" id="headerAvatarWrap">S</div>
+      <button class="icon-btn" id="drawerToggleBtn" onclick="openSideDrawer()" title="Menu" aria-label="Open menu">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+          <line x1="3" y1="6" x2="21" y2="6"></line>
+          <line x1="3" y1="12" x2="21" y2="12"></line>
+          <line x1="3" y1="18" x2="21" y2="18"></line>
+        </svg>
+      </button>
+      <div class="header-avatar-box" id="headerAvatarWrap" onclick="switchDashTab('profile')" title="View Profile">S</div>
       <div class="student-meta">
         <div class="student-name" id="headerName">Student</div>
         <div class="student-sub-meta">
@@ -300,24 +356,52 @@
     <div class="header-right">
       <button class="icon-btn" data-theme-toggle="1" data-theme-icon-only="1" onclick="LWA.toggleTheme()" title="Toggle Theme"></button>
 
-      <button class="icon-btn" id="notifBellBtn" onclick="toggleNotifPanel(event)" title="Notifications">
-        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+      <button class="icon-btn" id="notifBellBtn" onclick="toggleNotifPanel(event)" title="Notifications" aria-label="Notifications">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
           <path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"></path>
           <path d="M13.73 21a2 2 0 0 1-3.46 0"></path>
         </svg>
         <span class="notif-badge" id="notifBadge">0</span>
       </button>
-
-      <button class="btn-logout" onclick="logoutStudent()" title="Log Out">
-        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-          <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path>
-          <polyline points="16 17 21 12 16 7"></polyline>
-          <line x1="21" y1="12" x2="9" y2="12"></line>
-        </svg>
-        <span class="logout-text">Log Out</span>
-      </button>
     </div>
   </header>
+
+  <!-- Left Slide-Out Drawer Menu (Sidebar) -->
+  <div class="drawer-backdrop" id="drawerBackdrop" onclick="closeSideDrawer()"></div>
+  <aside class="side-drawer" id="sideDrawer" aria-label="Main Menu">
+    <div class="drawer-brand">
+      <div class="drawer-brand-left">
+        <div class="drawer-logo">A</div>
+        <div class="drawer-brand-name">Learn with Amit</div>
+      </div>
+      <button class="icon-btn" onclick="closeSideDrawer()" aria-label="Close menu" style="width:30px;height:30px;">×</button>
+    </div>
+    <div class="drawer-user" onclick="switchDashTab('profile'); closeSideDrawer();" title="Open Profile">
+      <div class="drawer-avatar" id="drawerAvatarWrap">S</div>
+      <div style="min-width:0;">
+        <div style="font-weight:800;font-size:0.95rem;color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;" id="drawerStudentName">Student</div>
+        <div style="font-size:0.74rem;color:var(--muted);margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;" id="drawerStudentMeta">View Profile</div>
+      </div>
+    </div>
+    <nav class="drawer-nav">
+      <button class="drawer-item active" data-dtab="dashboard" onclick="switchDashTab('dashboard'); closeSideDrawer();">
+        <svg viewBox="0 0 24 24"><path d="M3 10.5L12 3l9 7.5"></path><path d="M5 10v10h14V10"></path></svg>
+        <span>Dashboard</span>
+      </button>
+      <button class="drawer-item" data-dtab="library" onclick="switchDashTab('library'); closeSideDrawer();">
+        <svg viewBox="0 0 24 24"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"></path><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"></path></svg>
+        <span>Library</span>
+      </button>
+      <button class="drawer-item" data-dtab="leaderboard" onclick="switchDashTab('leaderboard'); closeSideDrawer();">
+        <svg viewBox="0 0 24 24"><path d="M8 21h8"></path><path d="M12 17v4"></path><path d="M7 4h10v5a5 5 0 0 1-10 0V4z"></path><path d="M7 5H4v2a3 3 0 0 0 3 3"></path><path d="M17 5h3v2a3 3 0 0 1-3 3"></path></svg>
+        <span>Leaderboard</span>
+      </button>
+      <button class="drawer-item logout" onclick="logoutStudent()">
+        <svg viewBox="0 0 24 24"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path><polyline points="16 17 21 12 16 7"></polyline><line x1="21" y1="12" x2="9" y2="12"></line></svg>
+        <span>Logout</span>
+      </button>
+    </nav>
+  </aside>
 
   <div class="notif-panel" id="notifPanel">
     <div class="notif-panel-head">
@@ -435,9 +519,57 @@
       <h3 style="color:var(--teal-dark); margin:20px 0 6px; font-size:1.05rem;">Wallet Transactions</h3>
       <ul class="tx-list" id="txList"><li style="color:var(--muted);">No transactions yet.</li></ul>
     </section>
+
+    <!-- TAB 5 (Bottom Nav): Live Classroom (Placeholder) -->
+    <section class="card" id="tab-liveclass" style="display:none; text-align:center; padding:34px 20px;">
+      <div style="width:64px;height:64px;border-radius:18px;background:var(--teal-tint);color:var(--teal-dark);display:grid;place-items:center;margin:0 auto 14px;">
+        <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="2" y="5" width="15" height="14" rx="2"></rect>
+          <polygon points="17 9 22 6 22 18 17 15 17 9"></polygon>
+        </svg>
+      </div>
+      <h2>Live Classroom</h2>
+      <p class="muted-note" style="max-width:440px;margin:8px auto 16px;">Live interactive classes, schedules, and session recordings are coming soon. Stay tuned to notifications for launch updates!</p>
+      <span class="badge badge-lb" style="font-size:0.8rem;padding:6px 14px;">Coming Soon</span>
+    </section>
+
+    <!-- TAB 6 (Drawer): Study Library -->
+    <section class="card" id="tab-library" style="display:none;">
+      <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;">
+        <div>
+          <h2>Library</h2>
+          <p class="muted-note">Study materials, notes, and glossaries uploaded by Admin. Tap <strong>Download</strong> to save.</p>
+        </div>
+        <button class="btn btn-sm" onclick="loadStudentLibrary()">↻ Refresh</button>
+      </div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;margin:14px 0 8px;">
+        <input type="search" id="stuLibSearch" placeholder="Search notes or files..." oninput="renderStudentLibrary()" style="flex:1;min-width:180px;padding:9px 12px;border-radius:10px;border:1.5px solid var(--border);background:var(--surface-soft);color:var(--text);font-size:0.9rem;" />
+        <select id="stuLibCategory" onchange="renderStudentLibrary()" style="padding:9px 12px;border-radius:10px;border:1.5px solid var(--border);background:var(--surface-soft);color:var(--text);font-size:0.9rem;">
+          <option value="all">All Subjects</option>
+          <option value="Hindi">Hindi</option>
+          <option value="English">English</option>
+          <option value="Rajbhasha">Rajbhasha</option>
+          <option value="RBI Glossary">RBI Glossary</option>
+          <option value="Live Mock">Live Mock</option>
+          <option value="General">General</option>
+        </select>
+      </div>
+      <ul class="attempt-list" id="studentLibraryList"><li style="color:var(--muted);font-size:0.88rem;">No study materials uploaded yet.</li></ul>
+    </section>
+
+    <!-- TAB 7 (Drawer): Leaderboard -->
+    <section class="card" id="tab-leaderboard" style="display:none;">
+      <h2>Leaderboard</h2>
+      <p class="muted-note">Select a test below to check live student rankings and your best score.</p>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;margin:12px 0;">
+        <select id="stuLbTestSelect" onchange="loadStudentLeaderboardTab()" style="flex:1;min-width:220px;padding:9px 12px;border-radius:10px;border:1.5px solid var(--border);background:var(--surface-soft);color:var(--text);font-size:0.9rem;"></select>
+        <button class="btn btn-sm btn-teal" onclick="loadStudentLeaderboardTab()">↻ Reload</button>
+      </div>
+      <div id="stuLbBody"><p style="color:var(--muted);font-size:0.88rem;">Select a test to view rankings.</p></div>
+    </section>
   </main>
 
-  <!-- Fixed Bottom Navigation Bar (4 Tabs) -->
+  <!-- Fixed Bottom Navigation Bar (4 Tabs: Dashboard, My Exams, Results, Live Classroom) -->
   <nav class="bottom-nav" id="bottomNav" style="display:none;" aria-label="Student Navigation">
     <div class="bottom-nav-inner">
       <button class="bnav-btn active" data-tab="dashboard" onclick="switchDashTab('dashboard')">
@@ -449,8 +581,8 @@
       <button class="bnav-btn" data-tab="results" onclick="switchDashTab('results')">
         <svg viewBox="0 0 24 24"><line x1="18" y1="20" x2="18" y2="10"></line><line x1="12" y1="20" x2="12" y2="4"></line><line x1="6" y1="20" x2="6" y2="14"></line></svg><span>Results</span>
       </button>
-      <button class="bnav-btn" data-tab="profile" onclick="switchDashTab('profile')">
-        <svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"></circle><path d="M4 20c0-4 3.6-7 8-7s8 3 8 7"></path></svg><span>Profile</span>
+      <button class="bnav-btn" data-tab="liveclass" onclick="switchDashTab('liveclass')">
+        <svg viewBox="0 0 24 24"><rect x="2" y="5" width="15" height="14" rx="2"></rect><polygon points="17 9 22 6 22 18 17 15 17 9"></polygon></svg><span>Live Class</span>
       </button>
     </div>
   </nav>
@@ -542,14 +674,137 @@
       activeResultRec = null;
     };
 
+    window.openSideDrawer = () => {
+      document.getElementById("sideDrawer").classList.add("open");
+      document.getElementById("drawerBackdrop").classList.add("open");
+    };
+    window.closeSideDrawer = () => {
+      document.getElementById("sideDrawer").classList.remove("open");
+      document.getElementById("drawerBackdrop").classList.remove("open");
+    };
+    document.addEventListener("keydown", (e) => {
+      if (e.key === "Escape") closeSideDrawer();
+    });
+
     window.switchDashTab = (tab) => {
       document.querySelectorAll(".bnav-btn").forEach(b => b.classList.toggle("active", b.dataset.tab === tab));
-      ["dashboard", "exams", "results", "profile"].forEach(t => {
+      document.querySelectorAll(".drawer-item[data-dtab]").forEach(b => b.classList.toggle("active", b.dataset.dtab === tab));
+      ["dashboard", "exams", "results", "liveclass", "library", "leaderboard", "profile"].forEach(t => {
         const el = document.getElementById("tab-" + t);
         if (el) el.style.display = t === tab ? (t === "dashboard" ? "flex" : "block") : "none";
       });
+      if (tab === "library") loadStudentLibrary();
+      if (tab === "leaderboard") { populateStudentLeaderboardSelect(); loadStudentLeaderboardTab(); }
       window.scrollTo({ top: 0, behavior: "smooth" });
       closeNotifPanel();
+    };
+
+    let libraryCache = [];
+    let libraryLoaded = false;
+
+    function fmtFileSize(b) {
+      const n = Number(b || 0);
+      if (!n) return "";
+      if (n < 1024) return n + " B";
+      if (n < 1024 * 1024) return (n / 1024).toFixed(1) + " KB";
+      return (n / (1024 * 1024)).toFixed(2) + " MB";
+    }
+
+    window.loadStudentLibrary = async () => {
+      const listEl = document.getElementById("studentLibraryList");
+      if (listEl && !libraryLoaded) listEl.innerHTML = `<li style="color:var(--muted);font-size:0.88rem;">Loading library files...</li>`;
+      if (isOfflineLocal) {
+        try {
+          const store = JSON.parse(localStorage.getItem(DEMO_STORE_KEY) || "{}");
+          libraryCache = (store.library || []).filter(item => LWA.testVisibleToBatches(item.assignedBatches, currentProfile.batches));
+        } catch { libraryCache = []; }
+      } else {
+        try {
+          const snap = await getDocs(query(collection(db, "library_files"), orderBy("createdAt", "desc")));
+          const all = [];
+          snap.forEach(d => all.push({ id: d.id, ...d.data() }));
+          libraryCache = all.filter(item => LWA.testVisibleToBatches(item.assignedBatches, currentProfile.batches));
+        } catch (err) {
+          console.warn("Library load:", err.message);
+          libraryCache = [];
+        }
+      }
+      libraryLoaded = true;
+      renderStudentLibrary();
+    };
+
+    window.renderStudentLibrary = () => {
+      const listEl = document.getElementById("studentLibraryList");
+      if (!listEl) return;
+      const q = (document.getElementById("stuLibSearch")?.value || "").toLowerCase().trim();
+      const cat = document.getElementById("stuLibCategory")?.value || "all";
+      const rows = libraryCache.filter(item => {
+        if (cat !== "all" && item.category !== cat) return false;
+        if (!q) return true;
+        return `${item.title || ""} ${item.category || ""} ${item.description || ""} ${item.fileName || ""}`.toLowerCase().includes(q);
+      });
+      if (!rows.length) {
+        listEl.innerHTML = `<li style="color:var(--muted);font-size:0.88rem;padding:10px 0;">No study materials found in Library yet.</li>`;
+        return;
+      }
+      listEl.innerHTML = rows.map(item => {
+        const href = item.fileDataUrl || item.externalUrl || "";
+        const isExt = !item.fileDataUrl && Boolean(item.externalUrl);
+        const dlAttr = item.fileDataUrl ? `download="${esc(item.fileName || (item.title + ".file"))}"` : `target="_blank" rel="noopener noreferrer"`;
+        return `
+          <li class="attempt-item">
+            <div style="min-width:0;flex:1;">
+              <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+                <strong>${esc(item.title || "Untitled")}</strong>
+                <span class="badge badge-lb">${esc(item.category || "General")}</span>
+                ${item.fileSize ? `<span class="badge badge-blue">${esc(fmtFileSize(item.fileSize))}</span>` : (isExt ? `<span class="badge badge-blue">Link</span>` : "")}
+              </div>
+              ${item.description ? `<div style="color:var(--muted);font-size:0.82rem;margin-top:3px;">${esc(item.description)}</div>` : ""}
+              <div style="color:var(--muted);font-size:0.75rem;margin-top:3px;">${item.fileName ? `${esc(item.fileName)} • ` : ""}${esc(fmtDate(item.createdAt) || item.dateText || "")}</div>
+            </div>
+            <div>
+              ${href ? `<a class="btn btn-sm btn-teal" style="text-decoration:none;" href="${esc(href)}" ${dlAttr}>⬇ Download</a>` : ""}
+            </div>
+          </li>`;
+      }).join("");
+    };
+
+    function populateStudentLeaderboardSelect() {
+      const sel = document.getElementById("stuLbTestSelect");
+      if (!sel) return;
+      const prev = sel.value;
+      const lbTests = allExamsCatalog.filter(t => t.leaderboardEnabled !== false);
+      if (!lbTests.length) {
+        sel.innerHTML = `<option value="">No leaderboard tests available</option>`;
+        return;
+      }
+      sel.innerHTML = lbTests.map(t => `<option value="${esc(t.id)}">${esc(t.title || t.id)}</option>`).join("");
+      if (prev && lbTests.some(t => t.id === prev)) sel.value = prev;
+    }
+
+    window.loadStudentLeaderboardTab = async () => {
+      const sel = document.getElementById("stuLbTestSelect");
+      const body = document.getElementById("stuLbBody");
+      if (!sel || !body) return;
+      const testId = sel.value;
+      if (!testId) { body.innerHTML = `<p style="color:var(--muted);font-size:0.88rem;">No leaderboard tests available yet.</p>`; return; }
+      body.innerHTML = `<p style="color:var(--muted);font-size:0.88rem;">Loading rankings...</p>`;
+      let rows = [];
+      if (isOfflineLocal) {
+        try { rows = (JSON.parse(localStorage.getItem(DEMO_STORE_KEY) || "{}").leaderboards?.[testId]) || []; } catch {}
+      } else {
+        try {
+          const snap = await getDocs(collection(db, "test_leaderboards", testId, "entries"));
+          snap.forEach(d => rows.push(d.data()));
+        } catch (err) { body.innerHTML = `<p style="color:var(--danger);font-size:0.88rem;">Could not load leaderboard: ${esc(err.message)}</p>`; return; }
+      }
+      rows.sort((a, b) => (Number(b.bestScore || 0) - Number(a.bestScore || 0)) || (Number(b.accuracy || 0) - Number(a.accuracy || 0)));
+      if (!rows.length) { body.innerHTML = `<p style="color:var(--muted);font-size:0.88rem;">No rankings recorded for this test yet.</p>`; return; }
+      body.innerHTML = rows.map((r, i) => {
+        const isMe = (r.uid && currentUser?.uid && r.uid === currentUser.uid) || (r.email && String(r.email).toLowerCase() === currentEmail);
+        const av = r.photoBase64 ? `<img src="${esc(r.photoBase64)}" style="width:34px;height:34px;border-radius:50%;object-fit:cover;border:1.5px solid var(--teal);">` : `<span style="width:34px;height:34px;border-radius:50%;display:inline-grid;place-items:center;background:#0d9488;color:#fff;font-weight:700;">${esc((r.name || "S")[0].toUpperCase())}</span>`;
+        return `<div class="lb-row ${isMe ? "me" : ""}"><div class="lb-left"><strong style="min-width:30px;color:var(--teal-dark);">#${i + 1}</strong>${av}<div><strong>${esc(r.name || "Student")}${isMe ? " (You)" : ""}</strong><div style="font-size:0.75rem;color:var(--muted);">Accuracy: ${Number(r.accuracy ?? 0)}%</div></div></div><strong>${Number(r.bestScore || 0)} pts</strong></div>`;
+      }).join("");
     };
 
     window.switchExamCat = (cat) => {
@@ -659,6 +914,16 @@
       const avatarBox = document.getElementById("headerAvatarWrap");
       if (currentProfile.photoBase64) avatarBox.innerHTML = `<img src="${esc(currentProfile.photoBase64)}" alt="${esc(name)}" />`;
       else avatarBox.textContent = (name[0] || "S").toUpperCase();
+
+      const dAv = document.getElementById("drawerAvatarWrap");
+      if (dAv) {
+        if (currentProfile.photoBase64) dAv.innerHTML = `<img src="${esc(currentProfile.photoBase64)}" alt="${esc(name)}" />`;
+        else dAv.textContent = (name[0] || "S").toUpperCase();
+      }
+      const dName = document.getElementById("drawerStudentName");
+      if (dName) dName.textContent = name;
+      const dMeta = document.getElementById("drawerStudentMeta");
+      if (dMeta) dMeta.textContent = enroll !== "Not Assigned" ? `${enroll}${batchStr !== "Not Assigned" ? " • " + batchStr : ""}` : (batchStr !== "Not Assigned" ? batchStr : "Tap to view profile");
 
       document.getElementById("profileNameInput").value = name;
       document.getElementById("profileEmailReadonly").value = currentEmail;
