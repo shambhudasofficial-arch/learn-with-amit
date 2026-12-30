@@ -1,0 +1,1158 @@
+<!doctype html>
+<html lang="hi">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+<title>RBI Glossary — Letter A</title>
+<link rel="icon" type="image/png" href="lwa_logo.png" />
+<script src="lwa_shared.js"></script>
+<style>
+:root {
+  --bg: #eef2f6;
+  --surface: #ffffff;
+  --surface-soft: #f1f5f9;
+  --teal: #0d9488;
+  --teal-dark: #0f766e;
+  --teal-tint: rgba(13, 148, 136, 0.11);
+  --text: #1e293b;
+  --muted: #475569;
+  --border: #cbd5e1;
+  --success: #16a34a;
+  --danger: #dc2626;
+  --maxw: 860px;
+}
+body.dark {
+  --bg: #0f172a;
+  --surface: #182234;
+  --surface-soft: #1e293b;
+  --teal: #2dd4bf;
+  --teal-dark: #14b8a6;
+  --teal-tint: rgba(45, 212, 191, 0.14);
+  --text: #e2e8f0;
+  --muted: #94a3b8;
+  --border: #334155;
+  --success: #4ade80;
+  --danger: #f87171;
+}
+@media print {
+  html, body { display: none !important; visibility: hidden !important; }
+}
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+html, body {
+  margin: 0;
+  font-family: 'Segoe UI', system-ui, -apple-system, Roboto, sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  min-height: 100dvh;
+  user-select: none;
+  -webkit-user-select: none;
+}
+input, textarea { user-select: text; -webkit-user-select: text; }
+
+/* Fixed @m!T Watermark Overlay (GPU composited, non-blocking) */
+#lwaWatermark {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 250;
+  background-repeat: repeat;
+  background-position: 0 0;
+  will-change: transform;
+  transform: translateZ(0);
+  contain: strict;
+}
+
+.container {
+  max-width: var(--maxw);
+  margin: 0 auto;
+  padding: 12px 14px 86px;
+  position: relative;
+  z-index: 2;
+}
+
+/* Buttons */
+.btn {
+  background: var(--teal);
+  color: #fff;
+  border: 1.5px solid var(--teal);
+  border-radius: 9px;
+  padding: 8px 14px;
+  font-size: 0.85rem;
+  font-weight: 700;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  transition: 0.14s ease;
+  white-space: nowrap;
+}
+.btn:hover { background: var(--teal-dark); border-color: var(--teal-dark); }
+.btn-ghost {
+  background: var(--surface);
+  color: var(--text);
+  border: 1.5px solid var(--border);
+  border-radius: 9px;
+  padding: 7px 12px;
+  font-size: 0.83rem;
+  font-weight: 700;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  white-space: nowrap;
+}
+.btn-ghost:hover { border-color: var(--teal); color: var(--teal-dark); }
+.btn-icon {
+  width: 34px;
+  height: 34px;
+  padding: 0;
+  border-radius: 9px;
+  display: inline-grid;
+  place-items: center;
+}
+
+/* Compact Set Home View */
+#homeView {
+  max-width: 600px;
+  margin: 24px auto;
+  padding: 0 14px;
+  position: relative;
+  z-index: 2;
+}
+.home-card {
+  background: var(--surface);
+  border: 1.5px solid var(--border);
+  border-top: 5px solid var(--teal);
+  border-radius: 16px;
+  padding: 26px 20px;
+  text-align: center;
+  box-shadow: 0 8px 24px rgba(15, 23, 42, 0.06);
+}
+.home-title {
+  margin: 0 0 6px;
+  font-size: 1.5rem;
+  font-weight: 900;
+  color: var(--teal-dark);
+}
+.home-sub {
+  margin: 0 0 18px;
+  font-size: 0.88rem;
+  color: var(--muted);
+}
+.set-switch {
+  display: inline-flex;
+  gap: 6px;
+  background: var(--surface-soft);
+  border: 1px solid var(--border);
+  padding: 4px;
+  border-radius: 11px;
+  margin-bottom: 18px;
+}
+.set-pill {
+  border: none;
+  background: transparent;
+  padding: 7px 18px;
+  border-radius: 8px;
+  font-size: 0.84rem;
+  font-weight: 800;
+  color: var(--muted);
+  cursor: pointer;
+}
+.set-pill.active {
+  background: var(--teal);
+  color: #fff;
+}
+.home-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+.mode-btn {
+  background: var(--surface-soft);
+  color: var(--text);
+  border: 1.5px solid var(--border);
+  border-radius: 13px;
+  padding: 18px 14px;
+  font-size: 1rem;
+  font-weight: 800;
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 5px;
+  transition: 0.15s ease;
+}
+.mode-btn:hover {
+  border-color: var(--teal);
+  background: var(--teal-tint);
+  transform: translateY(-1px);
+}
+.mode-btn.primary {
+  background: var(--teal);
+  border-color: var(--teal);
+  color: #fff;
+}
+.mode-btn.primary:hover {
+  background: var(--teal-dark);
+  border-color: var(--teal-dark);
+}
+.mode-btn span.sub {
+  font-size: 0.76rem;
+  font-weight: 600;
+  opacity: 0.82;
+}
+
+/* Pre-start Test/Quiz Mode Selector */
+#preStartView {
+  display: none;
+  max-width: 560px;
+  margin: 28px auto;
+  padding: 0 14px;
+  position: relative;
+  z-index: 2;
+}
+.choice-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+  margin: 18px 0 20px;
+  text-align: left;
+}
+.choice-card {
+  background: var(--surface-soft);
+  border: 2px solid var(--border);
+  border-radius: 13px;
+  padding: 16px 14px;
+  cursor: pointer;
+  transition: 0.14s ease;
+  color: var(--text);
+}
+.choice-card:hover { border-color: var(--teal); }
+.choice-card.selected {
+  border-color: var(--teal);
+  background: var(--teal-tint);
+  box-shadow: 0 4px 14px rgba(13, 148, 136, 0.14);
+}
+.choice-card strong {
+  display: block;
+  font-size: 0.98rem;
+  color: var(--teal-dark);
+  margin-bottom: 5px;
+}
+.choice-card span {
+  display: block;
+  font-size: 0.8rem;
+  color: var(--muted);
+  line-height: 1.45;
+}
+@media (max-width: 480px) {
+  .choice-grid, .home-grid { grid-template-columns: 1fr; }
+}
+
+/* Compact Inner Header (Reading & Results) */
+header#mainHeader {
+  display: none;
+  background: var(--surface);
+  border-bottom: 2px solid var(--teal);
+  position: sticky;
+  top: 0;
+  z-index: 40;
+  box-shadow: 0 2px 8px rgba(15, 23, 42, 0.05);
+}
+.header-inner {
+  max-width: var(--maxw);
+  margin: 0 auto;
+  padding: 8px 12px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: nowrap;
+  overflow-x: auto;
+}
+.header-title {
+  font-size: 0.95rem;
+  font-weight: 800;
+  color: var(--teal-dark);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.timer-text {
+  color: var(--teal-dark);
+  font-weight: 800;
+  font-size: 1rem;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  padding: 4px 10px;
+  border-radius: 8px;
+  background: var(--teal-tint);
+}
+
+/* Slim Quiz Top Bar (No nav buttons — max space for questions!) */
+#quizSlimBar {
+  display: none;
+  max-width: var(--maxw);
+  margin: 10px auto 0;
+  padding: 0 14px;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  position: relative;
+  z-index: 3;
+}
+
+/* Reading Mode */
+#readingView { display: none; }
+.search-box {
+  width: 100%;
+  padding: 10px 13px;
+  border-radius: 11px;
+  border: 1.5px solid var(--border);
+  background: var(--surface);
+  color: var(--text);
+  font-size: 0.92rem;
+  margin: 6px 0 14px;
+}
+.search-box:focus { outline: none; border-color: var(--teal); }
+.word-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-left: 4px solid var(--teal);
+  border-radius: 12px;
+  padding: 14px 16px;
+  margin-bottom: 10px;
+  box-shadow: 0 3px 10px rgba(15, 23, 42, 0.04);
+  content-visibility: auto;
+  contain-intrinsic-size: 110px;
+}
+.w-top {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.w-num {
+  font-size: 0.78rem;
+  font-weight: 800;
+  color: var(--teal-dark);
+  background: var(--teal-tint);
+  padding: 2px 8px;
+  border-radius: 999px;
+}
+.w-en {
+  font-size: 1.08rem;
+  font-weight: 800;
+  color: var(--text);
+}
+.w-hi {
+  font-size: 1rem;
+  font-weight: 700;
+  color: var(--teal-dark);
+  margin-top: 5px;
+}
+.w-ex {
+  font-size: 0.9rem;
+  color: var(--muted);
+  margin-top: 6px;
+  line-height: 1.5;
+  padding-top: 6px;
+  border-top: 1px dashed var(--border);
+}
+
+/* Quiz Card */
+#quizView { display: none; }
+.card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  padding: 16px 18px;
+  margin: 10px 0;
+  box-shadow: 0 4px 14px rgba(15, 23, 42, 0.05);
+}
+.qbar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 10px;
+  font-size: 0.82rem;
+  color: var(--muted);
+  font-weight: 700;
+}
+.qtext {
+  font-size: 1.08rem;
+  font-weight: 800;
+  color: var(--text);
+  margin: 6px 0 14px;
+  line-height: 1.5;
+}
+.options { display: flex; flex-direction: column; gap: 9px; }
+.opt {
+  padding: 12px 14px;
+  border: 1.5px solid var(--border);
+  border-radius: 10px;
+  background: var(--surface);
+  color: var(--text);
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 0.96rem;
+  font-weight: 600;
+  transition: 0.12s ease;
+  text-align: left;
+}
+.opt:hover { border-color: var(--teal); }
+.opt.selected { border: 2px solid var(--teal); background: var(--teal-tint); }
+.opt.correct { border: 2px solid #16a34a; background: rgba(22, 163, 74, 0.12); }
+.opt.wrong { border: 2px solid #dc2626; background: rgba(220, 38, 38, 0.12); }
+.radio-dot {
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  border: 2px solid var(--border);
+  flex-shrink: 0;
+}
+.opt.selected .radio-dot { border: 5px solid var(--teal); }
+.opt.correct .radio-dot { border: 5px solid #16a34a; }
+.opt.wrong .radio-dot { border: 5px solid #dc2626; }
+.explanation {
+  margin-top: 12px;
+  padding: 12px 14px;
+  border-radius: 10px;
+  background: rgba(14, 165, 233, 0.09);
+  border: 1px solid rgba(14, 165, 233, 0.25);
+  border-left: 4px solid var(--teal);
+  font-size: 0.92rem;
+  line-height: 1.55;
+  color: var(--text);
+  display: none;
+}
+body.dark .explanation { background: rgba(45, 212, 191, 0.09); border-color: rgba(45, 212, 191, 0.26); }
+
+/* Bottom Floating Navigation Bar (Quiz only) */
+.fbar {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background: var(--surface);
+  border-top: 1.5px solid var(--border);
+  box-shadow: 0 -4px 14px rgba(15, 23, 42, 0.07);
+  display: none;
+  justify-content: center;
+  z-index: 50;
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+}
+.fbar-inner {
+  max-width: var(--maxw);
+  width: 100%;
+  padding: 9px 12px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+}
+
+/* Palette Popup */
+#paletteBackdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(15, 23, 42, 0.45);
+  display: none;
+  z-index: 190;
+}
+#palette {
+  position: fixed;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  width: min(340px, 92vw);
+  max-height: 70dvh;
+  overflow-y: auto;
+  background: var(--surface);
+  border: 1.5px solid var(--border);
+  border-top: 4px solid var(--teal);
+  border-radius: 14px;
+  padding: 14px;
+  display: none;
+  z-index: 200;
+  box-shadow: 0 18px 40px rgba(15, 23, 42, 0.25);
+}
+.pal-grid {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 7px;
+  margin: 10px 0;
+}
+.qbtn {
+  height: 38px;
+  border-radius: 8px;
+  border: 1.5px solid var(--border);
+  background: var(--surface-soft);
+  color: var(--text);
+  font-weight: 800;
+  font-size: 0.84rem;
+  cursor: pointer;
+}
+.qbtn.answered { background: var(--teal); border-color: var(--teal); color: #fff; }
+.qbtn.current { outline: 2.5px solid var(--teal-dark); outline-offset: 1px; }
+
+/* Confirm Submit Modal */
+.modal {
+  position: fixed;
+  inset: 0;
+  background: rgba(15, 23, 42, 0.52);
+  display: none;
+  align-items: center;
+  justify-content: center;
+  z-index: 300;
+  padding: 14px;
+}
+.modal-box {
+  background: var(--surface);
+  border-top: 4px solid var(--teal);
+  border-radius: 14px;
+  padding: 20px;
+  width: min(400px, 94vw);
+  text-align: center;
+  box-shadow: 0 18px 44px rgba(15, 23, 42, 0.28);
+}
+.modal-box h3 { margin: 0 0 8px; color: var(--teal-dark); }
+.modal-box p { margin: 0 0 16px; color: var(--muted); font-size: 0.92rem; }
+.modal-actions { display: flex; justify-content: center; gap: 10px; }
+
+#resultsView { display: none; }
+</style>
+</head>
+<body>
+
+<div id="lwaWatermark" aria-hidden="true"></div>
+
+<!-- 1. SET HOME VIEW (Reading Mode, Level 1, Level 2, Level 3) -->
+<div id="homeView">
+  <div class="home-card">
+    <h1 class="home-title" id="homeTitle">RBI Glossary — Letter A (Set 1)</h1>
+    <p class="home-sub" id="homeSub">50 Terms • Choose Reading Mode or a Practice Level</p>
+    <div class="set-switch">
+      <button class="set-pill active" id="pillSet1" onclick="switchSet(1)">Set 1 (1–50)</button>
+      <button class="set-pill" id="pillSet2" onclick="switchSet(2)">Set 2 (51–100)</button>
+    </div>
+    <div class="home-grid">
+      <button class="mode-btn primary" onclick="openReadingMode()">
+        Reading Mode
+        <span class="sub">English, Hindi &amp; Explanation</span>
+      </button>
+      <button class="mode-btn" onclick="openPreStart(1)">
+        Level 1
+        <span class="sub">English → Hindi (50 Qs)</span>
+      </button>
+      <button class="mode-btn" onclick="openPreStart(2)">
+        Level 2
+        <span class="sub">Hindi → English (50 Qs)</span>
+      </button>
+      <button class="mode-btn" onclick="openPreStart(3)">
+        Level 3
+        <span class="sub">Mixed Challenge (50 Qs)</span>
+      </button>
+    </div>
+  </div>
+</div>
+
+<!-- 2. PRE-START MODE SELECTION (Choose Quiz vs Test BEFORE starting) -->
+<div id="preStartView">
+  <div class="home-card" style="text-align:left;">
+    <h2 class="home-title" id="preStartTitle" style="font-size:1.3rem;">Level 1 — Choose Mode</h2>
+    <p class="home-sub" id="preStartSub" style="margin-bottom:6px;">Select Quiz or Test mode before starting. All top navigation buttons will hide during the test for maximum space.</p>
+    <div class="choice-grid">
+      <button type="button" class="choice-card selected" id="optModeQuiz" onclick="selectRunMode('quiz')">
+        <strong>Quiz Mode</strong>
+        <span>Instant right/wrong feedback with Hindi explanation after every question.</span>
+      </button>
+      <button type="button" class="choice-card" id="optModeTest" onclick="selectRunMode('test')">
+        <strong>Test Mode</strong>
+        <span>Timed exam with no instant answers. Full Results Summary &amp; AI feedback at submit.</span>
+      </button>
+    </div>
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;">
+      <button class="btn-ghost" onclick="goHome()">← Back</button>
+      <button class="btn" onclick="launchSelectedLevel()">Start →</button>
+    </div>
+  </div>
+</div>
+
+<!-- 3. COMPACT HEADER (Reading & Results ONLY — Hidden during Test/Quiz!) -->
+<header id="mainHeader">
+  <div class="header-inner" id="headerControls"></div>
+</header>
+
+<!-- 4. SLIM QUIZ BAR (Only Timer, View Palette, Submit — NO nav clutter!) -->
+<div id="quizSlimBar">
+  <div style="display:flex;align-items:center;gap:8px;">
+    <span class="timer-text" id="timer">00:00</span>
+    <span id="runModeBadge" style="font-size:0.75rem;font-weight:800;color:var(--muted);text-transform:uppercase;letter-spacing:0.04em;"></span>
+  </div>
+  <div style="display:flex;align-items:center;gap:7px;">
+    <button class="btn-ghost" onclick="togglePalette()">View</button>
+    <button class="btn" onclick="openSubmitModal()">Submit</button>
+  </div>
+</div>
+
+<div class="container">
+  <!-- Reading Mode -->
+  <div id="readingView">
+    <input type="search" id="readingSearch" class="search-box" placeholder="Search English word or Hindi meaning..." oninput="renderReadingList(this.value)" />
+    <div id="readingList"></div>
+  </div>
+
+  <!-- Active Quiz / Test View -->
+  <div id="quizView">
+    <div class="card">
+      <div class="qbar">
+        <span>Question <strong id="qindex">1</strong> / <strong id="qtotal">50</strong></span>
+        <span id="qmarking">+2 / −0</span>
+      </div>
+      <div class="qtext" id="qtext"></div>
+      <div class="options" id="options"></div>
+      <div id="explanation" class="explanation"></div>
+    </div>
+  </div>
+
+  <!-- Post-Submission Results Summary (Unified LWA Layout, NO Print!) -->
+  <div id="resultsView"></div>
+</div>
+
+<!-- Quiz Bottom Controls -->
+<div class="fbar" id="floatBar">
+  <div class="fbar-inner">
+    <button class="btn-ghost" id="prevBtn" onclick="goPrev()">← Prev</button>
+    <button class="btn-ghost" onclick="clearAnswer()">Clear</button>
+    <button class="btn" id="nextBtn" onclick="goNext()">Next →</button>
+  </div>
+</div>
+
+<!-- Question Palette -->
+<div id="paletteBackdrop" onclick="togglePalette()"></div>
+<div id="palette">
+  <div style="display:flex;justify-content:space-between;align-items:center;">
+    <strong style="color:var(--teal-dark);font-size:0.94rem;">Question Palette</strong>
+    <button class="btn-ghost" style="padding:3px 9px;" onclick="togglePalette()">×</button>
+  </div>
+  <div class="pal-grid" id="palGrid"></div>
+  <div id="palSummary" style="font-size:0.8rem;color:var(--muted);text-align:center;"></div>
+</div>
+
+<!-- Submit Confirm Modal -->
+<div id="submitModal" class="modal">
+  <div class="modal-box">
+    <h3>Submit?</h3>
+    <p id="submitMsg"></p>
+    <div class="modal-actions">
+      <button class="btn-ghost" onclick="closeSubmitModal()">Cancel</button>
+      <button class="btn" onclick="submitSession()">Submit</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const GLOSSARY_ALL = [
+  // SET 1 (1–50)
+  { n: 1, en: "Abandoned", hi: "परित्यक्त", ex: "ऐसी संपत्ति, वस्तु या परियोजना जिसे उसके स्वामी या संस्था ने पूरी तरह छोड़ दिया हो।" },
+  { n: 2, en: "Abandonment", hi: "परित्याग", ex: "किसी अधिकार, दावे, संपत्ति या कार्य को स्वेच्छा से और स्थायी रूप से छोड़ देने की क्रिया।" },
+  { n: 3, en: "Abatement", hi: "कमी", ex: "कर, जुर्माने, शुल्क या ऋण की राशि में नियमों के अंतर्गत की जाने वाली वैधानिक कटौती या कमी।" },
+  { n: 4, en: "Abdication", hi: "अधिकार-त्याग, पद त्याग", ex: "किसी उच्च पद, सत्ता या औपचारिक अधिकार को स्वेच्छा से छोड़ देना।" },
+  { n: 5, en: "Abnormal", hi: "असामान्य", ex: "सामान्य नियम, स्तर या प्रचलित परिस्थिति से भिन्न स्थिति, जैसे असामान्य लाभ या हानि।" },
+  { n: 6, en: "Finance", hi: "वित्तपोषण", ex: "किसी व्यवसाय, योजना या कार्य के लिए आवश्यक धन उपलब्ध कराने की व्यवस्था।" },
+  { n: 7, en: "Aboard", hi: "जहाज/पोत पर", ex: "जब कोई व्यक्ति या माल जहाज, विमान या पोत के भीतर अथवा उस पर सवार/लदा हो।" },
+  { n: 8, en: "Abolition", hi: "उन्मूलन, समाप्ति", ex: "किसी कानून, पद, प्रथा या शुल्क को आधिकारिक रूप से पूरी तरह समाप्त कर देना।" },
+  { n: 9, en: "Above from liability", hi: "दायित्व से मुक्ति पाना", ex: "किसी वित्तीय या कानूनी जिम्मेदारी या देनदारी से मुक्त हो जाना।" },
+  { n: 10, en: "Abrasion", hi: "घिसाई", ex: "लगातार प्रचलन या उपयोग से सिक्कों, नोटों या मशीनों की सतह का घिस जाना।" },
+  { n: 11, en: "Abridgement", hi: "कम करना", ex: "किसी दस्तावेज़, रिपोर्ट या अधिकार को उसके मूल आशय के बिना संक्षिप्त या छोटा करना।" },
+  { n: 12, en: "Absentee", hi: "दूरवासी, अनुपस्थित", ex: "ऐसा व्यक्ति जो कार्यस्थल या अपने पंजीकृत स्थान पर उपस्थित न हो या बाहर रहता हो।" },
+  { n: 13, en: "Assignment", hi: "समनुदेशन", ex: "किसी अधिकार, संपत्ति, बीमा पॉलिसी या ऋण को कानूनी रूप से दूसरे व्यक्ति को सौंपना।" },
+  { n: 14, en: "Absolute", hi: "निरपेक्ष, पूर्ण, समग्र, परम", ex: "बिना किसी शर्त या सीमा के पूर्ण रूप से लागू होने वाला अधिकार या मान।" },
+  { n: 15, en: "Contract", hi: "संविदा", ex: "दो या अधिक पक्षों के बीच कानून द्वारा प्रवर्तनीय लिखित या मौखिक समझौता।" },
+  { n: 16, en: "Conveyance", hi: "हस्तांतरण", ex: "किसी संपत्ति या उसके स्वामित्व को एक व्यक्ति से दूसरे व्यक्ति को कानूनी दस्तावेज़ द्वारा अंतरित करना।" },
+  { n: 17, en: "Conviction", hi: "धारणा", ex: "किसी विषय, निर्णय या तथ्य के प्रति दृढ़ विश्वास या निश्चित विचार (विधि में दोषसिद्धि भी)।" },
+  { n: 18, en: "Absolute measures", hi: "निरपेक्ष माप", ex: "वे आंकड़े जो प्रतिशत या अनुपात में नहीं बल्कि सीधे वास्तविक इकाइयों में व्यक्त किए जाते हैं।" },
+  { n: 19, en: "Absolute", hi: "निरपेक्ष, पूर्ण, निर्वाध", ex: "ऐसा पूर्ण एवं बिना रोक-टोक का अधिकार या स्थिति जिस पर कोई अपवाद लागू न हो।" },
+  { n: 20, en: "Absolute necessities", hi: "अत्यावश्यक वस्तुएँ", ex: "वे बुनियादी वस्तुएँ और सेवाएँ जिनके बिना सामान्य जीवन या कार्य चलना संभव न हो।" },
+  { n: 21, en: "Title", hi: "स्वत्वाधिकार", ex: "किसी संपत्ति, भूमि या खाते पर किसी व्यक्ति के कानूनी स्वामित्व का अधिकार।" },
+  { n: 22, en: "Absorbed", hi: "आमेलित, नियोजित, अवशोषित", ex: "किसी लागत, घाटे या संस्था/कर्मचारी को अन्य खाते या संगठन में समाहित कर लेना।" },
+  { n: 23, en: "Liquidity", hi: "चलनिधि", ex: "किसी परिसंपत्ति को बिना अधिक मूल्य हानि के तुरंत नकदी में बदलने की क्षमता।" },
+  { n: 24, en: "Abstract", hi: "सार, अमूर्त, स्तब्ध", ex: "किसी विस्तृत रिपोर्ट या लेख का संक्षिप्त निचोड़ या वह जो भौतिक रूप में दिखाई न दे।" },
+  { n: 25, en: "Abstinence theory of interest", hi: "त्याग का उपभोग स्थगन सिद्धांत", ex: "अर्थशास्त्र का वह सिद्धांत जिसके अनुसार ब्याज वर्तमान उपभोग को टालकर बचत करने का प्रतिफल है।" },
+  { n: 26, en: "Title Deed", hi: "विलेख सार", ex: "संपत्ति के स्वामित्व को प्रमाणित करने वाला मुख्य कानूनी दस्तावेज़ या उसका सार।" },
+  { n: 27, en: "Abuse", hi: "दुरुपयोग", ex: "किसी पद, शक्ति, संसाधन या नियम का अनुचित अथवा गलत उद्देश्य से उपयोग करना।" },
+  { n: 28, en: "Accelerated", hi: "त्वरित", ex: "सामान्य गति या समय-सीमा से अधिक तेजी से होने वाली प्रक्रिया, जैसे त्वरित मूल्यह्रास या भुगतान।" },
+  { n: 29, en: "Growth", hi: "संवृद्धि", ex: "किसी अर्थव्यवस्था, आय, उत्पादन या व्यवसाय के आकार में होने वाली निरंतर वृद्धि।" },
+  { n: 30, en: "Honour", hi: "मानार्थ", ex: "किसी बिल, चेक या हुंडी को नियमपूर्वक स्वीकार करके उसका समय पर भुगतान करना।" },
+  { n: 31, en: "Transfer Debit", hi: "नामे अंतरण", ex: "एक खाते से राशि घटाकर (डेबिट कर) दूसरे खाते या मद में समायोजित करने की प्रविष्टि।" },
+  { n: 32, en: "Acceptance Supra protest", hi: "प्रसाक्ष्य के पश्चात स्वीकृति", ex: "बिल के अस्वीकृत एवं प्रसाक्ष्यित (प्रोटेस्ट) होने के बाद किसी तीसरे पक्ष द्वारा बिल की स्वीकृति।" },
+  { n: 33, en: "Accession", hi: "अभिप्राप्ति", ex: "किसी पद पर आसीन होना, अधिकार प्राप्त करना या पुस्तकालय/संपत्ति में नई वस्तु शामिल होना।" },
+  { n: 34, en: "Access", hi: "अभिगम", ex: "किसी प्रणाली, रिकॉर्ड, डेटा या सेवा तक पहुँचने या उसके उपयोग की अनुमति।" },
+  { n: 35, en: "Accessorial", hi: "सहायक", ex: "मुख्य सेवा, कार्य या शुल्क के अतिरिक्त लगने वाला सहायक कार्य या अनुषांगिक व्यय।" },
+  { n: 36, en: "Accidental Expenditure", hi: "प्रासंगिक व्यय", ex: "किसी अप्रत्याशित घटना या आकस्मिक परिस्थिति के कारण अचानक होने वाला खर्च।" },
+  { n: 37, en: "Accidental", hi: "आकस्मिक", ex: "जो पूर्व-नियोजित न हो और अचानक संयोगवश घटित हो जाए।" },
+  { n: 38, en: "Accommodation", hi: "निभाव, आवास", ex: "वित्तीय सुविधा/सहायता प्रदान करना (जैसे एकोमोडेशन बिल) अथवा रहने का स्थान उपलब्ध कराना।" },
+  { n: 39, en: "Endorsement", hi: "पृष्ठांकन", ex: "चेक, बिल या दस्तावेज़ के पीछे हस्ताक्षर कर किसी अन्य के पक्ष में अंतरण या समर्थन करना।" },
+  { n: 40, en: "Accommodative", hi: "निभावकारी / समायोजी", ex: "ऐसी मौद्रिक नीति या रवैया जिसमें ब्याज दरें कम कर ऋण और आर्थिक वृद्धि को सहारा दिया जाता है।" },
+  { n: 41, en: "Stance", hi: "रुख", ex: "केंद्रीय बैंक या सरकार का किसी आर्थिक या मौद्रिक नीति के प्रति अपनाया गया दृष्टिकोण।" },
+  { n: 42, en: "Satisfaction", hi: "तुष्टि", ex: "किसी ऋण, गिरवी या दावे के पूर्ण चुकता होने या शर्त पूरी होने की आधिकारिक पुष्टि।" },
+  { n: 43, en: "Dead", hi: "निष्क्रिय", ex: "ऐसा खाता, ऋण या परिसंपत्ति जो लंबे समय से उपयोग या संचालन में न हो।" },
+  { n: 44, en: "Aggregator", hi: "समेकक", ex: "वह मध्यस्थ मंच या संस्था जो विभिन्न स्रोतों की जानकारी, सेवाओं या लेनदेन को एक स्थान पर एकत्र करे।" },
+  { n: 45, en: "Account Day", hi: "निपटान दिन", ex: "शेयर बाज़ार या वित्तीय लेनदेन में वह निर्धारित दिन जब सौदों का अंतिम भुगतान और निपटान होता है।" },
+  { n: 46, en: "System", hi: "प्रणाली", ex: "किसी कार्य को नियमित और सुव्यवस्थित ढंग से चलाने की प्रक्रिया या व्यवस्था।" },
+  { n: 47, en: "Standard", hi: "मानक", ex: "गुणवत्ता, माप या लेखाकरण के लिए तय किया गया सर्वमान्य आदर्श स्तर या नियम।" },
+  { n: 48, en: "Practice", hi: "प्रथा", ex: "बैंकिंग या व्यवसाय में लंबे समय से अपनाई जा रही स्थापित कार्यपद्धति।" },
+  { n: 49, en: "Jurisdiction", hi: "अधिकारिता", ex: "वह कानूनी या प्रशासनिक सीमा जिसके भीतर कोई न्यायालय, अधिकारी या बैंक अधिकार प्रयोग कर सकता है।" },
+  { n: 50, en: "Account keeping", hi: "लेखा रखना", ex: "वित्तीय लेनदेन को व्यवस्थित रूप से बहियों और अभिलेखों में दर्ज करने की प्रक्रिया।" },
+
+  // SET 2 (51–100)
+  { n: 51, en: "Payee", hi: "आदाता", ex: "वह व्यक्ति या संस्था जिसके नाम चेक या बिल का भुगतान किया जाना निर्धारित है।" },
+  { n: 52, en: "Accounts of works", hi: "निर्माण कार्यों के लेखे", ex: "भवन, सड़क या अन्य निर्माण परियोजनाओं से जुड़े आय-व्यय का विस्तृत हिसाब-किताब।" },
+  { n: 53, en: "Payable", hi: "देनदारी", ex: "वह राशि जिसका भुगतान किसी व्यक्ति या संस्था द्वारा भविष्य में किया जाना शेष हो।" },
+  { n: 54, en: "Account stated", hi: "कर्ज की अभिस्वीकृति", ex: "दोनों पक्षों द्वारा मिलान कर स्वीकार किया गया अंतिम बकाया खाते का विवरण।" },
+  { n: 55, en: "Accredition", hi: "आधिकारिक, प्रामाणिक", ex: "किसी संस्था, अधिकारी या एजेंसी को औपचारिक रूप से मान्यता या प्रमाणन प्रदान करना।" },
+  { n: 56, en: "Accreting", hi: "अनुवृद्धिशील", ex: "जो समय के साथ धीरे-धीरे संचित होकर या ब्याज/लाभ जुड़कर बढ़ता रहे।" },
+  { n: 57, en: "Accretion", hi: "अभिवृद्धि, अनुवृद्धि", ex: "किसी कोष, संपत्ति या मूल्य में क्रमिक रूप से होने वाली प्राकृतिक या संचित वृद्धि।" },
+  { n: 58, en: "Accrual", hi: "उपचय", ex: "आय या व्यय का अर्जित या देय हो जाना, भले ही उसका नकद भुगतान अभी न हुआ हो।" },
+  { n: 59, en: "Accuracy", hi: "यथार्थता", ex: "आंकड़ों, गणनाओं और रिपोर्टों में बिना किसी त्रुटि के पूर्ण सटीकता।" },
+  { n: 60, en: "Acid test Ratio", hi: "कसौटी अनुपात", ex: "त्वरित तरलता अनुपात जो बताता है कि कंपनी तुरंत अपनी अल्पकालिक देनदारियाँ चुका सकती है या नहीं।" },
+  { n: 61, en: "Accumulated", hi: "संचित", ex: "पिछले कई वर्षों से एकत्रित या जुड़ता हुआ शेष, जैसे संचित लाभ या शेष राशि।" },
+  { n: 62, en: "Acknowledgement", hi: "अभिस्वीकृति", ex: "किसी पत्र, भुगतान, दस्तावेज़ या ऋण के प्राप्त/स्वीकार होने की लिखित पुष्टि।" },
+  { n: 63, en: "Acquire", hi: "अर्जित, अधिगृहीत", ex: "किसी संपत्ति, शेयर, अधिकार या व्यवसाय को खरीदकर या कानूनी रूप से प्राप्त करना।" },
+  { n: 64, en: "Acquisition", hi: "अधिग्रहण", ex: "एक संस्था द्वारा दूसरी कंपनी, संपत्ति या स्वामित्व पर कानूनी नियंत्रण प्राप्त करने की प्रक्रिया।" },
+  { n: 65, en: "Acquittance", hi: "बेबाकी, निस्तारण", ex: "वेतन या देनदारी का पूर्ण भुगतान हो जाने के बाद दी जाने वाली रसीद या ऋण-मुक्ति।" },
+  { n: 66, en: "Roll", hi: "पंजी", ex: "कर्मचारियों, मतदाताओं या भुगतान प्राप्तकर्ताओं के नामों वाला आधिकारिक रजिस्टर।" },
+  { n: 67, en: "Portfolio", hi: "संविभाग", ex: "किसी बैंक, निवेशक या संस्था के पास रखे सभी ऋणों, प्रतिभूतियों एवं निवेशों का समूह।" },
+  { n: 68, en: "Circulation", hi: "संचलन", ex: "अर्थव्यवस्था में जनता और बाज़ार के बीच मुद्रा (नोट व सिक्कों) का चलन या प्रसार।" },
+  { n: 69, en: "Active population", hi: "अर्जक जनसंख्या", ex: "देश की वह जनसंख्या जो कार्यशील आयु वर्ग में है और आर्थिक रूप से कमाने में संलग्न है।" },
+  { n: 70, en: "Users", hi: "प्रयोक्ता", ex: "वे व्यक्ति या संस्थाएँ जो किसी बैंकिंग सेवा, प्रणाली, पोर्टल या उत्पाद का उपयोग करते हैं।" },
+  { n: 71, en: "Active Ratio", hi: "क्रियाशीलता अनुपात / लेखा-पूर्ति अनुपात", ex: "व्यवसाय की संपत्तियों और पूँजी के प्रभावी उपयोग की दक्षता मापने वाला वित्तीय अनुपात।" },
+  { n: 72, en: "Act of commission and omission", hi: "भूल-चूक", ex: "जानबूझकर किया गया गलत कार्य (कमिशन) अथवा आवश्यक कर्तव्य न निभाना (ओमिशन)।" },
+  { n: 73, en: "Actuarial", hi: "बीमांकिक", ex: "बीमा और पेंशन में मृत्यु दर, जोखिम तथा संभाव्यता के सांख्यिकीय व गणितीय आकलन से संबंधित।" },
+  { n: 74, en: "Added entry", hi: "इतर प्रविष्टि", ex: "पुस्तकालय सूची या बहीखाते में मुख्य प्रविष्टि के अतिरिक्त की गई सहायक प्रविष्टि।" },
+  { n: 75, en: "Added value", hi: "वर्धित मूल्य", ex: "उत्पादन या सेवा के हर चरण में कच्चे माल या उत्पाद के मूल्य में हुई अतिरिक्त वृद्धि।" },
+  { n: 76, en: "Addenda", hi: "अनुरोध / अनुशेष", ex: "किसी पुस्तक, निविदा या रिपोर्ट के अंत में जोड़े गए अतिरिक्त अंश या पूरक सूचनाएँ।" },
+  { n: 77, en: "Addendum", hi: "युक्तिका / परिशिष्ट", ex: "मुख्य दस्तावेज़ या अनुबंध में बाद में जोड़ा गया कोई एक पूरक खंड या संशोधन।" },
+  { n: 78, en: "Assessment", hi: "निर्धारण करना", ex: "कर, जोखिम, संपत्ति या देनदारी के वास्तविक मूल्य का परीक्षण कर मात्रा तय करना।" },
+  { n: 79, en: "Additions", hi: "परिवर्धन", ex: "किसी मौजूदा संपत्ति, बजट, नियम या लेखे में नए तत्वों या मूल्य को जोड़ना।" },
+  { n: 80, en: "Alterations", hi: "परिवर्तन", ex: "पहले से मौजूद किसी संरचना, शर्त, नियम या प्रविष्टि में किया गया बदलाव या फेरबदल।" },
+  { n: 81, en: "Betterments", hi: "सुधार", ex: "किसी संपत्ति की कार्यक्षमता, गुणवत्ता या आयु बढ़ाने के लिए किए गए स्थायी सुधार कार्य।" },
+  { n: 82, en: "Deletions", hi: "अपमार्जन", ex: "किसी सूची, खाते, अभिलेख या नियम में से अनावश्यक या समाप्त प्रविष्टियों को हटाना।" },
+  { n: 83, en: "Add on rate", hi: "वर्धित दर", ex: "मूल ऋण राशि पर पूरे समय के लिए जोड़कर गणना की जाने वाली अतिरिक्त ब्याज दर।" },
+  { n: 84, en: "Consideration", hi: "विचार / प्रतिफल", ex: "संविदा या समझौते के अंतर्गत किसी वचन या सेवा के बदले दिया जाने वाला मूल्य या लाभ।" },
+  { n: 85, en: "Adjudication", hi: "न्यायनिर्णयन", ex: "न्यायालय या सक्षम प्राधिकारी द्वारा किसी विवाद या दावे पर दिया गया औपचारिक विधिक निर्णय।" },
+  { n: 86, en: "Adjustable", hi: "समायोज्य", ex: "जिसे आवश्यकता, बाज़ार दर या नियमों के अनुसार बदला या ठीक किया जा सके।" },
+  { n: 87, en: "Peg", hi: "अभिकीलन, स्थिरण", ex: "किसी मुद्रा की विनिमय दर को दूसरी स्थिर मुद्रा या सोने के मानक से निश्चित रूप से बाँधना।" },
+  { n: 88, en: "Mechanism", hi: "व्यवस्था", ex: "किसी नीति, भुगतान या नियंत्रण कार्य को संचालित करने की स्थापित कार्य-प्रणाली।" },
+  { n: 89, en: "Adjustment", hi: "समायोजन", ex: "लेखावर्ष के अंत में खातों, अग्रिमों या भुगतानों का मिलान कर सही स्थिति में लाना।" },
+  { n: 90, en: "Administered", hi: "नियंत्रित, प्रशासन, प्रबंध", ex: "वे दरें, कीमतें या योजनाएँ जो बाज़ार की बजाय सरकार या प्राधिकरण द्वारा तय व प्रबंधित हों।" },
+  { n: 91, en: "Regime", hi: "व्यवस्था", ex: "किसी निश्चित आर्थिक, विनिमय दर या नियामक नीति के लागू रहने का तंत्र या शासन प्रणाली।" },
+  { n: 92, en: "Approval", hi: "अनुमोदन", ex: "किसी प्रस्ताव, खर्च, नीति या दस्तावेज़ को सक्षम अधिकारी द्वारा दी गई औपचारिक मंजूरी।" },
+  { n: 93, en: "Administrative devices of Carrot and Stick", hi: "प्रशासन के पुरस्कार और दंड संबंधी उपाय", ex: "अच्छे कार्य पर प्रोत्साहन (पुरस्कार) और नियम तोड़ने पर कार्रवाई (दंड) द्वारा अनुशासन बनाने की नीति।" },
+  { n: 94, en: "Admissible", hi: "स्वीकार्य", ex: "वह दावा, व्यय या साक्ष्य जो नियमों और कानून की कसौटी पर मान्य हो।" },
+  { n: 95, en: "Admission of Transfer", hi: "अंतरण स्वीकृति", ex: "अंशों, अधिकारों या खाते के एक पक्ष से दूसरे पक्ष में हस्तांतरण को औपचारिक मंजूरी।" },
+  { n: 96, en: "Evidence", hi: "साक्ष्य", ex: "किसी तथ्य, दावे या लेनदेन को सिद्ध करने वाला लिखित, मौखिक या दस्तावेज़ी प्रमाण।" },
+  { n: 97, en: "Adopted", hi: "अंगीकृत", ex: "किसी नियम, मानक, लेखांकन पद्धति या प्रस्ताव को औपचारिक रूप से स्वीकार कर लागू करना।" },
+  { n: 98, en: "Ad valorem tax", hi: "मूल्यानुसार कर", ex: "ऐसा कर जिसकी दर वस्तु की मात्रा या वजन पर नहीं, बल्कि उसके बाज़ार मूल्य के प्रतिशत पर लगती है।" },
+  { n: 99, en: "Advance bill", hi: "लदान-पूर्व बिल", ex: "माल की वास्तविक ढुलाई या सुपुर्दगी से पहले अग्रिम भुगतान के लिए जारी किया गया बिल।" },
+  { n: 100, en: "Consignment", hi: "परेषण", ex: "बिक्री या वितरण के लिए प्रेषक द्वारा किसी एजेंट या परेषिती को भेजा गया माल।" }
+];
+
+const urlParams = new URLSearchParams(location.search);
+let activeSet = urlParams.get("set") === "2" ? 2 : 1;
+let pendingLevel = 1;
+let runMode = "quiz"; // "quiz" | "test"
+let activeLevel = 1;
+let activeQuestions = [];
+let answers = {};
+let currentIdx = 0;
+let seconds = 0;
+let timerInterval = null;
+let lastResultRec = null;
+let activeResultFilter = "all";
+
+const el = (id) => document.getElementById(id);
+const esc = (s) => window.LWA ? LWA.esc(s) : String(s ?? "").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");
+
+function getSetItems(setNum) {
+  return setNum === 2 ? GLOSSARY_ALL.slice(50, 100) : GLOSSARY_ALL.slice(0, 50);
+}
+
+function notifyParentFullscreen(active) {
+  try {
+    if (window.parent && window.parent !== window) {
+      window.parent.postMessage({ type: "lwa_explore_fullscreen", active: Boolean(active) }, "*");
+    }
+  } catch {}
+}
+
+function notifyParentSet(setNum) {
+  try {
+    if (window.parent && window.parent !== window) {
+      window.parent.postMessage({ type: "lwa_rbi_set_change", set: setNum }, "*");
+    }
+  } catch {}
+}
+
+function initPage() {
+  if (window.LWA) {
+    LWA.applyStoredTheme();
+    LWA.initProtection({ blockPrint: true });
+    LWA.ensureResultStyles();
+    LWA.applyWatermark(el("lwaWatermark"), "Learn With am!T • RBI Glossary");
+  }
+  switchSet(activeSet, true);
+}
+
+function switchSet(num, silent) {
+  activeSet = num === 2 ? 2 : 1;
+  el("pillSet1").classList.toggle("active", activeSet === 1);
+  el("pillSet2").classList.toggle("active", activeSet === 2);
+  const range = activeSet === 1 ? "1–50" : "51–100";
+  el("homeTitle").textContent = `RBI Glossary — Letter A (Set ${activeSet})`;
+  el("homeSub").textContent = `Terms ${range} (50 Words) • Choose Reading Mode or a Level`;
+  if (!silent) notifyParentSet(activeSet);
+}
+
+function hideAllViews() {
+  el("homeView").style.display = "none";
+  el("preStartView").style.display = "none";
+  el("readingView").style.display = "none";
+  el("quizView").style.display = "none";
+  el("resultsView").style.display = "none";
+  el("mainHeader").style.display = "none";
+  el("quizSlimBar").style.display = "none";
+  el("floatBar").style.display = "none";
+  el("palette").style.display = "none";
+  el("paletteBackdrop").style.display = "none";
+}
+
+function goHome() {
+  if (timerInterval) clearInterval(timerInterval);
+  timerInterval = null;
+  hideAllViews();
+  el("homeView").style.display = "block";
+  notifyParentFullscreen(false);
+  window.scrollTo({ top: 0 });
+}
+
+/* ===== READING MODE (English + Hindi + Brief Hindi Explanation ONLY, NO Print!) ===== */
+function openReadingMode() {
+  hideAllViews();
+  notifyParentFullscreen(false);
+  el("mainHeader").style.display = "block";
+  el("headerControls").innerHTML = `
+    <div style="display:flex;align-items:center;gap:8px;min-width:0;">
+      <button class="btn-ghost" onclick="goHome()">← Set ${activeSet}</button>
+      <span class="header-title">Reading Mode — Set ${activeSet}</span>
+    </div>
+    <button class="btn-ghost btn-icon" data-theme-toggle="1" data-theme-icon-only="1" onclick="LWA.toggleTheme()"></button>
+  `;
+  if (window.LWA) LWA.applyStoredTheme();
+  el("readingView").style.display = "block";
+  el("readingSearch").value = "";
+  renderReadingList("");
+  window.scrollTo({ top: 0 });
+}
+
+function renderReadingList(query) {
+  const q = String(query || "").toLowerCase().trim();
+  const items = getSetItems(activeSet).filter((it) => {
+    if (!q) return true;
+    return `${it.en} ${it.hi} ${it.ex}`.toLowerCase().includes(q);
+  });
+  const box = el("readingList");
+  if (!items.length) {
+    box.innerHTML = `<div class="card" style="text-align:center;color:var(--muted);">No matching terms found.</div>`;
+    return;
+  }
+  box.innerHTML = items.map((it) => `
+    <div class="word-card">
+      <div class="w-top">
+        <div class="w-en">${esc(it.en)}</div>
+        <span class="w-num">#${it.n}</span>
+      </div>
+      <div class="w-hi">${esc(it.hi)}</div>
+      <div class="w-ex">${esc(it.ex)}</div>
+    </div>
+  `).join("");
+}
+
+/* ===== PRE-START MODE SELECTION ===== */
+function openPreStart(level) {
+  pendingLevel = level;
+  hideAllViews();
+  notifyParentFullscreen(false);
+  const lvlNames = {
+    1: "English → Hindi (50 Qs)",
+    2: "Hindi → English (50 Qs)",
+    3: "Mixed Challenge (50 Qs)"
+  };
+  el("preStartTitle").textContent = `Set ${activeSet} • Level ${level}`;
+  el("preStartSub").textContent = `${lvlNames[level]} — Choose Quiz or Test mode before starting.`;
+  selectRunMode(runMode);
+  el("preStartView").style.display = "block";
+  window.scrollTo({ top: 0 });
+}
+
+function selectRunMode(mode) {
+  runMode = mode === "test" ? "test" : "quiz";
+  el("optModeQuiz").classList.toggle("selected", runMode === "quiz");
+  el("optModeTest").classList.toggle("selected", runMode === "test");
+}
+
+function shuffle(arr) {
+  const a = arr.slice();
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+}
+
+function buildQuestions(setNum, level) {
+  const items = getSetItems(setNum);
+  const pool = GLOSSARY_ALL;
+  const order = level === 3 ? shuffle(items) : items.slice();
+
+  return order.map((item, idx) => {
+    const askEnToHi = level === 1 ? true : (level === 2 ? false : (idx % 2 === 0));
+    const targetText = askEnToHi ? item.hi : item.en;
+    const seen = new Set([targetText.toLowerCase()]);
+    const distractors = [];
+    const candidates = shuffle(pool);
+    for (let i = 0; i < candidates.length && distractors.length < 3; i++) {
+      const c = candidates[i];
+      if (c.n === item.n) continue;
+      const t = askEnToHi ? c.hi : c.en;
+      if (!seen.has(t.toLowerCase())) {
+        seen.add(t.toLowerCase());
+        distractors.push(t);
+      }
+    }
+    const opts = shuffle([targetText, ...distractors]);
+    const correctIdx = opts.indexOf(targetText);
+    return {
+      qNum: idx + 1,
+      question: askEnToHi
+        ? `"${item.en}" का सही हिंदी अर्थ क्या है?`
+        : `"${item.hi}" के लिए सही अंग्रेजी शब्द चुनिए:`,
+      options: opts,
+      correctIdx,
+      explanation: `${item.en} — ${item.hi}: ${item.ex}`,
+      pos: 2,
+      neg: 0
+    };
+  });
+}
+
+/* ===== START TEST / QUIZ (HIDE ALL TOP NAV BUTTONS!) ===== */
+function launchSelectedLevel() {
+  activeLevel = pendingLevel;
+  activeQuestions = buildQuestions(activeSet, activeLevel);
+  answers = {};
+  currentIdx = 0;
+  seconds = 0;
+  if (timerInterval) clearInterval(timerInterval);
+
+  hideAllViews();
+  // Hide parent explore navigation bar & main header for maximum question space!
+  notifyParentFullscreen(true);
+
+  el("quizSlimBar").style.display = "flex";
+  el("runModeBadge").textContent = runMode === "test" ? `Test • L${activeLevel}` : `Quiz • L${activeLevel}`;
+  el("quizView").style.display = "block";
+  el("floatBar").style.display = "flex";
+  el("qtotal").textContent = String(activeQuestions.length);
+
+  buildPalette();
+  renderQuestion(0);
+  updateTimer();
+  timerInterval = setInterval(() => { seconds++; updateTimer(); }, 1000);
+  window.scrollTo({ top: 0 });
+}
+
+function updateTimer() {
+  el("timer").textContent = window.LWA ? LWA.fmtTime(seconds) : `${String(Math.floor(seconds/60)).padStart(2,"0")}:${String(seconds%60).padStart(2,"0")}`;
+}
+
+function renderQuestion(idx) {
+  currentIdx = idx;
+  const q = activeQuestions[idx];
+  el("qindex").textContent = String(idx + 1);
+  el("qtext").textContent = q.question;
+  el("prevBtn").disabled = idx === 0;
+  el("nextBtn").textContent = idx === activeQuestions.length - 1 ? "Finish" : "Next →";
+
+  const sel = answers[idx];
+  const optsBox = el("options");
+  optsBox.innerHTML = "";
+  q.options.forEach((optText, oi) => {
+    const div = document.createElement("button");
+    div.type = "button";
+    div.className = "opt";
+    if (runMode === "quiz" && sel !== undefined) {
+      if (oi === q.correctIdx) div.classList.add("correct");
+      else if (oi === sel && sel !== q.correctIdx) div.classList.add("wrong");
+    } else if (sel === oi) {
+      div.classList.add("selected");
+    }
+    div.innerHTML = `<span class="radio-dot"></span><span>${esc(optText)}</span>`;
+    div.onclick = () => {
+      if (runMode === "quiz" && answers[idx] !== undefined) return;
+      answers[idx] = oi;
+      renderQuestion(idx);
+      highlightPalette();
+    };
+    optsBox.appendChild(div);
+  });
+
+  const explEl = el("explanation");
+  if (runMode === "quiz" && sel !== undefined) {
+    explEl.innerHTML = `<strong>Explanation:</strong> ${esc(q.explanation)}`;
+    explEl.style.display = "block";
+  } else {
+    explEl.style.display = "none";
+  }
+  highlightPalette();
+}
+
+function goPrev() { if (currentIdx > 0) renderQuestion(currentIdx - 1); }
+function goNext() {
+  if (currentIdx < activeQuestions.length - 1) renderQuestion(currentIdx + 1);
+  else openSubmitModal();
+}
+function clearAnswer() {
+  delete answers[currentIdx];
+  renderQuestion(currentIdx);
+  highlightPalette();
+}
+
+function buildPalette() {
+  const grid = el("palGrid");
+  grid.innerHTML = activeQuestions.map((_, i) => `<button type="button" class="qbtn" onclick="jumpTo(${i})">${i + 1}</button>`).join("");
+  highlightPalette();
+}
+function jumpTo(i) {
+  renderQuestion(i);
+  togglePalette();
+}
+function highlightPalette() {
+  const btns = el("palGrid").querySelectorAll(".qbtn");
+  let attempted = 0;
+  btns.forEach((b, i) => {
+    b.classList.toggle("answered", answers[i] !== undefined);
+    b.classList.toggle("current", i === currentIdx);
+    if (answers[i] !== undefined) attempted++;
+  });
+  el("palSummary").textContent = `Attempted: ${attempted} / ${activeQuestions.length} • Remaining: ${activeQuestions.length - attempted}`;
+}
+function togglePalette() {
+  const open = el("palette").style.display !== "block";
+  el("palette").style.display = open ? "block" : "none";
+  el("paletteBackdrop").style.display = open ? "block" : "none";
+  if (open) highlightPalette();
+}
+
+function openSubmitModal() {
+  const attempted = Object.keys(answers).length;
+  el("submitMsg").textContent = `You attempted ${attempted} of ${activeQuestions.length} questions. Submit now?`;
+  el("submitModal").style.display = "flex";
+}
+function closeSubmitModal() { el("submitModal").style.display = "none"; }
+
+/* ===== POST-SUBMISSION RESULTS (Unified LWA Layout, NO Print Button!) ===== */
+function submitSession() {
+  closeSubmitModal();
+  if (timerInterval) clearInterval(timerInterval);
+  timerInterval = null;
+
+  let correct = 0, wrong = 0, unattempted = 0, score = 0, maxMarks = 0;
+  const detailed = activeQuestions.map((q, i) => {
+    const sel = answers[i];
+    maxMarks += q.pos;
+    let status = "unattempted", awarded = 0;
+    if (sel === undefined) {
+      unattempted++;
+    } else if (sel === q.correctIdx) {
+      correct++; score += q.pos; awarded = q.pos; status = "correct";
+    } else {
+      wrong++; score -= q.neg; awarded = -q.neg; status = "wrong";
+    }
+    return {
+      question: q.question,
+      options: q.options,
+      selectedIdx: sel ?? null,
+      correctIdx: q.correctIdx,
+      selected: sel !== undefined ? q.options[sel] : "",
+      correctAnswer: q.options[q.correctIdx],
+      status,
+      awarded,
+      explanation: q.explanation
+    };
+  });
+  const att = correct + wrong;
+  const accuracy = att ? Number(((correct / att) * 100).toFixed(1)) : 0;
+
+  lastResultRec = {
+    testTitle: `RBI Glossary — Letter A (Set ${activeSet} • Level ${activeLevel})`,
+    examCategory: "practice",
+    score: Number(score.toFixed(2)),
+    maxMarks,
+    accuracy,
+    correct,
+    wrong,
+    unattempted,
+    timeTakenSeconds: seconds,
+    questions: detailed
+  };
+  activeResultFilter = "all";
+
+  hideAllViews();
+  notifyParentFullscreen(false);
+  el("mainHeader").style.display = "block";
+  el("headerControls").innerHTML = `
+    <div style="display:flex;align-items:center;gap:8px;min-width:0;">
+      <button class="btn-ghost" onclick="goHome()">← Set ${activeSet}</button>
+      <span class="header-title">Results — Set ${activeSet} • Level ${activeLevel}</span>
+    </div>
+    <div style="display:flex;align-items:center;gap:7px;">
+      <button class="btn-ghost btn-icon" data-theme-toggle="1" data-theme-icon-only="1" onclick="LWA.toggleTheme()"></button>
+      <button class="btn" onclick="openPreStart(${activeLevel})">Re-Attempt</button>
+    </div>
+  `;
+  el("resultsView").innerHTML = LWA.buildResultViewHtml(lastResultRec, {
+    idPrefix: "rstat-",
+    listId: "rbiResultsList",
+    onFilterCall: "filterRbiResults",
+    activeFilter: "all",
+    studentName: "Student",
+    subtitle: `<strong>RBI Glossary — Letter A (Set ${activeSet} • Level ${activeLevel})</strong> • ${runMode === "test" ? "Test Mode" : "Quiz Mode"}`,
+    syncNote: "Practice session completed. Click any stat box to filter questions.",
+    actionsHtml: `<button class="btn" onclick="openPreStart(${activeLevel})">Re-Attempt</button>`
+  });
+  el("resultsView").style.display = "block";
+  if (window.LWA) LWA.applyStoredTheme();
+  window.scrollTo({ top: 0 });
+}
+
+function filterRbiResults(mode) {
+  activeResultFilter = (activeResultFilter === mode && mode !== "all") ? "all" : mode;
+  ["correct", "wrong", "unattempted", "all"].forEach((m) => {
+    const b = el("rstat-" + m);
+    if (b) b.classList.toggle("active", m === activeResultFilter);
+  });
+  if (window.LWA && lastResultRec && el("rbiResultsList")) {
+    el("rbiResultsList").innerHTML = LWA.buildResultQuestionsHtml(lastResultRec, activeResultFilter, { showSectionBadges: false });
+  }
+}
+
+window.addEventListener("DOMContentLoaded", initPage);
+</script>
+</body>
+</html>

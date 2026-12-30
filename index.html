@@ -205,21 +205,43 @@
     .explore-bar {
       background: var(--surface);
       border-bottom: 1.5px solid var(--border);
-      padding: 10px 18px;
+      padding: 6px 14px;
       display: flex;
       justify-content: space-between;
       align-items: center;
       gap: 10px;
-      flex-wrap: wrap;
+      flex-wrap: nowrap;
+      overflow-x: auto;
+      white-space: nowrap;
+      scrollbar-width: none;
+      min-height: 42px;
     }
+    .explore-bar::-webkit-scrollbar { display: none; }
+    .explore-bar-actions {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: nowrap;
+      flex-shrink: 0;
+    }
+    .explore-bar-actions .btn { padding: 5px 10px; font-size: 0.78rem; border-radius: 7px; white-space: nowrap; }
     .explore-tabs { display: flex; gap: 8px; flex-wrap: wrap; }
     .explore-tab {
       padding: 7px 14px; border-radius: 999px; border: 1.5px solid var(--border);
       background: var(--surface-soft); color: var(--muted); font-size: 0.82rem; font-weight: 700; cursor: pointer;
     }
     .explore-tab.active { background: #0d9488; border-color: #0d9488; color: #fff; }
-    #exploreContentFrameWrap { flex: 1; min-height: calc(100dvh - 130px); width: 100%; }
-    .overview-frame { width: 100%; height: calc(100dvh - 130px); border: none; background: var(--surface); display: block; }
+    #exploreContentFrameWrap { flex: 1; min-height: calc(100dvh - 104px); width: 100%; }
+    .overview-frame { width: 100%; height: calc(100dvh - 104px); border: none; background: var(--surface); display: block; }
+    body.explore-fullscreen header,
+    body.explore-fullscreen #exploreView > .explore-bar {
+      display: none !important;
+    }
+    body.explore-fullscreen #exploreContentFrameWrap,
+    body.explore-fullscreen .overview-frame {
+      min-height: 100dvh;
+      height: 100dvh;
+    }
     #exploreTestsWrap { max-width: 1040px; width: 100%; margin: 20px auto; padding: 0 16px 32px; display: none; }
     .exp-hub-wrap { max-width: 980px; width: 100%; margin: 26px auto; padding: 0 16px 38px; }
     .exp-hub-head { margin-bottom: 18px; }
@@ -239,8 +261,18 @@
     }
     .exp-hub-card strong { font-size: 1.08rem; color: var(--teal-dark); }
     .exp-hub-card span { font-size: 0.82rem; color: var(--muted); line-height: 1.4; }
-    .exp-crumb { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; font-size: 0.9rem; font-weight: 700; color: var(--teal-dark); }
-    .exp-crumb button { border: none; background: transparent; color: var(--teal-dark); font-weight: 800; cursor: pointer; font-size: 0.9rem; padding: 2px 4px; border-radius: 6px; }
+    .exp-crumb {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      flex-wrap: nowrap;
+      white-space: nowrap;
+      font-size: 0.82rem;
+      font-weight: 700;
+      color: var(--teal-dark);
+      flex-shrink: 0;
+    }
+    .exp-crumb button { border: none; background: transparent; color: var(--teal-dark); font-weight: 800; cursor: pointer; font-size: 0.82rem; padding: 3px 5px; border-radius: 6px; white-space: nowrap; }
     .exp-crumb button:hover { background: var(--teal-tint); }
     .exp-crumb .sep { color: var(--muted); font-weight: 600; }
 
@@ -459,7 +491,8 @@
       <div class="exp-crumb" id="exploreBreadcrumb">
         <button onclick="openExploreLevel('root')">Explore the Programs</button>
       </div>
-      <div style="display:flex; gap:8px; flex-wrap:wrap;">
+      <div class="explore-bar-actions">
+        <button class="btn btn-sm btn-outline" id="exploreRajbhashaBtn" onclick="openExploreLevel('rajbhasha')">Rajbhasha</button>
         <button class="btn btn-sm btn-outline" id="exploreBackBtn" style="display:none;" onclick="exploreGoBack()">← Back</button>
         <button class="btn btn-sm btn-outline" onclick="handleBrandClick()">← Home</button>
       </div>
@@ -1064,6 +1097,7 @@
 
     // Brand click returns to main page from Explore view
     window.handleBrandClick = () => {
+      document.body.classList.remove("explore-fullscreen");
       if (document.getElementById("exploreView").style.display === "flex") {
         document.getElementById("exploreView").style.display = "none";
         document.getElementById("frontView").style.display = "flex";
@@ -1144,6 +1178,7 @@
     };
 
     window.openExploreLevel = (level) => {
+      document.body.classList.remove("explore-fullscreen");
       exploreCurrentLevel = level || "root";
       const hub = document.getElementById("exploreHubWrap");
       const frameWrap = document.getElementById("exploreContentFrameWrap");
@@ -1248,8 +1283,72 @@
         hub.style.display = "none";
         frameWrap.style.display = "block";
         const frame = document.getElementById("overviewFrame");
-        if (!(frame.getAttribute("src") || "").endsWith(OVERVIEW_PAGE_FILE)) {
+        frame.title = "Vocabulary Set 1";
+        if (frame.getAttribute("src") !== OVERVIEW_PAGE_FILE) {
           frame.src = OVERVIEW_PAGE_FILE;
+        }
+        return;
+      }
+
+      if (level === "rbi_glossary") {
+        setCrumb([
+          { label: "Explore the Programs", level: "root" },
+          { label: "RBI Glossary", level: "rbi_glossary" }
+        ]);
+        hub.innerHTML = `
+          <div class="exp-hub-head">
+            <h2>RBI Glossary</h2>
+            <p>Select a letter to study Hindi translations, explanations &amp; practice levels.</p>
+          </div>
+          <div class="exp-hub-grid">
+            <button class="exp-hub-card" onclick="openExploreLevel('rbi_letter_a')">
+              <strong>Letter A</strong>
+              <span>100 Terms • Set 1 &amp; Set 2</span>
+            </button>
+          </div>`;
+        renderExploreTestsFor("glossary");
+        return;
+      }
+
+      if (level === "rbi_letter_a") {
+        setCrumb([
+          { label: "Explore the Programs", level: "root" },
+          { label: "RBI Glossary", level: "rbi_glossary" },
+          { label: "Letter A", level: "rbi_letter_a" }
+        ]);
+        hub.innerHTML = `
+          <div class="exp-hub-head">
+            <h2>RBI Glossary — Letter A</h2>
+            <p>Choose a set to open Reading Mode, Level 1, Level 2 &amp; Level 3.</p>
+          </div>
+          <div class="exp-hub-grid">
+            <button class="exp-hub-card" onclick="openExploreLevel('rbi_a_set_1')">
+              <strong>Set 1</strong>
+              <span>Terms 1–50 • Reading Mode &amp; Levels 1–3</span>
+            </button>
+            <button class="exp-hub-card" onclick="openExploreLevel('rbi_a_set_2')">
+              <strong>Set 2</strong>
+              <span>Terms 51–100 • Reading Mode &amp; Levels 1–3</span>
+            </button>
+          </div>`;
+        return;
+      }
+
+      if (level === "rbi_a_set_1" || level === "rbi_a_set_2") {
+        const setNum = level === "rbi_a_set_2" ? 2 : 1;
+        setCrumb([
+          { label: "Explore the Programs", level: "root" },
+          { label: "RBI Glossary", level: "rbi_glossary" },
+          { label: "Letter A", level: "rbi_letter_a" },
+          { label: `Set ${setNum}`, level }
+        ]);
+        hub.style.display = "none";
+        frameWrap.style.display = "block";
+        const frame = document.getElementById("overviewFrame");
+        const targetSrc = `rbi_glossary_a.html?set=${setNum}`;
+        frame.title = `RBI Glossary — Letter A — Set ${setNum}`;
+        if (frame.getAttribute("src") !== targetSrc) {
+          frame.src = targetSrc;
         }
         return;
       }
@@ -1286,12 +1385,13 @@
         </div>
         <div class="card" style="text-align:center;color:var(--muted);">
           <strong style="color:var(--teal-dark);display:block;margin-bottom:6px;">Content Coming Soon</strong>
-          Check back soon — or explore <strong>English → Vocabulary → Set 1</strong>.
+          Check back soon — or explore <strong>English → Vocabulary → Set 1</strong> or <strong>RBI Glossary → Letter A</strong>.
         </div>`;
       renderExploreTestsFor(info.filter);
     };
 
     window.exploreGoBack = () => {
+      document.body.classList.remove("explore-fullscreen");
       const parentMap = {
         english: "root",
         english_chapters: "english",
@@ -1300,10 +1400,34 @@
         hindi: "root",
         rajbhasha: "root",
         rbi_glossary: "root",
+        rbi_letter_a: "rbi_glossary",
+        rbi_a_set_1: "rbi_letter_a",
+        rbi_a_set_2: "rbi_letter_a",
         live_mock: "root"
       };
       openExploreLevel(parentMap[exploreCurrentLevel] || "root");
     };
+
+    window.addEventListener("message", (ev) => {
+      const data = ev && ev.data;
+      if (!data || typeof data !== "object") return;
+      if (data.type === "lwa_explore_fullscreen") {
+        document.body.classList.toggle("explore-fullscreen", Boolean(data.active));
+      } else if (data.type === "lwa_rbi_set_change") {
+        const setNum = Number(data.set) === 2 ? 2 : 1;
+        const level = setNum === 2 ? "rbi_a_set_2" : "rbi_a_set_1";
+        exploreCurrentLevel = level;
+        const crumb = document.getElementById("exploreBreadcrumb");
+        if (crumb) {
+          crumb.innerHTML = [
+            { label: "Explore the Programs", level: "root" },
+            { label: "RBI Glossary", level: "rbi_glossary" },
+            { label: "Letter A", level: "rbi_letter_a" },
+            { label: `Set ${setNum}`, level }
+          ].map((it, i) => `${i > 0 ? `<span class="sep">›</span>` : ""}<button onclick="openExploreLevel('${it.level}')">${esc(it.label)}</button>`).join("");
+        }
+      }
+    });
 
     async function openExploreContentDirectly() {
       document.getElementById("frontView").style.display = "none";
