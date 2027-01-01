@@ -520,29 +520,24 @@
       <div class="tests-grid" id="testsGrid"></div>
       <div id="rbiGlossaryAZView" style="display:none;">
         <div class="az-panel-head">
-          <div>
-            <h3 style="color:var(--teal-dark);margin:0;">RBI Glossary (A–Z)</h3>
-            <p class="muted-note" style="margin:2px 0 0;">All letters A–Z are unlocked for students. Click <strong>A</strong> to open Reading Mode &amp; 6 practice sets.</p>
-          </div>
-          <button class="btn btn-sm" onclick="closeRbiGlossaryAZ()">← Back to Practice Exams</button>
+          <h3 style="color:var(--teal-dark);margin:0;">RBI Glossary</h3>
+          <button class="btn btn-sm" onclick="closeRbiGlossaryAZ()">← Back</button>
         </div>
         <div class="az-grid" id="stuRbiAzGrid"></div>
         <div class="az-notice" id="stuRbiAzNotice"></div>
       </div>
     </section>
 
-    <!-- TAB 3: Results (Two Buttons: Live Mocks & Practice Exams) -->
+    <!-- TAB 3: Results (Live Exams & Practice Exams) -->
     <section class="card" id="tab-results" style="display:none;">
       <h2>Results &amp; Attempt History</h2>
-      <p class="muted-note">Select <strong>Live Mocks</strong> or <strong>Practice Exams</strong> to view your respective results, AI feedback, charts &amp; leaderboard.</p>
-
       <div class="sub-tabs">
-        <button class="sub-tab active" id="resCatLive" onclick="switchResultCat('live_mock')">Live Mocks <span class="tab-pill" id="resLiveCount">0</span></button>
+        <button class="sub-tab active" id="resCatLive" onclick="switchResultCat('live_mock')">Live Exams <span class="tab-pill" id="resLiveCount">0</span></button>
         <button class="sub-tab" id="resCatPractice" onclick="switchResultCat('practice')">Practice Exams <span class="tab-pill" id="resPracticeCount">0</span></button>
       </div>
 
       <div id="resWrapLive">
-        <ul class="attempt-list" id="attemptListLive"><li style="color:var(--muted);">No Live Mock attempts yet.</li></ul>
+        <ul class="attempt-list" id="attemptListLive"><li style="color:var(--muted);">No Live Exam attempts yet.</li></ul>
       </div>
       <div id="resWrapPractice" style="display:none;">
         <ul class="attempt-list" id="attemptListPractice"><li style="color:var(--muted);">No Practice Exam attempts yet.</li></ul>
@@ -657,9 +652,9 @@
   <!-- Fullscreen-Capable RBI Glossary Viewer Overlay -->
   <div class="glossary-overlay" id="glossaryModalOverlay">
     <div class="glossary-overlay-bar">
-      <button class="btn btn-sm" onclick="closeGlossaryOverlay()">← Back to RBI Glossary (A–Z)</button>
-      <strong style="color:var(--teal-dark);font-size:0.9rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;" id="glossaryOverlayTitle">RBI Glossary — Letter A</strong>
-      <button class="btn btn-sm" data-theme-toggle="1" data-theme-icon-only="1" onclick="LWA.toggleTheme()" aria-label="Toggle theme"></button>
+      <button class="btn btn-sm" onclick="closeGlossaryOverlay()">← Back</button>
+      <strong style="color:var(--teal-dark);font-size:0.9rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;" id="glossaryOverlayTitle">RBI Glossary</strong>
+      <span style="width:48px;"></span>
     </div>
     <iframe id="glossaryFrame" src="about:blank" title="RBI Glossary — Letter A"></iframe>
   </div>
@@ -887,7 +882,49 @@
       }).join("");
     };
 
-    window.switchExamCat = (cat) => {
+    let practiceTopicsConfig = { pauseAll: false, topics: {}, letters: {} };
+
+    function isTopicActive(topicKey) {
+      if (practiceTopicsConfig.pauseAll) return false;
+      return practiceTopicsConfig.topics?.[topicKey] !== false;
+    }
+
+    function isGlossaryLetterActive(ch) {
+      if (practiceTopicsConfig.pauseAll) return false;
+      if (practiceTopicsConfig.topics?.rbi_glossary === false) return false;
+      return practiceTopicsConfig.letters?.[ch] !== false;
+    }
+
+    async function loadPracticeTopicsSettings() {
+      if (isOfflineLocal) {
+        try {
+          const store = JSON.parse(localStorage.getItem(DEMO_STORE_KEY) || "{}");
+          if (store.practiceTopics) {
+            practiceTopicsConfig = {
+              pauseAll: Boolean(store.practiceTopics.pauseAll),
+              topics: store.practiceTopics.topics || {},
+              letters: store.practiceTopics.letters || {}
+            };
+          }
+        } catch {}
+        return;
+      }
+      try {
+        const snap = await getDoc(doc(db, "settings", "practice_topics"));
+        if (snap.exists()) {
+          const d = snap.data() || {};
+          practiceTopicsConfig = {
+            pauseAll: Boolean(d.pauseAll),
+            topics: d.topics || {},
+            letters: d.letters || {}
+          };
+        }
+      } catch (err) {
+        console.warn("Practice topics settings:", err.message);
+      }
+    }
+
+    window.switchExamCat = async (cat) => {
       currentExamCat = cat;
       document.getElementById("exCatLive").classList.toggle("active", cat === "live_mock");
       document.getElementById("exCatPractice").classList.toggle("active", cat === "practice");
@@ -897,10 +934,16 @@
       if (azView) azView.style.display = "none";
       if (grid) grid.style.display = "";
       if (subTabs) subTabs.style.display = "";
+      await loadPracticeTopicsSettings();
       renderTests();
     };
 
-    window.openRbiGlossaryAZ = () => {
+    window.openRbiGlossaryAZ = async () => {
+      await loadPracticeTopicsSettings();
+      if (!isTopicActive("rbi_glossary")) {
+        alert("RBI Glossary is temporarily paused by Admin.");
+        return;
+      }
       const azView = document.getElementById("rbiGlossaryAZView");
       const azGrid = document.getElementById("stuRbiAzGrid");
       const azNotice = document.getElementById("stuRbiAzNotice");
@@ -912,12 +955,13 @@
       azView.style.display = "block";
       if (azNotice) azNotice.style.display = "none";
       const letters = "ABCDEFGHIJKLMNOPQRSTUVWXYZ".split("");
-      azGrid.innerHTML = letters.map(ch => `
-        <button type="button" class="az-btn ${ch === "A" ? "ready" : ""}" onclick="openGlossaryLetter('${ch}')" aria-label="Letter ${ch}">
-          <span>${ch}</span>
-          <small>${ch === "A" ? "Open" : "Soon"}</small>
-        </button>
-      `).join("");
+      azGrid.innerHTML = letters.map(ch => {
+        const active = isGlossaryLetterActive(ch);
+        if (!active) {
+          return `<button type="button" class="az-btn" style="opacity:.48;border-top-color:var(--muted);color:var(--muted);" onclick="openGlossaryLetter('${ch}')" aria-label="Letter ${ch} (Paused)"><span>${ch}</span><small>Paused</small></button>`;
+        }
+        return `<button type="button" class="az-btn ${ch === "A" ? "ready" : ""}" onclick="openGlossaryLetter('${ch}')" aria-label="Letter ${ch}"><span>${ch}</span><small>${ch === "A" ? "Open" : "Soon"}</small></button>`;
+      }).join("");
     };
 
     window.closeRbiGlossaryAZ = () => {
@@ -931,13 +975,20 @@
 
     window.openGlossaryLetter = (ch) => {
       const notice = document.getElementById("stuRbiAzNotice");
+      if (!isGlossaryLetterActive(ch)) {
+        if (notice) {
+          notice.textContent = `Letter ${ch} is currently paused by Admin.`;
+          notice.style.display = "block";
+        }
+        return;
+      }
       if (ch === "A") {
         if (notice) notice.style.display = "none";
         const ov = document.getElementById("glossaryModalOverlay");
         const fr = document.getElementById("glossaryFrame");
         const title = document.getElementById("glossaryOverlayTitle");
         if (title) title.textContent = "RBI Glossary — Letter A";
-        if (fr && fr.getAttribute("src") !== "rbi_glossary_a.html?v=3") fr.src = "rbi_glossary_a.html?v=3";
+        if (fr && fr.getAttribute("src") !== "rbi_glossary_a.html?v=4") fr.src = "rbi_glossary_a.html?v=4";
         if (ov) {
           ov.classList.remove("fullscreen-quiz");
           ov.classList.add("open");
@@ -945,7 +996,7 @@
         return;
       }
       if (notice) {
-        notice.textContent = `Letter ${ch} is unlocked for your student account. Content for Letter ${ch} will be added soon!`;
+        notice.textContent = `Letter ${ch} is coming soon.`;
         notice.style.display = "block";
       }
     };
@@ -958,6 +1009,43 @@
       }
     };
 
+    async function saveGlossaryAttempt(rec) {
+      if (!rec || !currentEmail) return;
+      const payload = {
+        ...rec,
+        examCategory: "rbi_glossary",
+        topic: rec.topic || "RBI Glossary",
+        letter: rec.letter || "A",
+        studentEmail: currentEmail,
+        studentName: currentProfile.name || currentEmail,
+        enrollmentNo: currentProfile.enrollmentNo || "",
+        dateTimeText: rec.dateTimeText || new Date().toLocaleString()
+      };
+      if (isOfflineLocal) {
+        try {
+          const store = JSON.parse(localStorage.getItem(DEMO_STORE_KEY) || "{}");
+          store.students = store.students || [];
+          let stu = store.students.find(s => String(s.email).toLowerCase() === currentEmail);
+          if (!stu) {
+            stu = { email: currentEmail, name: currentProfile.name || "Student", attempts: [] };
+            store.students.push(stu);
+          }
+          stu.attempts = stu.attempts || [];
+          const newId = "gloss_" + Date.now();
+          stu.attempts.unshift({ id: newId, ...payload, submittedAt: new Date().toISOString() });
+          localStorage.setItem(DEMO_STORE_KEY, JSON.stringify(store));
+        } catch (err) { console.warn("Demo glossary attempt save:", err.message); }
+      } else {
+        try {
+          await addDoc(collection(db, "student_attempts", currentEmail, "records"), {
+            ...payload,
+            submittedAt: serverTimestamp()
+          });
+        } catch (err) { console.warn("Glossary attempt save:", err.message); }
+      }
+      await loadAttempts();
+    }
+
     window.addEventListener("message", (ev) => {
       const data = ev && ev.data;
       if (!data || typeof data !== "object") return;
@@ -966,6 +1054,8 @@
         if (ov && ov.classList.contains("open")) {
           ov.classList.toggle("fullscreen-quiz", Boolean(data.active));
         }
+      } else if (data.type === "lwa_glossary_attempt" && data.record) {
+        saveGlossaryAttempt(data.record);
       }
     });
 
@@ -1139,6 +1229,7 @@
         } catch (err) { console.warn("Live tests load:", err.message); }
       }
       allExamsCatalog = [...BUILTIN_TESTS, ...liveAdminTests].filter(t => LWA.testVisibleToBatches(t.assignedBatches, currentProfile.batches));
+      await loadPracticeTopicsSettings();
       renderTests(); updateDashboardKPIs();
     }
 
@@ -1148,22 +1239,19 @@
       document.getElementById("cntLiveMocks").textContent = String(liveMocks.length);
       document.getElementById("cntPractice").textContent = String(practice.length);
 
-      const list = currentExamCat === "live_mock" ? liveMocks : practice;
+      const list = (currentExamCat === "live_mock" ? liveMocks : practice).filter(t => currentExamCat === "live_mock" || isTopicActive(t.id));
       const grid = document.getElementById("testsGrid");
-      const glossaryCard = currentExamCat === "practice" ? `
-        <div class="test-card" style="border-top:4px solid var(--teal);cursor:pointer;" onclick="openRbiGlossaryAZ()">
-          <div class="badges">
-            <span class="badge badge-free">Free</span>
-            <span class="badge badge-lb">A–Z Unlocked</span>
-          </div>
-          <h3 style="font-size:1.06rem;line-height:1.3;color:var(--teal-dark);">RBI Glossary</h3>
-          <p style="color:var(--muted);font-size:0.82rem;">Browse all letters A–Z unlocked. Letter A includes 298 words, Reading Mode &amp; 6 practice sets (Levels 1–3).</p>
-          <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:auto;padding-top:4px;">
-            <button type="button" class="btn btn-teal btn-sm" onclick="event.stopPropagation(); openRbiGlossaryAZ();">Open A–Z →</button>
-          </div>
-        </div>` : "";
+      const glossaryActive = isTopicActive("rbi_glossary");
+      const glossaryCard = currentExamCat === "practice" ? (glossaryActive ? `
+        <button type="button" class="test-card" style="border-top:4px solid var(--teal);cursor:pointer;justify-content:center;align-items:center;text-align:center;min-height:92px;" onclick="openRbiGlossaryAZ()">
+          <strong style="font-size:1.12rem;color:var(--teal-dark);">RBI Glossary</strong>
+        </button>` : `
+        <button type="button" class="test-card" style="border-top:4px solid var(--muted);opacity:0.6;cursor:not-allowed;justify-content:center;align-items:center;text-align:center;min-height:92px;" onclick="alert('RBI Glossary is temporarily paused by Admin.')">
+          <strong style="font-size:1.12rem;color:var(--muted);">RBI Glossary</strong>
+          <small style="color:var(--muted);font-weight:700;">Paused by Admin</small>
+        </button>`) : "";
       if (!list.length && !glossaryCard) {
-        grid.innerHTML = `<p style="color:var(--muted);grid-column:1/-1;padding:12px 0;">No ${currentExamCat === "live_mock" ? "Live Mocks" : "Practice Exams"} assigned to your batch yet.</p>`;
+        grid.innerHTML = `<p style="color:var(--muted);grid-column:1/-1;padding:12px 0;">No ${currentExamCat === "live_mock" ? "Live Mocks" : "Practice Exams"} available right now.</p>`;
         return;
       }
       grid.innerHTML = glossaryCard + list.map(t => {
@@ -1242,12 +1330,14 @@
       }
       updateDashboardKPIs();
 
-      const liveArr = attemptsCache.filter(a => LWA.inferExamCategory(a) === "live_mock");
-      const pracArr = attemptsCache.filter(a => LWA.inferExamCategory(a) !== "live_mock");
+      const liveArr = attemptsCache.filter(a => a.examCategory !== "rbi_glossary" && !String(a.testId || "").startsWith("rbi_glossary_") && LWA.inferExamCategory(a) === "live_mock");
+      const pracArr = attemptsCache.filter(a => a.examCategory === "rbi_glossary" || String(a.testId || "").startsWith("rbi_glossary_") || LWA.inferExamCategory(a) !== "live_mock");
       document.getElementById("resLiveCount").textContent = String(liveArr.length);
       document.getElementById("resPracticeCount").textContent = String(pracArr.length);
 
-      const renderRow = (item) => `
+      const renderRow = (item) => {
+        const isGloss = item.examCategory === "rbi_glossary" || String(item.testId || "").startsWith("rbi_glossary_");
+        return `
         <li class="attempt-item">
           <div>
             <strong>${esc(item.testTitle || "Test")}</strong>
@@ -1255,11 +1345,12 @@
           </div>
           <div style="display:flex;gap:6px;flex-wrap:wrap;">
             <button class="btn btn-sm btn-teal" onclick="viewAttemptReport('${jsAttr(item.id)}')">View Result</button>
-            ${item.testId ? `<button class="btn btn-sm" onclick="openLeaderboard('${jsAttr(item.testId)}','${jsAttr(item.testTitle || "Test")}')">Leaderboard</button>` : ""}
+            ${(!isGloss && item.testId) ? `<button class="btn btn-sm" onclick="openLeaderboard('${jsAttr(item.testId)}','${jsAttr(item.testTitle || "Test")}')">Leaderboard</button>` : ""}
           </div>
         </li>`;
+      };
 
-      document.getElementById("attemptListLive").innerHTML = liveArr.length ? liveArr.map(renderRow).join("") : `<li style="color:var(--muted);font-size:0.88rem;">No Live Mock attempts yet.</li>`;
+      document.getElementById("attemptListLive").innerHTML = liveArr.length ? liveArr.map(renderRow).join("") : `<li style="color:var(--muted);font-size:0.88rem;">No Live Exam attempts yet.</li>`;
       document.getElementById("attemptListPractice").innerHTML = pracArr.length ? pracArr.map(renderRow).join("") : `<li style="color:var(--muted);font-size:0.88rem;">No Practice Exam attempts yet.</li>`;
       document.getElementById("dashRecentList").innerHTML = attemptsCache.length ? attemptsCache.slice(0, 3).map(renderRow).join("") : `<li style="color:var(--muted);font-size:0.88rem;">No test attempts yet.</li>`;
     }
@@ -1285,7 +1376,8 @@
       activeResultFilter = "all";
       const wmText = `${currentProfile.name || "Student"} • ${currentProfile.enrollmentNo || currentEmail}`;
       LWA.applyWatermark(document.getElementById("resultWatermarkLayer"), wmText);
-      const catLabel = LWA.inferExamCategory(rec) === "live_mock" ? "Live Mock" : "Practice Exam";
+      const isGloss = rec.examCategory === "rbi_glossary" || String(rec.testId || "").startsWith("rbi_glossary_");
+      const catLabel = isGloss ? "RBI Glossary Practice" : (LWA.inferExamCategory(rec) === "live_mock" ? "Live Exam" : "Practice Exam");
 
       document.getElementById("resultOverlayBody").innerHTML = LWA.buildResultViewHtml(rec, {
         idPrefix: "rstat-",
@@ -1296,8 +1388,7 @@
         subtitle: `<strong>${esc(rec.testTitle || "Test")}</strong> • ${catLabel}`,
         syncNote: `Saved to student profile attempts. • ${fmtDate(rec.submittedAt) || rec.dateTimeText} • PDF download is restricted to Admin.`,
         actionsHtml: `
-          <button class="btn btn-sm" data-theme-toggle="1" data-theme-icon-only="1" onclick="LWA.toggleTheme()" title="Toggle Theme" aria-label="Toggle Theme"></button>
-          ${rec.testId ? `<button class="btn btn-sm" onclick="openLeaderboard('${jsAttr(rec.testId)}','${jsAttr(rec.testTitle || "Test")}')">Leaderboard</button>` : ""}
+          ${(!isGloss && rec.testId) ? `<button class="btn btn-sm" onclick="openLeaderboard('${jsAttr(rec.testId)}','${jsAttr(rec.testTitle || "Test")}')">Leaderboard</button>` : ""}
           <button class="btn btn-sm btn-teal" onclick="closeResultOverlay()">← Back</button>
         `
       });

@@ -313,9 +313,6 @@ body.in-quiz #quizCard{padding:12px 15px;margin:4px 0}
 <!-- 1. LETTER A PAGE: Reading Mode + Dynamic Set Buttons -->
 <div id="homeView">
   <div class="home-card">
-    <div class="home-top-row">
-      <button class="btn-ghost btn-icon" data-theme-toggle="1" data-theme-icon-only="1" onclick="togglePageTheme()" aria-label="Toggle theme"></button>
-    </div>
     <h1 class="home-title">RBI Glossary — Letter A</h1>
     <p class="home-sub">English Terms, Hindi Meaning &amp; Brief Explanations</p>
 
@@ -2938,9 +2935,6 @@ function openSetPage(setNum){
       <button class="btn-ghost" onclick="goHome()">← Letter A</button>
       <h1>Set ${setNum}</h1>
     </div>
-    <div class="header-right">
-      <button class="btn-ghost btn-icon" data-theme-toggle="1" data-theme-icon-only="1" onclick="togglePageTheme()" aria-label="Toggle theme"></button>
-    </div>
   `;
   if (window.LWA) LWA.applyStoredTheme(); else updateFallbackThemeBtn();
   window.scrollTo({ top: 0 });
@@ -2958,9 +2952,6 @@ function openLetterAReading(){
     <div class="header-left">
       <button class="btn-ghost" onclick="goHome()">← Letter A</button>
       <h1>Reading Mode (${ALL_READING_WORDS.length})</h1>
-    </div>
-    <div class="header-right">
-      <button class="btn-ghost btn-icon" data-theme-toggle="1" data-theme-icon-only="1" onclick="togglePageTheme()" aria-label="Toggle theme"></button>
     </div>
   `;
   if (window.LWA) LWA.applyStoredTheme(); else updateFallbackThemeBtn();
@@ -3145,8 +3136,14 @@ function submitQuiz(){
   const accuracy = att ? Number(((correct / att) * 100).toFixed(1)) : 0;
 
   lastResultRec = {
+    testId: `rbi_glossary_a_s${activeSet}_l${activeLevelNum}`,
     testTitle: activeTitle,
-    examCategory: "practice",
+    topic: "RBI Glossary",
+    letter: "A",
+    setNumber: activeSet,
+    levelNumber: activeLevelNum,
+    mode: lockedQuizMode ? "quiz" : "test",
+    examCategory: "rbi_glossary",
     score,
     maxMarks: activeQuestions.length * 2,
     accuracy,
@@ -3154,9 +3151,18 @@ function submitQuiz(){
     wrong,
     unattempted,
     timeTakenSeconds: seconds,
+    dateTimeText: new Date().toLocaleString(),
+    submittedAtIso: new Date().toISOString(),
     questions: detailed
   };
   currentFilter = "all";
+
+  // Notify parent dashboard so student attempt is saved to Firestore & Results > RBI Glossary Practice
+  try {
+    if (window.parent && window.parent !== window) {
+      window.parent.postMessage({ type: "lwa_glossary_attempt", record: lastResultRec }, "*");
+    }
+  } catch {}
 
   el("quizCard").style.display = "none";
   el("floatBar").style.display = "none";
@@ -3173,7 +3179,6 @@ function submitQuiz(){
       <h1>${esc(activeTitle)}</h1>
     </div>
     <div class="header-right">
-      <button class="btn-ghost btn-icon" data-theme-toggle="1" data-theme-icon-only="1" onclick="togglePageTheme()" aria-label="Toggle theme"></button>
       ${wrongBtnHtml}
       <button class="btn" onclick="startLevel(${activeLevelNum}, null, null, ${modeArg})">Re-Attempt</button>
     </div>
@@ -3304,6 +3309,10 @@ document.addEventListener("keydown", e => {
   else if (e.key === "ArrowLeft" && current > 0) renderQuestion(current - 1);
 });
 
+window.addEventListener("storage", () => { if (window.LWA) LWA.applyStoredTheme(); });
+window.addEventListener("message", (ev) => {
+  if (ev?.data?.type === "lwa_theme_sync" && window.LWA) LWA.applyStoredTheme();
+});
 window.addEventListener("DOMContentLoaded", initDynamicHome);
 </script>
 </body>

@@ -55,6 +55,11 @@
     document.documentElement.classList.toggle("dark", next === "dark");
     updateThemeButtons(next);
     refreshWatermarks();
+    try {
+      document.querySelectorAll("iframe").forEach((f) => {
+        try { f.contentWindow?.postMessage({ type: "lwa_theme_sync" }, "*"); } catch {}
+      });
+    } catch {}
     return next;
   }
 

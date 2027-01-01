@@ -357,14 +357,17 @@
       margin: 18px auto 38px; padding: 0 16px; display: none; flex-direction: column; gap: 16px;
     }
     .admin-nav {
-      display: flex; gap: 8px; flex-wrap: wrap; background: var(--surface);
-      padding: 8px; border-radius: 14px; border: 1.5px solid var(--border);
+      display: flex; gap: 6px; flex-wrap: nowrap; overflow-x: auto; white-space: nowrap;
+      scrollbar-width: none; background: var(--surface);
+      padding: 7px 8px; border-radius: 14px; border: 1.5px solid var(--border);
       box-shadow: 0 4px 14px rgba(15, 23, 42, 0.04);
     }
+    .admin-nav::-webkit-scrollbar { display: none; }
     .admin-nav-btn {
-      padding: 9px 14px; border-radius: 10px; border: 1px solid transparent;
-      background: transparent; color: var(--muted); font-weight: 700; font-size: 0.86rem;
-      cursor: pointer; display: inline-flex; align-items: center; gap: 6px; transition: 0.14s ease;
+      padding: 8px 11px; border-radius: 10px; border: 1px solid transparent;
+      background: transparent; color: var(--muted); font-weight: 700; font-size: 0.82rem;
+      cursor: pointer; display: inline-flex; align-items: center; gap: 5px; transition: 0.14s ease;
+      white-space: nowrap; flex-shrink: 0;
     }
     .admin-nav-btn:hover { background: var(--surface-soft); color: var(--text); }
     .admin-nav-btn.active { background: #0d9488; color: #fff; }
@@ -589,6 +592,7 @@
       <button class="admin-nav-btn" data-atab="batches" onclick="switchAdminTab('batches')">Batches <span class="nav-count" id="navCountBatches">0</span></button>
       <button class="admin-nav-btn" data-atab="visitors" onclick="switchAdminTab('visitors')">Visitors <span class="nav-count" id="navCountVisitors">0</span></button>
       <button class="admin-nav-btn" data-atab="tests" onclick="switchAdminTab('tests')">Test Console <span class="nav-count" id="navCountTests">0</span></button>
+      <button class="admin-nav-btn" data-atab="topics" onclick="switchAdminTab('topics')">Practice Topics</button>
       <button class="admin-nav-btn" data-atab="library" onclick="switchAdminTab('library')">Library <span class="nav-count" id="navCountLibrary">0</span></button>
       <button class="admin-nav-btn" data-atab="performance" onclick="switchAdminTab('performance')">Performance & Ranks</button>
     </nav>
@@ -800,6 +804,7 @@
 
       <div class="sub-tabs">
         <button class="sub-tab active" id="perfSubStudents" onclick="switchPerfView('students')">By Student</button>
+        <button class="sub-tab" id="perfSubGlossary" onclick="switchPerfView('glossary')">Exam Practice Report</button>
         <button class="sub-tab" id="perfSubLeaderboards" onclick="switchPerfView('leaderboards')">By Test Leaderboard</button>
       </div>
 
@@ -810,6 +815,22 @@
         <ul class="list" id="perfStudentsList"><li class="empty-msg">Loading students...</li></ul>
       </div>
 
+      <div id="perfGlossaryView" style="display:none;">
+        <div class="stats-grid" style="margin-bottom:14px;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));">
+          <div class="stat-box"><strong id="glossKpiStudents">0</strong><span>Active Students</span></div>
+          <div class="stat-box"><strong id="glossKpiAttempts">0</strong><span>Total Attempts</span></div>
+          <div class="stat-box"><strong id="glossKpiRows">0</strong><span>Topic Rows</span></div>
+        </div>
+        <div class="toolbar" style="flex-wrap:wrap;">
+          <input type="search" class="input" id="glossRepSearch" style="min-width:200px;" placeholder="Search student, email, or topic..." oninput="renderGlossaryReport()" />
+          <label style="font-size:0.78rem;color:var(--muted);font-weight:700;display:flex;align-items:center;gap:5px;">From <input type="date" class="input" id="glossDateFrom" onchange="renderGlossaryReport()" /></label>
+          <label style="font-size:0.78rem;color:var(--muted);font-weight:700;display:flex;align-items:center;gap:5px;">To <input type="date" class="input" id="glossDateTo" onchange="renderGlossaryReport()" /></label>
+          <button class="btn btn-sm btn-outline" onclick="loadGlossaryReportData(true)">↻ Reload</button>
+          <button class="btn btn-sm btn-teal" onclick="exportGlossaryReportExcel()">Export to Excel</button>
+        </div>
+        <div id="glossReportWrap"><div class="empty-msg">Open this tab to load Exam Practice activity.</div></div>
+      </div>
+
       <div id="perfLeaderboardsView" style="display:none;">
         <div class="toolbar">
           <select class="select" id="lbTestSelect" style="flex:1; min-width:240px;" onchange="loadAdminLeaderboard()"></select>
@@ -817,6 +838,35 @@
           <button class="btn btn-sm btn-outline" onclick="exportLeaderboardCSV()">Export CSV</button>
         </div>
         <div id="adminLeaderboardWrap"><div class="empty-msg">Select a test to view leaderboard rankings.</div></div>
+      </div>
+    </div>
+
+    <!-- TAB: Practice Topics Control (Pause / Deactivate Individual or All) -->
+    <div class="admin-panel" id="atab-topics" style="display:none;">
+      <div class="section-head" style="display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap;">
+        <div>
+          <h2>Practice Exam Topics Control</h2>
+          <p>Pause or activate individual Practice Exam topics, RBI Glossary letters (A–Z), or all topics at once.</p>
+        </div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;">
+          <button class="btn btn-sm btn-danger-soft" onclick="setAllTopicsPaused(true)">⏸ Pause All</button>
+          <button class="btn btn-sm btn-success" onclick="setAllTopicsPaused(false)">▶ Activate All</button>
+        </div>
+      </div>
+      <div id="topicsStatusBanner" class="status-msg" style="display:none;margin-bottom:12px;padding:10px 14px;border-radius:10px;background:var(--danger-tint);border:1px solid rgba(220,38,38,0.35);color:var(--danger);font-weight:700;"></div>
+      <div style="background:var(--surface-soft);border:1.5px solid var(--border);border-radius:14px;padding:14px;margin-bottom:14px;">
+        <h3 style="color:var(--teal-dark);font-size:0.96rem;margin-bottom:10px;">Practice Exam Topics</h3>
+        <div id="adminPracticeTopicsList" class="test-cards-grid"></div>
+      </div>
+      <div style="background:var(--surface-soft);border:1.5px solid var(--border);border-radius:14px;padding:14px;">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:10px;">
+          <h3 style="color:var(--teal-dark);font-size:0.96rem;margin:0;">RBI Glossary Letters (A–Z)</h3>
+          <div style="display:flex;gap:6px;">
+            <button class="btn btn-xs btn-danger-soft" onclick="setAllGlossaryLetters(false)">Pause A–Z</button>
+            <button class="btn btn-xs btn-success" onclick="setAllGlossaryLetters(true)">Activate A–Z</button>
+          </div>
+        </div>
+        <div id="adminGlossaryLettersGrid" class="az-grid"></div>
       </div>
     </div>
 
@@ -1119,7 +1169,11 @@
             active: true, photoBase64: "", notes: "Strong in English synonyms", balance: 95,
             deviceId: "", lastLogin: new Date(Date.now() - 3600000 * 6).toLocaleString(),
             transactions: [{ type: "credit", points: 100, note: "Batch Credit", balanceAfter: 100, createdAt: new Date(Date.now() - 86400000 * 5).toLocaleString() }],
-            attempts: [{ id: "att_2", testId: "rajbhasha_set_1", testTitle: "Rajbhasha Act & Rules Test", examCategory: "live_mock", score: 38, maxMarks: 40, accuracy: 95, correct: 19, wrong: 1, unattempted: 0, dateTimeText: new Date(Date.now() - 3600000 * 12).toLocaleString(), questions: [] }]
+            attempts: [
+              { id: "att_2", testId: "rajbhasha_set_1", testTitle: "Rajbhasha Act & Rules Test", examCategory: "live_mock", score: 38, maxMarks: 40, accuracy: 95, correct: 19, wrong: 1, unattempted: 0, dateTimeText: new Date(Date.now() - 3600000 * 12).toLocaleString(), submittedAt: new Date(Date.now() - 3600000 * 12).toISOString(), questions: [] },
+              { id: "att_g1", testId: "rbi_glossary_a_s1_l1", testTitle: "Set 1 (Words 1–50) • Level 1", topic: "RBI Glossary", letter: "A", setNumber: 1, levelNumber: 1, mode: "test", examCategory: "rbi_glossary", score: 86, maxMarks: 100, accuracy: 86, correct: 43, wrong: 7, unattempted: 0, dateTimeText: new Date(Date.now() - 86400000 * 2).toLocaleString(), submittedAt: new Date(Date.now() - 86400000 * 2).toISOString(), questions: [] },
+              { id: "att_g2", testId: "rbi_glossary_a_s1_l1", testTitle: "Set 1 (Words 1–50) • Level 1", topic: "RBI Glossary", letter: "A", setNumber: 1, levelNumber: 1, mode: "quiz", examCategory: "rbi_glossary", score: 94, maxMarks: 100, accuracy: 94, correct: 47, wrong: 3, unattempted: 0, dateTimeText: new Date(Date.now() - 3600000 * 5).toLocaleString(), submittedAt: new Date(Date.now() - 3600000 * 5).toISOString(), questions: [] }
+            ]
           },
           {
             email: "rohit.kumar@gmail.com", uid: "demo_uid_3", name: "Rohit Kumar",
@@ -1396,7 +1450,7 @@
         hub.innerHTML = `
           <div class="exp-hub-head">
             <h2>Rajbhasha — RBI Glossary (A–Z)</h2>
-            <p>Letter <strong>A</strong> is open to explore (298 words • 6 sets). Letters <strong>B–Z</strong> are locked — log in as a student to unlock all letters.</p>
+            <p>Letter <strong>A</strong> is open to explore. Letters <strong>B–Z</strong> are locked — log in as a student to unlock all letters.</p>
           </div>
           ${buildExploreAZGrid("rajbhasha", "rajbhasha_letter_a")}`;
         renderExploreTestsFor("rajbhasha");
@@ -1413,8 +1467,8 @@
         frameWrap.style.display = "block";
         const frame = document.getElementById("overviewFrame");
         frame.title = "RBI Glossary — Letter A";
-        if (frame.getAttribute("src") !== "rbi_glossary_a.html?v=3") {
-          frame.src = "rbi_glossary_a.html?v=3";
+        if (frame.getAttribute("src") !== "rbi_glossary_a.html?v=4") {
+          frame.src = "rbi_glossary_a.html?v=4";
         }
         return;
       }
@@ -1427,7 +1481,7 @@
         hub.innerHTML = `
           <div class="exp-hub-head">
             <h2>RBI Glossary (A–Z)</h2>
-            <p>Letter <strong>A</strong> is open to explore (298 words • 6 sets). Letters <strong>B–Z</strong> are locked — log in as a student to unlock all letters.</p>
+            <p>Letter <strong>A</strong> is open to explore. Letters <strong>B–Z</strong> are locked — log in as a student to unlock all letters.</p>
           </div>
           ${buildExploreAZGrid("rbi_glossary", "rbi_letter_a")}`;
         renderExploreTestsFor("glossary");
@@ -1444,8 +1498,8 @@
         frameWrap.style.display = "block";
         const frame = document.getElementById("overviewFrame");
         frame.title = "RBI Glossary — Letter A";
-        if (frame.getAttribute("src") !== "rbi_glossary_a.html?v=3") {
-          frame.src = "rbi_glossary_a.html?v=3";
+        if (frame.getAttribute("src") !== "rbi_glossary_a.html?v=4") {
+          frame.src = "rbi_glossary_a.html?v=4";
         }
         return;
       }
@@ -1656,16 +1710,18 @@
 
     window.switchAdminTab = (tab) => {
       document.querySelectorAll(".admin-nav-btn").forEach(b => b.classList.toggle("active", b.dataset.atab === tab));
-      ["overview", "students", "batches", "visitors", "tests", "library", "performance"].forEach(t => {
-        document.getElementById("atab-" + t).style.display = t === tab ? "block" : "none";
+      ["overview", "students", "batches", "visitors", "tests", "topics", "library", "performance"].forEach(t => {
+        const panel = document.getElementById("atab-" + t);
+        if (panel) panel.style.display = t === tab ? "block" : "none";
       });
       if (tab === "batches") renderBatches();
+      if (tab === "topics") loadAdminPracticeTopics();
       if (tab === "library") { renderLibBatchCheckboxes(); renderAdminLibrary(); }
       if (tab === "performance") { populateLeaderboardDropdown(); renderPerfStudents(); }
     };
 
     window.refreshAllAdminData = async () => {
-      await Promise.allSettled([loadBatches(), loadStudents(), loadVisitors(visitorViewMode === "logs"), loadTests(), loadNotifications(), loadLibrary()]);
+      await Promise.allSettled([loadBatches(), loadStudents(), loadVisitors(visitorViewMode === "logs"), loadTests(), loadNotifications(), loadLibrary(), loadAdminPracticeTopics()]);
       updateKPIs();
       populateLeaderboardDropdown();
       renderPerfStudents();
@@ -2684,13 +2740,298 @@
       } catch (err) { alert("JSON error: " + err.message); } finally { e.target.value = ""; }
     };
 
+    // ---- Practice Topics Control (Pause / Deactivate Individual or All) ----
+    let adminPracticeTopics = { pauseAll: false, topics: {}, letters: {} };
+
+    function getAdminPracticeTopicDefs() {
+      const defs = [
+        { key: "rbi_glossary", label: "RBI Glossary (A–Z)" },
+        { key: "vocab_set_1", label: "Vocabulary Mock 01" },
+        { key: "typing_practice", label: "Mangal Typing Drill" }
+      ];
+      testsData.forEach(t => {
+        if (t.status === "live" && LWA.getTestPlacements(t).practice && !defs.some(d => d.key === t.id)) {
+          defs.push({ key: t.id, label: t.title || t.id });
+        }
+      });
+      return defs;
+    }
+
+    async function loadAdminPracticeTopics() {
+      if (offlineAdminMode) {
+        const s = getDemoStore();
+        adminPracticeTopics = s.practiceTopics
+          ? { pauseAll: Boolean(s.practiceTopics.pauseAll), topics: { ...(s.practiceTopics.topics || {}) }, letters: { ...(s.practiceTopics.letters || {}) } }
+          : { pauseAll: false, topics: {}, letters: {} };
+      } else {
+        try {
+          const snap = await getDoc(doc(db, "settings", "practice_topics"));
+          if (snap.exists()) {
+            const d = snap.data() || {};
+            adminPracticeTopics = { pauseAll: Boolean(d.pauseAll), topics: { ...(d.topics || {}) }, letters: { ...(d.letters || {}) } };
+          } else {
+            adminPracticeTopics = { pauseAll: false, topics: {}, letters: {} };
+          }
+        } catch (err) {
+          console.warn("Load practice topics:", err.message);
+        }
+      }
+      renderAdminPracticeTopics();
+    }
+
+    async function saveAdminPracticeTopics(msg) {
+      if (offlineAdminMode) {
+        const store = getDemoStore();
+        store.practiceTopics = adminPracticeTopics;
+        saveDemoStore(store);
+      } else {
+        await setDoc(doc(db, "settings", "practice_topics"), {
+          pauseAll: Boolean(adminPracticeTopics.pauseAll),
+          topics: adminPracticeTopics.topics || {},
+          letters: adminPracticeTopics.letters || {},
+          updatedAt: serverTimestamp()
+        }, { merge: true });
+      }
+      renderAdminPracticeTopics();
+      showToast(msg || "Practice topic settings saved!");
+    }
+
+    function renderAdminPracticeTopics() {
+      const banner = document.getElementById("topicsStatusBanner");
+      if (banner) {
+        if (adminPracticeTopics.pauseAll) {
+          banner.textContent = "All Practice Exam topics and RBI Glossary letters are currently PAUSED for students.";
+          banner.className = "status-msg err";
+          banner.style.display = "block";
+        } else {
+          banner.style.display = "none";
+        }
+      }
+      const listEl = document.getElementById("adminPracticeTopicsList");
+      if (listEl) {
+        listEl.innerHTML = getAdminPracticeTopicDefs().map(d => {
+          const active = !adminPracticeTopics.pauseAll && adminPracticeTopics.topics?.[d.key] !== false;
+          return `
+            <div class="test-item-card" style="border-top-color:${active ? "var(--teal)" : "var(--muted)"};opacity:${active ? "1" : "0.72"};">
+              <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
+                <strong style="color:var(--text);">${esc(d.label)}</strong>
+                <span class="badge ${active ? "badge-teal" : "badge-paid"}">${active ? "Active" : "Paused"}</span>
+              </div>
+              <div style="margin-top:8px;">
+                <button class="btn btn-xs ${active ? "btn-danger-soft" : "btn-success"}" onclick="toggleTopicActive('${jsAttr(d.key)}')">
+                  ${active ? "⏸ Pause Topic" : "▶ Activate Topic"}
+                </button>
+              </div>
+            </div>`;
+        }).join("");
+      }
+      const azEl = document.getElementById("adminGlossaryLettersGrid");
+      if (azEl) {
+        const letters = "ABCDEFGHIJKLMNOPQRSTUVWXYZ".split("");
+        azEl.innerHTML = letters.map(ch => {
+          const active = !adminPracticeTopics.pauseAll && adminPracticeTopics.topics?.rbi_glossary !== false && adminPracticeTopics.letters?.[ch] !== false;
+          return `
+            <button type="button" class="az-btn ${active ? "unlocked" : "locked"}" onclick="toggleGlossaryLetterActive('${ch}')" title="Click to ${active ? "pause" : "activate"} Letter ${ch}">
+              <span>${ch}</span>
+              <small>${active ? "Active" : "Paused"}</small>
+            </button>`;
+        }).join("");
+      }
+    }
+
+    window.setAllTopicsPaused = async (pause) => {
+      adminPracticeTopics.pauseAll = Boolean(pause);
+      if (!pause) {
+        adminPracticeTopics.topics = {};
+        adminPracticeTopics.letters = {};
+      }
+      await saveAdminPracticeTopics(pause ? "All Practice Exam topics paused!" : "All Practice Exam topics activated!");
+    };
+
+    window.toggleTopicActive = async (key) => {
+      if (adminPracticeTopics.pauseAll) {
+        adminPracticeTopics.pauseAll = false;
+        getAdminPracticeTopicDefs().forEach(d => { adminPracticeTopics.topics[d.key] = false; });
+        adminPracticeTopics.topics[key] = true;
+      } else {
+        const cur = adminPracticeTopics.topics?.[key] !== false;
+        adminPracticeTopics.topics[key] = !cur;
+      }
+      await saveAdminPracticeTopics("Topic status updated!");
+    };
+
+    window.setAllGlossaryLetters = async (activate) => {
+      if (activate) adminPracticeTopics.pauseAll = false;
+      "ABCDEFGHIJKLMNOPQRSTUVWXYZ".split("").forEach(ch => { adminPracticeTopics.letters[ch] = Boolean(activate); });
+      await saveAdminPracticeTopics(activate ? "All A–Z letters activated!" : "All A–Z letters paused!");
+    };
+
+    window.toggleGlossaryLetterActive = async (ch) => {
+      if (adminPracticeTopics.pauseAll) {
+        adminPracticeTopics.pauseAll = false;
+        "ABCDEFGHIJKLMNOPQRSTUVWXYZ".split("").forEach(l => { adminPracticeTopics.letters[l] = false; });
+        adminPracticeTopics.letters[ch] = true;
+      } else {
+        const cur = adminPracticeTopics.letters?.[ch] !== false;
+        adminPracticeTopics.letters[ch] = !cur;
+      }
+      await saveAdminPracticeTopics(`Letter ${ch} updated!`);
+    };
+
+    // ---- RBI Glossary Practice Report + Export to Excel (.csv with UTF-8 BOM) ----
+    let glossaryReportRaw = [];
+    let glossaryReportRows = [];
+    let glossaryReportLoaded = false;
+
+    function toDateObj(val) {
+      if (!val) return null;
+      if (typeof val.toDate === "function") return val.toDate();
+      const d = new Date(val);
+      return Number.isNaN(d.getTime()) ? null : d;
+    }
+
+    window.loadGlossaryReportData = async (force = false) => {
+      const wrap = document.getElementById("glossReportWrap");
+      if (glossaryReportLoaded && !force) { renderGlossaryReport(); return; }
+      if (wrap) wrap.innerHTML = `<div class="empty-msg">Loading exam practice attempts...</div>`;
+      glossaryReportRaw = [];
+      const isPracticeAttempt = (a) => a.examCategory === "rbi_glossary" || String(a.testId || "").startsWith("rbi_glossary_") || LWA.inferExamCategory(a) !== "live_mock";
+      if (offlineAdminMode) {
+        (getDemoStore().students || []).forEach(s => {
+          (s.attempts || []).forEach(a => {
+            if (isPracticeAttempt(a)) {
+              glossaryReportRaw.push({
+                ...a,
+                studentName: s.name || s.email,
+                studentEmail: s.email,
+                enrollmentNo: s.enrollmentNo || ""
+              });
+            }
+          });
+        });
+      } else {
+        const results = await Promise.allSettled(
+          studentsData.map(async s => {
+            const snap = await getDocs(collection(db, "student_attempts", s.email, "records"));
+            const arr = [];
+            snap.forEach(d => {
+              const a = d.data() || {};
+              if (isPracticeAttempt(a)) {
+                arr.push({ id: d.id, ...a, studentName: s.name || s.email, studentEmail: s.email, enrollmentNo: s.enrollmentNo || "" });
+              }
+            });
+            return arr;
+          })
+        );
+        results.forEach(r => { if (r.status === "fulfilled") glossaryReportRaw.push(...r.value); });
+      }
+      glossaryReportLoaded = true;
+      renderGlossaryReport();
+    };
+
+    window.renderGlossaryReport = () => {
+      const wrap = document.getElementById("glossReportWrap");
+      if (!wrap) return;
+      const q = (document.getElementById("glossRepSearch")?.value || "").toLowerCase().trim();
+      const fromVal = document.getElementById("glossDateFrom")?.value || "";
+      const toVal = document.getElementById("glossDateTo")?.value || "";
+      const fromTs = fromVal ? new Date(`${fromVal}T00:00:00`).getTime() : null;
+      const toTs = toVal ? new Date(`${toVal}T23:59:59.999`).getTime() : null;
+
+      const filtered = glossaryReportRaw.filter(a => {
+        const dt = toDateObj(a.submittedAt || a.submittedAtIso || a.dateTimeText);
+        if (fromTs && (!dt || dt.getTime() < fromTs)) return false;
+        if (toTs && (!dt || dt.getTime() > toTs)) return false;
+        if (q) {
+          const hay = `${a.studentName || ""} ${a.studentEmail || ""} ${a.enrollmentNo || ""} ${a.testTitle || ""} ${a.topic || ""}`.toLowerCase();
+          if (!hay.includes(q)) return false;
+        }
+        return true;
+      });
+
+      const groups = new Map();
+      const activeEmails = new Set();
+      filtered.forEach(a => {
+        activeEmails.add(String(a.studentEmail || "").toLowerCase());
+        const key = `${String(a.studentEmail || "").toLowerCase()}||${a.testTitle || a.testId || "Practice"}`;
+        const dt = toDateObj(a.submittedAt || a.submittedAtIso || a.dateTimeText);
+        const ts = dt ? dt.getTime() : 0;
+        if (!groups.has(key)) {
+          groups.set(key, {
+            studentName: a.studentName || a.studentEmail,
+            studentEmail: a.studentEmail || "",
+            enrollmentNo: a.enrollmentNo || "—",
+            testTitle: a.testTitle || a.testId || "Practice Exam",
+            attempts: 0,
+            bestScore: 0,
+            maxMarks: Number(a.maxMarks || 0),
+            bestAccuracy: 0,
+            firstTs: ts || Infinity,
+            lastTs: ts || 0
+          });
+        }
+        const g = groups.get(key);
+        g.attempts++;
+        if (Number(a.score || 0) >= g.bestScore) g.bestScore = Number(a.score || 0);
+        if (Number(a.maxMarks || 0) > g.maxMarks) g.maxMarks = Number(a.maxMarks || 0);
+        if (Number(a.accuracy || 0) >= g.bestAccuracy) g.bestAccuracy = Number(a.accuracy || 0);
+        if (ts && ts < g.firstTs) g.firstTs = ts;
+        if (ts && ts > g.lastTs) g.lastTs = ts;
+      });
+
+      glossaryReportRows = Array.from(groups.values()).sort((a, b) => (b.lastTs - a.lastTs) || (b.attempts - a.attempts));
+      document.getElementById("glossKpiStudents").textContent = String(activeEmails.size);
+      document.getElementById("glossKpiAttempts").textContent = String(filtered.length);
+      document.getElementById("glossKpiRows").textContent = String(glossaryReportRows.length);
+
+      if (!glossaryReportRows.length) {
+        wrap.innerHTML = `<div class="empty-msg">No exam practice attempts found for the selected filters.</div>`;
+        return;
+      }
+
+      const fmtTs = (ts) => (!ts || ts === Infinity) ? "—" : new Date(ts).toLocaleString();
+      wrap.innerHTML = `<div class="table-wrap"><table>
+        <thead><tr><th>Student</th><th>Enrollment</th><th>Topic / Set / Level</th><th>Attempts</th><th>Best Score</th><th>Best Acc.</th><th>First Attempt</th><th>Last Attempt</th></tr></thead>
+        <tbody>${glossaryReportRows.map(r => `
+          <tr>
+            <td><strong>${esc(r.studentName)}</strong><div style="font-size:0.75rem;color:var(--muted);">${esc(r.studentEmail)}</div></td>
+            <td>${esc(r.enrollmentNo)}</td>
+            <td>${esc(r.testTitle)}</td>
+            <td><span class="badge badge-teal">${r.attempts}</span></td>
+            <td><strong>${r.bestScore}${r.maxMarks ? `/${r.maxMarks}` : ""}</strong></td>
+            <td>${r.bestAccuracy}%</td>
+            <td style="font-size:0.78rem;">${esc(fmtTs(r.firstTs))}</td>
+            <td style="font-size:0.78rem;">${esc(fmtTs(r.lastTs))}</td>
+          </tr>`).join("")}
+        </tbody></table></div>`;
+    };
+
+    window.exportGlossaryReportExcel = () => {
+      const fromVal = document.getElementById("glossDateFrom")?.value || "All";
+      const toVal = document.getElementById("glossDateTo")?.value || "All";
+      const headers = ["Student Name", "Email", "Enrollment No", "Topic / Set / Level", "Attempts Count", "Best Score", "Max Marks", "Best Accuracy (%)", "First Attempt", "Last Attempt", "Date Range Filter"];
+      const fmtTs = (ts) => (!ts || ts === Infinity) ? "" : new Date(ts).toLocaleString();
+      const lines = glossaryReportRows.map(r => [
+        r.studentName, r.studentEmail, r.enrollmentNo, r.testTitle,
+        r.attempts, r.bestScore, r.maxMarks || "", r.bestAccuracy,
+        fmtTs(r.firstTs), fmtTs(r.lastTs), `${fromVal} to ${toVal}`
+      ].map(csvCell).join(","));
+      const csvContent = "\uFEFF" + [headers.map(csvCell).join(","), ...lines].join("\r\n");
+      downloadFile(`exam_practice_report_${slugify(fromVal)}_${slugify(toVal)}.csv`, csvContent, "text/csv;charset=utf-8");
+      showToast("Excel report downloaded!");
+    };
+
     // ---- Performance, Leaderboards & Admin-Only PDF ----
     window.switchPerfView = (mode) => {
       perfViewMode = mode;
       document.getElementById("perfSubStudents").classList.toggle("active", mode === "students");
+      document.getElementById("perfSubGlossary")?.classList.toggle("active", mode === "glossary");
       document.getElementById("perfSubLeaderboards").classList.toggle("active", mode === "leaderboards");
       document.getElementById("perfStudentsView").style.display = mode === "students" ? "block" : "none";
+      const gv = document.getElementById("perfGlossaryView");
+      if (gv) gv.style.display = mode === "glossary" ? "block" : "none";
       document.getElementById("perfLeaderboardsView").style.display = mode === "leaderboards" ? "block" : "none";
+      if (mode === "glossary") loadGlossaryReportData();
       if (mode === "leaderboards") loadAdminLeaderboard();
     };
 
@@ -2788,7 +3129,8 @@
         </div>
         <div id="itab-attempts">
           ${attempts.length ? `<ul class="list">${attempts.map(a => {
-            const cat = LWA.inferExamCategory(a) === "live_mock" ? "Live Mock" : "Practice";
+            const isGloss = a.examCategory === "rbi_glossary" || String(a.testId || "").startsWith("rbi_glossary_");
+            const cat = isGloss ? "RBI Glossary" : (LWA.inferExamCategory(a) === "live_mock" ? "Live Exam" : "Practice");
             return `<li class="list-item">
               <div><strong>${esc(a.testTitle || a.testId)}</strong> <span class="badge badge-blue">${cat}</span>
               <div style="font-size:0.8rem;color:var(--muted);">Score: <strong>${a.score ?? 0}</strong> • Acc: <strong>${a.accuracy ?? 0}%</strong> • ${esc(fmtDate(a.submittedAt || a.dateTimeText))}</div></div>
