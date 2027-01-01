@@ -164,9 +164,9 @@
         if (!map.has(name)) map.set(name, { name, total: 0, correct: 0, wrong: 0, unattempted: 0, score: 0, maxMarks: 0 });
         const b = map.get(name);
         b.total++;
-        if (q.status === "correct") { b.correct++; b.score += Number(q.awarded ?? 1); b.maxMarks += Number(q.awarded ?? 1); }
-        else if (q.status === "wrong") { b.wrong++; b.score += Number(q.awarded ?? 0); b.maxMarks += 1; }
-        else { b.unattempted++; b.maxMarks += 1; }
+        if (q.status === "correct") { b.correct++; b.score += Number(q.awarded ?? 1); b.maxMarks += Number(q.positiveMarks ?? q.awarded ?? 1); }
+        else if (q.status === "wrong") { b.wrong++; b.score += Number(q.awarded ?? 0); b.maxMarks += Number(q.positiveMarks ?? 1); }
+        else { b.unattempted++; b.maxMarks += Number(q.positiveMarks ?? 1); }
       });
       return Array.from(map.values()).map((b) => {
         const att = b.correct + b.wrong;

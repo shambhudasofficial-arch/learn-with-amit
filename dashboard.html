@@ -313,6 +313,37 @@
       background: rgba(14, 165, 233, 0.09); border: 1px solid rgba(14, 165, 233, 0.25);
       border-left: 4px solid var(--teal); font-size: 0.91rem; line-height: 1.55; color: var(--text);
     }
+
+    /* Unlocked RBI Glossary A–Z Grid (My Exams > Practice Exams) */
+    .az-panel-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; margin-bottom: 12px; }
+    .az-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(72px, 1fr)); gap: 9px; margin-top: 10px; }
+    .az-btn {
+      background: var(--surface-soft); border: 1.5px solid var(--border); border-top: 3px solid var(--teal);
+      border-radius: 12px; padding: 14px 8px; display: flex; flex-direction: column; align-items: center;
+      justify-content: center; gap: 3px; cursor: pointer; transition: 0.14s ease;
+      color: var(--teal-dark); font-weight: 900; font-size: 1.25rem;
+    }
+    .az-btn:hover { background: var(--teal-tint); border-color: var(--teal); transform: translateY(-2px); box-shadow: 0 6px 14px rgba(13,148,136,0.16); }
+    .az-btn.ready { background: var(--teal-tint); border-color: var(--teal); }
+    .az-btn small { font-size: 0.65rem; font-weight: 700; text-transform: uppercase; color: var(--muted); letter-spacing: 0.02em; }
+    .az-btn.ready small { color: var(--teal-dark); }
+    .az-notice {
+      display: none; margin-top: 12px; padding: 10px 14px; border-radius: 10px;
+      background: var(--teal-tint); border: 1px solid rgba(13,148,136,0.35);
+      color: var(--teal-dark); font-size: 0.85rem; font-weight: 700;
+    }
+    .glossary-overlay {
+      position: fixed; inset: 0; z-index: 160; background: var(--bg);
+      display: none; flex-direction: column;
+    }
+    .glossary-overlay.open { display: flex; }
+    .glossary-overlay-bar {
+      background: var(--surface); border-bottom: 1.5px solid var(--border);
+      padding: 6px 14px; display: flex; align-items: center; justify-content: space-between;
+      gap: 10px; flex-wrap: nowrap; min-height: 42px;
+    }
+    .glossary-overlay.fullscreen-quiz .glossary-overlay-bar { display: none !important; }
+    .glossary-overlay iframe { flex: 1; width: 100%; border: none; background: var(--bg); }
     .rs-expl-title { font-weight: 800; color: var(--teal-dark); margin-bottom: 6px; display: block; }
     body.dark .rs-expl { background: rgba(45, 212, 191, 0.09); border-color: rgba(45, 212, 191, 0.26); border-left-color: var(--teal); }
     body.dark .rs-opt.is-correct { background: rgba(34, 197, 94, 0.16); border-color: #22c55e; }
@@ -482,11 +513,22 @@
     <!-- TAB 2: My Exams (Live Mocks + Practice Exams) -->
     <section class="card" id="tab-exams" style="display:none;">
       <h2>My Exams</h2>
-      <div class="sub-tabs">
+      <div class="sub-tabs" id="examSubTabs">
         <button class="sub-tab active" id="exCatLive" onclick="switchExamCat('live_mock')">Live Mocks <span class="tab-pill" id="cntLiveMocks">0</span></button>
         <button class="sub-tab" id="exCatPractice" onclick="switchExamCat('practice')">Practice Exams <span class="tab-pill" id="cntPractice">0</span></button>
       </div>
       <div class="tests-grid" id="testsGrid"></div>
+      <div id="rbiGlossaryAZView" style="display:none;">
+        <div class="az-panel-head">
+          <div>
+            <h3 style="color:var(--teal-dark);margin:0;">RBI Glossary (A–Z)</h3>
+            <p class="muted-note" style="margin:2px 0 0;">All letters A–Z are unlocked for students. Click <strong>A</strong> to open Reading Mode &amp; 6 practice sets.</p>
+          </div>
+          <button class="btn btn-sm" onclick="closeRbiGlossaryAZ()">← Back to Practice Exams</button>
+        </div>
+        <div class="az-grid" id="stuRbiAzGrid"></div>
+        <div class="az-notice" id="stuRbiAzNotice"></div>
+      </div>
     </section>
 
     <!-- TAB 3: Results (Two Buttons: Live Mocks & Practice Exams) -->
@@ -610,6 +652,16 @@
   <div class="result-overlay" id="resultOverlay">
     <div class="result-watermark-layer" id="resultWatermarkLayer"></div>
     <div class="result-inner" id="resultOverlayBody"></div>
+  </div>
+
+  <!-- Fullscreen-Capable RBI Glossary Viewer Overlay -->
+  <div class="glossary-overlay" id="glossaryModalOverlay">
+    <div class="glossary-overlay-bar">
+      <button class="btn btn-sm" onclick="closeGlossaryOverlay()">← Back to RBI Glossary (A–Z)</button>
+      <strong style="color:var(--teal-dark);font-size:0.9rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;" id="glossaryOverlayTitle">RBI Glossary — Letter A</strong>
+      <button class="btn btn-sm" data-theme-toggle="1" data-theme-icon-only="1" onclick="LWA.toggleTheme()" aria-label="Toggle theme"></button>
+    </div>
+    <iframe id="glossaryFrame" src="about:blank" title="RBI Glossary — Letter A"></iframe>
   </div>
 
   <!-- Leaderboard Modal -->
@@ -839,8 +891,83 @@
       currentExamCat = cat;
       document.getElementById("exCatLive").classList.toggle("active", cat === "live_mock");
       document.getElementById("exCatPractice").classList.toggle("active", cat === "practice");
+      const azView = document.getElementById("rbiGlossaryAZView");
+      const grid = document.getElementById("testsGrid");
+      const subTabs = document.getElementById("examSubTabs");
+      if (azView) azView.style.display = "none";
+      if (grid) grid.style.display = "";
+      if (subTabs) subTabs.style.display = "";
       renderTests();
     };
+
+    window.openRbiGlossaryAZ = () => {
+      const azView = document.getElementById("rbiGlossaryAZView");
+      const azGrid = document.getElementById("stuRbiAzGrid");
+      const azNotice = document.getElementById("stuRbiAzNotice");
+      const grid = document.getElementById("testsGrid");
+      const subTabs = document.getElementById("examSubTabs");
+      if (!azView || !azGrid) return;
+      if (grid) grid.style.display = "none";
+      if (subTabs) subTabs.style.display = "none";
+      azView.style.display = "block";
+      if (azNotice) azNotice.style.display = "none";
+      const letters = "ABCDEFGHIJKLMNOPQRSTUVWXYZ".split("");
+      azGrid.innerHTML = letters.map(ch => `
+        <button type="button" class="az-btn ${ch === "A" ? "ready" : ""}" onclick="openGlossaryLetter('${ch}')" aria-label="Letter ${ch}">
+          <span>${ch}</span>
+          <small>${ch === "A" ? "Open" : "Soon"}</small>
+        </button>
+      `).join("");
+    };
+
+    window.closeRbiGlossaryAZ = () => {
+      const azView = document.getElementById("rbiGlossaryAZView");
+      const grid = document.getElementById("testsGrid");
+      const subTabs = document.getElementById("examSubTabs");
+      if (azView) azView.style.display = "none";
+      if (grid) grid.style.display = "";
+      if (subTabs) subTabs.style.display = "";
+    };
+
+    window.openGlossaryLetter = (ch) => {
+      const notice = document.getElementById("stuRbiAzNotice");
+      if (ch === "A") {
+        if (notice) notice.style.display = "none";
+        const ov = document.getElementById("glossaryModalOverlay");
+        const fr = document.getElementById("glossaryFrame");
+        const title = document.getElementById("glossaryOverlayTitle");
+        if (title) title.textContent = "RBI Glossary — Letter A";
+        if (fr && fr.getAttribute("src") !== "rbi_glossary_a.html") fr.src = "rbi_glossary_a.html";
+        if (ov) {
+          ov.classList.remove("fullscreen-quiz");
+          ov.classList.add("open");
+        }
+        return;
+      }
+      if (notice) {
+        notice.textContent = `Letter ${ch} is unlocked for your student account. Content for Letter ${ch} will be added soon!`;
+        notice.style.display = "block";
+      }
+    };
+
+    window.closeGlossaryOverlay = () => {
+      const ov = document.getElementById("glossaryModalOverlay");
+      if (ov) {
+        ov.classList.remove("fullscreen-quiz");
+        ov.classList.remove("open");
+      }
+    };
+
+    window.addEventListener("message", (ev) => {
+      const data = ev && ev.data;
+      if (!data || typeof data !== "object") return;
+      if (data.type === "lwa_explore_fullscreen") {
+        const ov = document.getElementById("glossaryModalOverlay");
+        if (ov && ov.classList.contains("open")) {
+          ov.classList.toggle("fullscreen-quiz", Boolean(data.active));
+        }
+      }
+    });
 
     // Notifications
     window.toggleNotifPanel = (e) => { e?.stopPropagation(); document.getElementById("notifPanel").classList.toggle("open"); };
@@ -1023,11 +1150,23 @@
 
       const list = currentExamCat === "live_mock" ? liveMocks : practice;
       const grid = document.getElementById("testsGrid");
-      if (!list.length) {
+      const glossaryCard = currentExamCat === "practice" ? `
+        <div class="test-card" style="border-top:4px solid var(--teal);cursor:pointer;" onclick="openRbiGlossaryAZ()">
+          <div class="badges">
+            <span class="badge badge-free">Free</span>
+            <span class="badge badge-lb">A–Z Unlocked</span>
+          </div>
+          <h3 style="font-size:1.06rem;line-height:1.3;color:var(--teal-dark);">RBI Glossary</h3>
+          <p style="color:var(--muted);font-size:0.82rem;">Browse all letters A–Z unlocked. Letter A includes 298 words, Reading Mode &amp; 6 practice sets (Levels 1–3).</p>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:auto;padding-top:4px;">
+            <button type="button" class="btn btn-teal btn-sm" onclick="event.stopPropagation(); openRbiGlossaryAZ();">Open A–Z →</button>
+          </div>
+        </div>` : "";
+      if (!list.length && !glossaryCard) {
         grid.innerHTML = `<p style="color:var(--muted);grid-column:1/-1;padding:12px 0;">No ${currentExamCat === "live_mock" ? "Live Mocks" : "Practice Exams"} assigned to your batch yet.</p>`;
         return;
       }
-      grid.innerHTML = list.map(t => {
+      grid.innerHTML = glossaryCard + list.map(t => {
         const secs = Array.isArray(t.sections) ? t.sections : [];
         const qCount = secs.reduce((sum, s) => sum + ((s.questions || []).length), 0);
         const totalDur = t.totalDurationMinutes || secs.reduce((sum, s) => sum + Number(s.durationMinutes || 0), 0);

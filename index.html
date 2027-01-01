@@ -275,6 +275,81 @@
     .exp-crumb button { border: none; background: transparent; color: var(--teal-dark); font-weight: 800; cursor: pointer; font-size: 0.82rem; padding: 3px 5px; border-radius: 6px; white-space: nowrap; }
     .exp-crumb button:hover { background: var(--teal-tint); }
     .exp-crumb .sep { color: var(--muted); font-weight: 600; }
+    .az-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(78px, 1fr));
+      gap: 10px;
+      margin-top: 8px;
+    }
+    .az-btn {
+      position: relative;
+      background: var(--surface);
+      border: 1.5px solid var(--border);
+      border-radius: 14px;
+      padding: 16px 10px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+      cursor: pointer;
+      transition: 0.15s ease;
+      color: var(--text);
+      font-weight: 900;
+      font-size: 1.35rem;
+      box-shadow: 0 3px 10px rgba(15,23,42,0.04);
+    }
+    .az-btn.unlocked {
+      border-color: var(--teal);
+      border-top: 4px solid var(--teal);
+      color: var(--teal-dark);
+      background: var(--teal-tint);
+    }
+    .az-btn.unlocked:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 8px 20px rgba(13,148,136,0.18);
+    }
+    .az-btn.locked {
+      opacity: 0.62;
+      background: var(--surface-soft);
+      color: var(--muted);
+    }
+    .az-btn.locked:hover {
+      opacity: 0.85;
+      border-color: var(--muted);
+    }
+    .az-btn small {
+      font-size: 0.68rem;
+      font-weight: 700;
+      letter-spacing: 0.02em;
+      text-transform: uppercase;
+      color: var(--muted);
+    }
+    .az-btn.unlocked small { color: var(--teal-dark); }
+    .az-lock-icon {
+      position: absolute;
+      top: 7px;
+      right: 7px;
+      width: 15px;
+      height: 15px;
+      color: var(--muted);
+      stroke: currentColor;
+      fill: none;
+      stroke-width: 2.2;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+    }
+    .az-notice {
+      display: none;
+      margin-top: 14px;
+      padding: 10px 14px;
+      border-radius: 10px;
+      background: var(--warn-tint);
+      border: 1px solid rgba(217,119,6,0.35);
+      color: var(--warn);
+      font-size: 0.85rem;
+      font-weight: 700;
+    }
 
     /* Admin Dashboard */
     #adminDashboard {
@@ -1290,6 +1365,60 @@
         return;
       }
 
+      const buildExploreAZGrid = (sectionLevel, letterALevel) => {
+        const lockSvg = `<svg class="az-lock-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect><path d="M7 11V7a5 5 0 0 1 10 0v4"></path></svg>`;
+        const letters = "ABCDEFGHIJKLMNOPQRSTUVWXYZ".split("");
+        return `
+          <div class="az-grid">
+            ${letters.map((ch) => {
+              const unlocked = ch === "A";
+              if (unlocked) {
+                return `<button type="button" class="az-btn unlocked" onclick="openExploreLevel('${letterALevel}')" aria-label="Letter ${ch} (Unlocked)"><span>${ch}</span><small>Open</small></button>`;
+              }
+              return `<button type="button" class="az-btn locked" onclick="showExploreLockMsg('${ch}')" aria-label="Letter ${ch} (Locked)">${lockSvg}<span>${ch}</span><small>Locked</small></button>`;
+            }).join("")}
+          </div>
+          <div class="az-notice" id="exploreAzNotice"></div>`;
+      };
+
+      window.showExploreLockMsg = (ch) => {
+        const box = document.getElementById("exploreAzNotice");
+        if (!box) return;
+        box.textContent = `Letter ${ch} is locked in Explore the Programs. Log in as a student to access all letters (A–Z).`;
+        box.style.display = "block";
+      };
+
+      if (level === "rajbhasha") {
+        setCrumb([
+          { label: "Explore the Programs", level: "root" },
+          { label: "Rajbhasha", level: "rajbhasha" }
+        ]);
+        hub.innerHTML = `
+          <div class="exp-hub-head">
+            <h2>Rajbhasha — RBI Glossary (A–Z)</h2>
+            <p>Letter <strong>A</strong> is open to explore (298 words • 6 sets). Letters <strong>B–Z</strong> are locked — log in as a student to unlock all letters.</p>
+          </div>
+          ${buildExploreAZGrid("rajbhasha", "rajbhasha_letter_a")}`;
+        renderExploreTestsFor("rajbhasha");
+        return;
+      }
+
+      if (level === "rajbhasha_letter_a") {
+        setCrumb([
+          { label: "Explore the Programs", level: "root" },
+          { label: "Rajbhasha", level: "rajbhasha" },
+          { label: "Letter A", level: "rajbhasha_letter_a" }
+        ]);
+        hub.style.display = "none";
+        frameWrap.style.display = "block";
+        const frame = document.getElementById("overviewFrame");
+        frame.title = "RBI Glossary — Letter A";
+        if (frame.getAttribute("src") !== "rbi_glossary_a.html") {
+          frame.src = "rbi_glossary_a.html";
+        }
+        return;
+      }
+
       if (level === "rbi_glossary") {
         setCrumb([
           { label: "Explore the Programs", level: "root" },
@@ -1297,15 +1426,10 @@
         ]);
         hub.innerHTML = `
           <div class="exp-hub-head">
-            <h2>RBI Glossary</h2>
-            <p>Select a letter to study Hindi translations, explanations &amp; practice levels.</p>
+            <h2>RBI Glossary (A–Z)</h2>
+            <p>Letter <strong>A</strong> is open to explore (298 words • 6 sets). Letters <strong>B–Z</strong> are locked — log in as a student to unlock all letters.</p>
           </div>
-          <div class="exp-hub-grid">
-            <button class="exp-hub-card" onclick="openExploreLevel('rbi_letter_a')">
-              <strong>Letter A</strong>
-              <span>100 Terms • Set 1 &amp; Set 2</span>
-            </button>
-          </div>`;
+          ${buildExploreAZGrid("rbi_glossary", "rbi_letter_a")}`;
         renderExploreTestsFor("glossary");
         return;
       }
@@ -1316,39 +1440,12 @@
           { label: "RBI Glossary", level: "rbi_glossary" },
           { label: "Letter A", level: "rbi_letter_a" }
         ]);
-        hub.innerHTML = `
-          <div class="exp-hub-head">
-            <h2>RBI Glossary — Letter A</h2>
-            <p>Choose a set to open Reading Mode, Level 1, Level 2 &amp; Level 3.</p>
-          </div>
-          <div class="exp-hub-grid">
-            <button class="exp-hub-card" onclick="openExploreLevel('rbi_a_set_1')">
-              <strong>Set 1</strong>
-              <span>Terms 1–50 • Reading Mode &amp; Levels 1–3</span>
-            </button>
-            <button class="exp-hub-card" onclick="openExploreLevel('rbi_a_set_2')">
-              <strong>Set 2</strong>
-              <span>Terms 51–100 • Reading Mode &amp; Levels 1–3</span>
-            </button>
-          </div>`;
-        return;
-      }
-
-      if (level === "rbi_a_set_1" || level === "rbi_a_set_2") {
-        const setNum = level === "rbi_a_set_2" ? 2 : 1;
-        setCrumb([
-          { label: "Explore the Programs", level: "root" },
-          { label: "RBI Glossary", level: "rbi_glossary" },
-          { label: "Letter A", level: "rbi_letter_a" },
-          { label: `Set ${setNum}`, level }
-        ]);
         hub.style.display = "none";
         frameWrap.style.display = "block";
         const frame = document.getElementById("overviewFrame");
-        const targetSrc = `rbi_glossary_a.html?set=${setNum}`;
-        frame.title = `RBI Glossary — Letter A — Set ${setNum}`;
-        if (frame.getAttribute("src") !== targetSrc) {
-          frame.src = targetSrc;
+        frame.title = "RBI Glossary — Letter A";
+        if (frame.getAttribute("src") !== "rbi_glossary_a.html") {
+          frame.src = "rbi_glossary_a.html";
         }
         return;
       }
@@ -1369,9 +1466,7 @@
 
       const labels = {
         hindi: { name: "Hindi", filter: "hindi" },
-        english_chapters: { name: "Chapters", filter: "english", parent: { label: "English", level: "english" } },
-        rajbhasha: { name: "Rajbhasha", filter: "rajbhasha" },
-        rbi_glossary: { name: "RBI Glossary", filter: "glossary" }
+        english_chapters: { name: "Chapters", filter: "english", parent: { label: "English", level: "english" } }
       };
       const info = labels[level] || { name: "Program", filter: "" };
       const crumbs = [{ label: "Explore the Programs", level: "root" }];
@@ -1385,7 +1480,7 @@
         </div>
         <div class="card" style="text-align:center;color:var(--muted);">
           <strong style="color:var(--teal-dark);display:block;margin-bottom:6px;">Content Coming Soon</strong>
-          Check back soon — or explore <strong>English → Vocabulary → Set 1</strong> or <strong>RBI Glossary → Letter A</strong>.
+          Check back soon — or explore <strong>Rajbhasha → A</strong> or <strong>English → Vocabulary → Set 1</strong>.
         </div>`;
       renderExploreTestsFor(info.filter);
     };
@@ -1399,10 +1494,9 @@
         vocab_set_1: "english_vocab",
         hindi: "root",
         rajbhasha: "root",
+        rajbhasha_letter_a: "rajbhasha",
         rbi_glossary: "root",
         rbi_letter_a: "rbi_glossary",
-        rbi_a_set_1: "rbi_letter_a",
-        rbi_a_set_2: "rbi_letter_a",
         live_mock: "root"
       };
       openExploreLevel(parentMap[exploreCurrentLevel] || "root");
@@ -1413,19 +1507,6 @@
       if (!data || typeof data !== "object") return;
       if (data.type === "lwa_explore_fullscreen") {
         document.body.classList.toggle("explore-fullscreen", Boolean(data.active));
-      } else if (data.type === "lwa_rbi_set_change") {
-        const setNum = Number(data.set) === 2 ? 2 : 1;
-        const level = setNum === 2 ? "rbi_a_set_2" : "rbi_a_set_1";
-        exploreCurrentLevel = level;
-        const crumb = document.getElementById("exploreBreadcrumb");
-        if (crumb) {
-          crumb.innerHTML = [
-            { label: "Explore the Programs", level: "root" },
-            { label: "RBI Glossary", level: "rbi_glossary" },
-            { label: "Letter A", level: "rbi_letter_a" },
-            { label: `Set ${setNum}`, level }
-          ].map((it, i) => `${i > 0 ? `<span class="sep">›</span>` : ""}<button onclick="openExploreLevel('${it.level}')">${esc(it.label)}</button>`).join("");
-        }
       }
     });
 
