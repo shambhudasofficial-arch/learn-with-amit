@@ -251,21 +251,22 @@ body.in-quiz #quizCard{padding:12px 15px;margin:4px 0}
 
 /* Question Palette Drawer */
 #paletteBackdrop{
-  position:fixed;inset:0;background:rgba(15,23,42,0.42);z-index:240;
-  opacity:0;visibility:hidden;transition:opacity .22s ease,visibility .22s ease;
+  position:fixed;inset:0;background:rgba(15,23,42,0.42);z-index:310;
+  opacity:0;visibility:hidden;pointer-events:none;transition:opacity .22s ease,visibility .22s ease;
 }
-#paletteBackdrop.open{opacity:1;visibility:visible}
+#paletteBackdrop.open{opacity:1;visibility:visible;pointer-events:auto}
 #palette{
   position:fixed;top:0;right:0;bottom:0;width:290px;max-width:84vw;background:var(--card);
-  color:var(--text);box-shadow:-6px 0 28px rgba(0,0,0,0.22);z-index:250;
+  color:var(--text);box-shadow:-6px 0 28px rgba(0,0,0,0.22);z-index:320;
   display:flex;flex-direction:column;transform:translateX(100%);
-  transition:transform .24s cubic-bezier(0.22,1,0.36,1);
+  visibility:hidden;pointer-events:none;
+  transition:transform .24s cubic-bezier(0.22,1,0.36,1),visibility .24s ease;
 }
-#palette.open{transform:translateX(0)}
+#palette.open{transform:translateX(0);visibility:visible;pointer-events:auto}
 .palette-header{display:flex;align-items:center;justify-content:space-between;padding:12px 14px;border-bottom:1px solid var(--border)}
 .palette-header h3{margin:0;font-size:15px;color:var(--accent-dark)}
 .palette-close{background:var(--soft);border:1px solid var(--border);width:30px;height:30px;border-radius:50%;font-size:14px;font-weight:800;color:var(--text);cursor:pointer}
-.palette-grid{padding:12px;display:grid;grid-template-columns:repeat(5,1fr);gap:7px;overflow-y:auto;flex:1;align-content:start}
+.palette-grid{padding:12px;display:grid;grid-template-columns:repeat(5,1fr);gap:7px;overflow-y:auto;-webkit-overflow-scrolling:touch;flex:1;align-content:start}
 #palette .qbtn{
   height:38px;border-radius:8px;border:1px solid var(--border);background:var(--soft);
   color:var(--text);cursor:pointer;font-weight:700;font-size:13px;
@@ -275,7 +276,7 @@ body.in-quiz #quizCard{padding:12px 15px;margin:4px 0}
 #palette-summary{padding:10px 12px;border-top:1px solid var(--border);font-size:12.5px;color:var(--muted);text-align:center;font-weight:600}
 
 /* Submit Modal */
-.modal{position:fixed;inset:0;background:rgba(15,23,42,0.5);display:none;align-items:center;justify-content:center;z-index:300;padding:14px}
+.modal{position:fixed;inset:0;background:rgba(15,23,42,0.5);display:none;align-items:center;justify-content:center;z-index:340;padding:14px}
 .modal-content{background:var(--card);border:1px solid var(--border);border-radius:14px;padding:18px;max-width:400px;width:100%;text-align:center;box-shadow:0 12px 28px rgba(0,0,0,0.22)}
 .modal h3{margin:0 0 8px;color:var(--accent-dark)}
 .modal p{color:var(--text);margin:8px 0 14px;font-size:14.5px}
@@ -3046,11 +3047,10 @@ function buildQuizHeader(){
     </div>
     <div class="header-right">
       <div class="timer-text" id="timer">00:00</div>
-      <button id="paletteBtn" class="btn-ghost">View</button>
-      <button id="submitBtn" class="btn">Submit</button>
+      <button type="button" id="paletteBtn" class="btn-ghost" onclick="event.stopPropagation(); togglePalette();">View</button>
+      <button type="button" id="submitBtn" class="btn">Submit</button>
     </div>
   `;
-  el("paletteBtn").addEventListener("click", e => { e.stopPropagation(); togglePalette(); });
   el("submitBtn").addEventListener("click", () => {
     const attempted = Object.keys(answers).length;
     el("submitMsg").textContent = `You attempted ${attempted} of ${activeQuestions.length} questions. Submit now?`;
