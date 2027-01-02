@@ -2221,7 +2221,7 @@
 
     async function createGcalMeetEvent({ title, description, scheduledAt, durationMinutes, guestEmails }) {
       const { start, end } = buildGcalStartEnd(scheduledAt, durationMinutes);
-      const uniqueEmails = Array.from(new Set((guestEmails || []).map(e => String(e || "").toLowerCase().trim()).filter(e => e.includes("@"))));
+      const uniqueEmails = Array.from(new Set([...(guestEmails || []), ADMIN_EMAIL].map(e => String(e || "").toLowerCase().trim()).filter(e => e.includes("@"))));
       const event = await fetchGcalApi("/calendars/primary/events?conferenceDataVersion=1&sendUpdates=none", {
         method: "POST",
         body: JSON.stringify({
@@ -2245,12 +2245,14 @@
         || event?.conferenceData?.entryPoints?.find(ep => ep.entryPointType === "video")?.uri
         || "";
       if (!meetUri) throw new Error("Google Calendar event was created, but no Meet link was returned.");
-      return { eventId: event.id, meetUrl: meetUri, syncedGuestCount: uniqueEmails.length };
+      const hostEmail = String(event?.organizer?.email || ADMIN_EMAIL).toLowerCase().trim();
+      const calendarHtmlLink = String(event?.htmlLink || "").trim();
+      return { eventId: event.id, meetUrl: meetUri, hostEmail, calendarHtmlLink, syncedGuestCount: uniqueEmails.length };
     }
 
     async function patchGcalMeetEvent({ eventId, title, description, scheduledAt, durationMinutes, guestEmails }) {
       const { start, end } = buildGcalStartEnd(scheduledAt, durationMinutes);
-      const uniqueEmails = Array.from(new Set((guestEmails || []).map(e => String(e || "").toLowerCase().trim()).filter(e => e.includes("@"))));
+      const uniqueEmails = Array.from(new Set([...(guestEmails || []), ADMIN_EMAIL].map(e => String(e || "").toLowerCase().trim()).filter(e => e.includes("@"))));
       await fetchGcalApi(`/calendars/primary/events/${encodeURIComponent(eventId)}?sendUpdates=none`, {
         method: "PATCH",
         body: JSON.stringify({
@@ -2866,11 +2868,15 @@
       btn.disabled = true;
       showGcalAlert("");
       try {
+        let hostEmail = "";
+        let calendarHtmlLink = "";
         if (autoGcal) {
           statusEl.textContent = "Creating Meet link & syncing guests...";
           const calRes = await createGcalMeetEvent({ title, description, scheduledAt, durationMinutes, guestEmails });
           meetUrl = calRes.meetUrl;
           calendarEventId = calRes.eventId;
+          hostEmail = calRes.hostEmail || "";
+          calendarHtmlLink = calRes.calendarHtmlLink || "";
           syncedGuestCount = calRes.syncedGuestCount;
         }
 
@@ -2881,6 +2887,8 @@
           assignedBatches: accessMode === "all" ? [] : assignedBatches,
           permittedCount: list.length,
           calendarEventId,
+          hostEmail,
+          calendarHtmlLink,
           syncedGuestCount,
           createdBy: ADMIN_EMAIL,
           startedAt: status === "live" ? (offlineAdminMode ? new Date().toISOString() : serverTimestamp()) : null,
@@ -2934,6 +2942,35 @@
       return parts.join(" ") || `<span class="badge badge-danger">No access assigned</span>`;
     }
 
+    window.openHostMeet = (classId) => {
+      const cls = liveClassesData.find(c => c.id === classId);
+      if (!cls || !cls.meetUrl) return alert("No Google Meet link found for this class.");
+      let targetUrl = cls.meetUrl;
+      if (cls.hostEmail) {
+        try {
+          const u = new URL(cls.meetUrl);
+          if (!u.searchParams.has("authuser")) u.searchParams.set("authuser", cls.hostEmail);
+          targetUrl = u.toString();
+        } catch {}
+      }
+      if (window.AndroidAuth) {
+        window.location.href = targetUrl;
+      } else {
+        window.open(targetUrl, "_blank", "noopener,noreferrer");
+      }
+    };
+
+    window.copyHostMeetLink = async (classId) => {
+      const cls = liveClassesData.find(c => c.id === classId);
+      if (!cls || !cls.meetUrl) return;
+      try {
+        await navigator.clipboard.writeText(cls.meetUrl);
+        showToast("Google Meet link copied!");
+      } catch {
+        prompt("Copy this Google Meet link:", cls.meetUrl);
+      }
+    };
+
     window.renderAdminLiveClasses = () => {
       const grid = document.getElementById("adminLiveClassesGrid");
       if (!grid) return;
@@ -2971,6 +3008,7 @@
             <div style="display:flex;gap:5px;flex-wrap:wrap;margin-bottom:8px;">
               ${formatAccessSummary(c)}
               ${c.calendarEventId ? `<span class="badge badge-teal">📅 Auto-synced (${Number(c.syncedGuestCount || 0)})</span>` : ""}
+              ${c.hostEmail ? `<span class="badge badge-muted">Host: ${esc(c.hostEmail)}</span>` : ""}
             </div>
             <div style="font-size:0.81rem;background:var(--surface-soft);border-radius:9px;padding:7px 10px;margin-bottom:10px;display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;">
               <span>Permitted: <strong>${perm}</strong></span>
@@ -2978,7 +3016,9 @@
               <span>Rate: <strong>${perm ? Math.min(100, Math.round((att / perm) * 100)) : 0}%</strong></span>
             </div>
             <div style="display:flex;gap:6px;flex-wrap:wrap;">
-              <a class="btn btn-xs btn-teal" href="${esc(c.meetUrl)}" target="_blank" rel="noopener noreferrer">Open Meet (Host)</a>
+              <button type="button" class="btn btn-xs btn-teal" onclick="openHostMeet('${jsAttr(c.id)}')">Open Meet (Host)</button>
+              <button type="button" class="btn btn-xs btn-outline" onclick="copyHostMeetLink('${jsAttr(c.id)}')">Copy Meet Link</button>
+              ${c.calendarHtmlLink ? `<a class="btn btn-xs btn-outline" href="${esc(c.calendarHtmlLink)}" target="_blank" rel="noopener noreferrer">Open Calendar</a>` : ""}
               ${c.status !== "live" ? `<button class="btn btn-xs btn-outline" onclick="setLiveClassStatus('${jsAttr(c.id)}','live')">Go Live</button>` : `<button class="btn btn-xs btn-outline" onclick="setLiveClassStatus('${jsAttr(c.id)}','locked')">Lock Entry</button>`}
               <button class="btn btn-xs btn-outline" onclick="setLiveClassStatus('${jsAttr(c.id)}','ended')">End Class</button>
               <button class="btn btn-xs btn-outline" onclick="openLiveClassAttendanceModal('${jsAttr(c.id)}')">Attendance (${att}/${perm})</button>
