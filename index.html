@@ -651,7 +651,20 @@
       </div>
 
       <div class="divider"></div>
-      <h3 style="color:var(--teal-dark); font-size:1rem; margin-bottom:10px;">Send Notification to Student Portal (Bell Icon)</h3>
+      <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:10px;">
+        <div>
+          <h3 style="color:var(--teal-dark); font-size:1rem; margin:0;">Send Notification (In-App Bell + Phone Push Alert)</h3>
+          <span style="font-size:0.78rem; color:var(--muted);">Notices appear inside the Student Portal bell icon and can push directly to students&apos; Android phone notifications.</span>
+        </div>
+        <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
+          <span id="fcmStatusBadge" class="badge badge-muted">Push Alerts Not Connected</span>
+          <button type="button" class="gsi-material-button" id="fcmConnectBtn" onclick="connectFcmPushInteractive()">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="#4285F4" d="M23.49 12.27c0-.79-.07-1.54-.2-2.27H12v4.51h6.47c-.29 1.48-1.14 2.73-2.4 3.58v3h3.86c2.26-2.09 3.56-5.17 3.56-8.82z"/><path fill="#34A853" d="M12 24c3.24 0 5.95-1.08 7.93-2.91l-3.86-3c-1.08.72-2.45 1.16-4.07 1.16-3.13 0-5.78-2.11-6.73-4.96H1.29v3.09C3.26 21.3 7.31 24 12 24z"/><path fill="#FBBC05" d="M5.27 14.29c-.25-.72-.38-1.49-.38-2.29s.14-1.57.38-2.29V6.62H1.29C.47 8.24 0 10.06 0 12s.47 3.76 1.29 5.38l3.98-3.09z"/><path fill="#EA4335" d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C17.95 1.19 15.24 0 12 0 7.31 0 3.26 2.7 1.29 6.62l3.98 3.09c.95-2.85 3.6-4.96 6.73-4.96z"/></svg>
+            <span>Connect Push Alerts</span>
+          </button>
+        </div>
+      </div>
+      <div id="fcmAlertBanner" role="alert" style="display:none; margin-bottom:10px; padding:10px 12px; border-radius:10px; background:var(--danger-tint); color:var(--danger); border:1px solid rgba(220,38,38,0.3); font-size:0.82rem; font-weight:600;"></div>
       <div class="grid-3">
         <div class="form-group">
           <label>Title</label>
@@ -674,7 +687,12 @@
         <textarea id="notifMessage" placeholder="Write announcement or exam alert..."></textarea>
       </div>
       <div style="display:flex; gap:10px; align-items:center; flex-wrap:wrap;">
-        <button class="btn btn-teal btn-sm" onclick="sendNotification()">Send Notification</button>
+        <label class="check-chip checked" style="font-size:0.82rem;">
+          <input type="checkbox" id="notifSendPush" checked onchange="this.closest('label').classList.toggle('checked', this.checked)" />
+          <span>Also send phone push notification (Android App)</span>
+        </label>
+        <button class="btn btn-teal btn-sm" id="sendNotifBtn" onclick="sendNotification()">Send Notification</button>
+        <span id="sendNotifStatus" style="font-size:0.81rem; color:var(--muted);"></span>
       </div>
       <div id="recentNotifsWrap" style="margin-top:14px;"></div>
     </div>
@@ -889,21 +907,22 @@
     <div class="admin-panel" id="atab-library" style="display:none;">
       <div class="section-head">
         <div>
-          <h2>Library Management Console</h2>
-          <p>Upload PDFs, notes, glossaries, or links for students. Uploaded items automatically appear in the Student Dashboard <strong>Library</strong> with a Download button.</p>
+          <h2>Library Management Console (View-Only)</h2>
+          <p>Upload videos, PDFs, notes, or links for students. Uploaded items automatically appear in the Student Dashboard <strong>Library</strong> as <strong>view-only</strong> &mdash; downloads are disabled for videos and PDFs.</p>
         </div>
       </div>
 
       <div style="background:var(--surface-soft); border:1.5px solid var(--border); border-radius:14px; padding:16px; margin-bottom:18px;">
-        <h3 style="color:var(--teal-dark); font-size:0.98rem; margin-bottom:10px;">Upload New Study Material</h3>
+        <h3 style="color:var(--teal-dark); font-size:0.98rem; margin-bottom:10px;">Upload New Study Material / Video</h3>
         <div class="grid-3">
           <div class="form-group">
             <label>Title *</label>
-            <input type="text" id="libTitle" placeholder="e.g. Rajbhasha Niyam 1976 Notes" />
+            <input type="text" id="libTitle" placeholder="e.g. Rajbhasha Niyam 1976 Lecture" />
           </div>
           <div class="form-group">
             <label>Subject / Category</label>
             <select id="libCategory">
+              <option value="Video Lecture">Video Lecture</option>
               <option value="Hindi">Hindi</option>
               <option value="English">English</option>
               <option value="Rajbhasha">Rajbhasha</option>
@@ -913,20 +932,31 @@
             </select>
           </div>
           <div class="form-group">
-            <label>Upload File (PDF/DOC/IMG, max 700 KB)</label>
-            <input type="file" id="libFileInput" accept=".pdf,.doc,.docx,.ppt,.pptx,.xls,.xlsx,.csv,.txt,.png,.jpg,.jpeg,.webp" />
+            <label>Media Type</label>
+            <select id="libMediaType">
+              <option value="auto">Auto-detect</option>
+              <option value="video">Video Lecture (Watch In-App)</option>
+              <option value="pdf">PDF (Protected View-Only)</option>
+              <option value="image">Image (View-Only)</option>
+              <option value="other">Other Document (View-Only)</option>
+            </select>
           </div>
         </div>
         <div class="grid-2">
           <div class="form-group">
-            <label>OR External Download Link (for large files &gt; 700 KB)</label>
-            <input type="url" id="libExternalUrl" placeholder="https://drive.google.com/..." />
+            <label>Upload File (PDF/Video/DOC/IMG, max 700 KB)</label>
+            <input type="file" id="libFileInput" accept=".pdf,.mp4,.webm,.mov,.m4v,.doc,.docx,.ppt,.pptx,.xls,.xlsx,.csv,.txt,.png,.jpg,.jpeg,.webp" />
           </div>
           <div class="form-group">
-            <label>Description (optional)</label>
-            <input type="text" id="libDescription" placeholder="Short note about this study material..." />
+            <label>OR Video / Google Drive / PDF View Link (for large files &gt; 700 KB)</label>
+            <input type="url" id="libExternalUrl" placeholder="https://youtu.be/... or https://drive.google.com/... or .mp4/.pdf" />
           </div>
         </div>
+        <div class="form-group">
+          <label>Description (optional)</label>
+          <input type="text" id="libDescription" placeholder="Short note about this video or study material..." />
+        </div>
+        <div style="font-size:0.78rem; color:var(--muted); margin:-6px 0 12px;">Tip: For full-length videos, upload as <strong>YouTube Unlisted</strong>, Vimeo, Google Drive, or direct HTTPS <code>.mp4</code> and paste the link above. PDFs uploaded directly or via CORS-enabled HTTPS links render as watermarked canvas pages with zero download option.</div>
         <div class="form-group">
           <label>Assign to Batch(es) <span style="font-weight:500;color:var(--muted);">(leave unchecked for All Students)</span></label>
           <div id="libBatchCheckboxes" style="display:flex; gap:8px; flex-wrap:wrap;"></div>
@@ -941,6 +971,7 @@
         <input type="search" class="input" id="libSearchInput" placeholder="Search library files by title or category..." oninput="renderAdminLibrary()" />
         <select class="select" id="libFilterCat" onchange="renderAdminLibrary()">
           <option value="all">All Categories</option>
+          <option value="Video Lecture">Video Lecture</option>
           <option value="Hindi">Hindi</option>
           <option value="English">English</option>
           <option value="Rajbhasha">Rajbhasha</option>
@@ -1159,6 +1190,20 @@
         <button class="btn btn-sm btn-outline" type="button" onclick="resolveGcalConfirm(false)">Cancel</button>
         <button class="btn btn-sm btn-teal" type="button" id="gcalConfirmOkBtn" onclick="resolveGcalConfirm(true)">Confirm</button>
       </div>
+    </div>
+  </div>
+
+  <!-- Admin View-Only Library Preview Modal -->
+  <div class="modal-bg" id="adminLibPreviewModal" role="dialog" aria-modal="true" aria-labelledby="adminLibPreviewTitle" style="z-index:330;" onclick="if(event.target===this) closeAdminLibPreview()">
+    <div class="modal-box" style="max-width:920px; width:96vw;">
+      <div class="modal-top">
+        <div style="min-width:0;">
+          <h3 id="adminLibPreviewTitle" style="color:var(--teal-dark); margin:0;">Library Preview</h3>
+          <div id="adminLibPreviewSub" style="font-size:0.78rem; color:var(--muted); margin-top:2px;">View-only preview (downloads disabled for students)</div>
+        </div>
+        <button class="btn btn-sm btn-outline" type="button" onclick="closeAdminLibPreview()">Close</button>
+      </div>
+      <div id="adminLibPreviewBody" style="background:#0f172a; border-radius:12px; overflow:hidden; min-height:280px; display:flex; align-items:center; justify-content:center; position:relative; user-select:none;" oncontextmenu="return false"></div>
     </div>
   </div>
 
@@ -2225,9 +2270,159 @@
       });
     }
 
+    // ---- Firebase Cloud Messaging HTTP v1 (GSI Client-Side OAuth, In-Memory Token Only) ----
+    const FCM_PROJECT_ID = "learn-with-am-t";
+    const FCM_SCOPE = "https://www.googleapis.com/auth/firebase.messaging";
+    let fcmTokenClient = null;
+    let fcmAccessToken = "";
+    let fcmTokenExpiry = 0;
+
+    function clearFcmAccessToken() {
+      fcmAccessToken = "";
+      fcmTokenExpiry = 0;
+      updateFcmStatusUI();
+    }
+
+    function showFcmAlert(msg) {
+      const box = document.getElementById("fcmAlertBanner");
+      if (!box) return;
+      if (!msg) { box.style.display = "none"; box.textContent = ""; return; }
+      box.textContent = msg;
+      box.style.display = "block";
+    }
+
+    function updateFcmStatusUI() {
+      const badge = document.getElementById("fcmStatusBadge");
+      const btn = document.getElementById("fcmConnectBtn");
+      const valid = Boolean(fcmAccessToken && Date.now() < fcmTokenExpiry);
+      if (badge) {
+        badge.className = valid ? "badge badge-live" : "badge badge-muted";
+        badge.textContent = valid ? "● Push Alerts Connected" : "Push Alerts Not Connected";
+      }
+      if (btn) {
+        const span = btn.querySelector("span");
+        if (span) span.textContent = valid ? "Reconnect Push Alerts" : "Connect Push Alerts";
+      }
+    }
+
+    function ensureFcmToken({ interactive = false } = {}) {
+      if (fcmAccessToken && Date.now() < fcmTokenExpiry) {
+        return Promise.resolve(fcmAccessToken);
+      }
+      if (!interactive) {
+        return Promise.reject(new Error("Push Alerts not connected."));
+      }
+      return new Promise((resolve, reject) => {
+        if (!window.google || !window.google.accounts || !window.google.accounts.oauth2) {
+          reject(new Error("Google Identity Services script is still loading. Please try again in a moment."));
+          return;
+        }
+        try {
+          fcmTokenClient = google.accounts.oauth2.initTokenClient({
+            client_id: GOOGLE_CALENDAR_CLIENT_ID,
+            scope: FCM_SCOPE,
+            callback: (resp) => {
+              if (resp && resp.error) {
+                clearFcmAccessToken();
+                reject(new Error(resp.error_description || resp.error));
+                return;
+              }
+              if (!resp || !resp.access_token) {
+                clearFcmAccessToken();
+                reject(new Error("No access token returned by Google."));
+                return;
+              }
+              fcmAccessToken = resp.access_token;
+              const ttl = Math.max(60, Number(resp.expires_in || 3600) - 300);
+              fcmTokenExpiry = Date.now() + ttl * 1000;
+              showFcmAlert("");
+              updateFcmStatusUI();
+              resolve(fcmAccessToken);
+            },
+            error_callback: (err) => {
+              clearFcmAccessToken();
+              const msg = err?.type === "popup_closed"
+                ? "Google authorization popup was closed."
+                : err?.type === "popup_failed_to_open"
+                ? "Popup blocked by browser. Allow popups for this site and click Connect Push Alerts again."
+                : (err?.message || "Push Alerts authorization failed.");
+              reject(new Error(msg));
+            }
+          });
+          fcmTokenClient.requestAccessToken({ prompt: "" });
+        } catch (err) {
+          reject(err);
+        }
+      });
+    }
+
+    window.connectFcmPushInteractive = async () => {
+      try {
+        showFcmAlert("");
+        await ensureFcmToken({ interactive: true });
+        showToast("Phone Push Alerts connected!");
+      } catch (err) {
+        showFcmAlert(err.message || "Could not connect Push Alerts.");
+      }
+    };
+
+    async function sendFcmV1Message({ token = "", topic = "", title = "", body = "" }) {
+      const accessToken = await ensureFcmToken({ interactive: true });
+      const target = token ? { token } : { topic };
+      const res = await fetch(`https://fcm.googleapis.com/v1/projects/${FCM_PROJECT_ID}/messages:send`, {
+        method: "POST",
+        headers: {
+          "Authorization": `Bearer ${accessToken}`,
+          "Content-Type": "application/json"
+        },
+        body: JSON.stringify({
+          message: {
+            ...target,
+            notification: {
+              title: String(title || "Learn With am!T").slice(0, 120),
+              body: String(body || "").slice(0, 500)
+            },
+            android: {
+              priority: "HIGH",
+              notification: {
+                channel_id: "lwa_notices",
+                sound: "default",
+                default_vibrate_timings: true,
+                notification_priority: "PRIORITY_HIGH"
+              }
+            },
+            data: {
+              title: String(title || "Learn With am!T").slice(0, 120),
+              body: String(body || "").slice(0, 500),
+              source: "learn_with_amit"
+            }
+          }
+        })
+      });
+      if (res.status === 401) {
+        clearFcmAccessToken();
+        showFcmAlert("Push Alerts session expired (401). Click 'Connect Push Alerts' to re-authorize.");
+        throw new Error("Push Alerts session expired (401).");
+      }
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        const apiMsg = data?.error?.message || `FCM error (${res.status})`;
+        const errCode = data?.error?.details?.[0]?.errorCode || "";
+        if (res.status === 403) {
+          showFcmAlert(`Permission denied (403): authorize 'Connect Push Alerts' using the Google Cloud owner account (shambhudasofficial@gmail.com) or grant Firebase Cloud Messaging API Admin role to this account. (${apiMsg})`);
+        }
+        const err = new Error(apiMsg);
+        err.status = res.status;
+        err.fcmCode = errCode;
+        throw err;
+      }
+      return data;
+    }
+
     window.logoutUser = async () => {
       offlineAdminMode = false;
       clearGcalAccessToken();
+      clearFcmAccessToken();
       try { await signOut(auth); } catch {}
       clearNativeGoogleAuthState();
       location.reload();
@@ -3302,6 +3497,7 @@
     window.uploadLibraryItem = async () => {
       const title = (document.getElementById("libTitle").value || "").trim();
       const category = document.getElementById("libCategory").value || "General";
+      const mediaType = document.getElementById("libMediaType")?.value || "auto";
       const description = (document.getElementById("libDescription").value || "").trim();
       const externalUrl = (document.getElementById("libExternalUrl").value || "").trim();
       const fileInput = document.getElementById("libFileInput");
@@ -3311,13 +3507,13 @@
       const btn = document.getElementById("libUploadBtn");
 
       if (!title) return alert("Please enter a title.");
-      if (!file && !externalUrl) return alert("Please select a file to upload OR paste an external download link.");
-      if (externalUrl && !/^https?:\/\//i.test(externalUrl)) return alert("External link must start with http:// or https://");
+      if (!file && !externalUrl) return alert("Please select a file to upload OR paste a video / Google Drive / PDF view link.");
+      if (externalUrl && !/^https?:\/\//i.test(externalUrl)) return alert("Link must start with http:// or https://");
 
       let fileName = "", fileType = "", fileSize = 0, fileDataUrl = "";
       if (file) {
         if (file.size > 700 * 1024) {
-          return alert("Uploaded file exceeds 700 KB limit for direct database storage. Please upload it to Google Drive and paste the link in 'External Download Link'.");
+          return alert("Uploaded file exceeds 700 KB limit for direct database storage. For large videos or PDFs, upload to YouTube (Unlisted) or Google Drive and paste the link above.");
         }
         statusEl.textContent = "Reading file...";
         fileDataUrl = await new Promise((resolve, reject) => {
@@ -3332,7 +3528,7 @@
       }
 
       const payload = {
-        title, category, description, assignedBatches,
+        title, category, mediaType, description, assignedBatches,
         fileName, fileType, fileSize, fileDataUrl,
         externalUrl: file ? "" : externalUrl,
         dateText: new Date().toLocaleString()
@@ -3352,18 +3548,84 @@
         document.getElementById("libTitle").value = "";
         document.getElementById("libDescription").value = "";
         document.getElementById("libExternalUrl").value = "";
+        if (document.getElementById("libMediaType")) document.getElementById("libMediaType").value = "auto";
         fileInput.value = "";
         document.querySelectorAll(".libBatchChk").forEach(el => { el.checked = false; el.closest("label")?.classList.remove("checked"); });
         await loadLibrary();
-        statusEl.textContent = "Uploaded!";
-        showToast("Study material added to Library!");
-        setTimeout(() => { if (statusEl.textContent === "Uploaded!") statusEl.textContent = ""; }, 2500);
+        statusEl.textContent = "Added (view-only)!";
+        showToast("View-only item added to Library!");
+        setTimeout(() => { if (statusEl.textContent === "Added (view-only)!") statusEl.textContent = ""; }, 2500);
       } catch (err) {
         statusEl.textContent = "Error: " + err.message;
         alert("Upload failed: " + err.message);
       } finally {
         btn.disabled = false;
       }
+    };
+
+    function detectAdminLibMediaKind(item) {
+      const explicit = String(item?.mediaType || "").toLowerCase();
+      if (["video", "pdf", "image", "other"].includes(explicit)) return explicit;
+      const mime = String(item?.fileType || "").toLowerCase();
+      const name = String(item?.fileName || "").toLowerCase();
+      const url = String(item?.externalUrl || item?.fileDataUrl || "").toLowerCase();
+      if (mime.startsWith("video/") || /\.(mp4|webm|mov|m4v)(\?|$)/.test(name + " " + url) || /youtube\.com|youtu\.be|vimeo\.com/.test(url) || String(item?.category || "").toLowerCase().includes("video")) {
+        return "video";
+      }
+      if (mime === "application/pdf" || /\.pdf(\?|$)/.test(name + " " + url) || url.startsWith("data:application/pdf")) {
+        return "pdf";
+      }
+      if (mime.startsWith("image/") || /\.(png|jpe?g|webp|gif)(\?|$)/.test(name + " " + url) || url.startsWith("data:image/")) {
+        return "image";
+      }
+      return "other";
+    }
+
+    window.closeAdminLibPreview = () => {
+      const modal = document.getElementById("adminLibPreviewModal");
+      const body = document.getElementById("adminLibPreviewBody");
+      if (body) body.innerHTML = "";
+      if (modal) modal.classList.remove("open");
+    };
+
+    window.openAdminLibPreview = (id) => {
+      const item = libraryData.find(x => x.id === id);
+      if (!item) return;
+      const src = item.fileDataUrl || item.externalUrl || "";
+      if (!src) return alert("No content attached.");
+      const modal = document.getElementById("adminLibPreviewModal");
+      const titleEl = document.getElementById("adminLibPreviewTitle");
+      const subEl = document.getElementById("adminLibPreviewSub");
+      const body = document.getElementById("adminLibPreviewBody");
+      titleEl.textContent = item.title || "Library Preview";
+      const kind = detectAdminLibMediaKind(item);
+      subEl.textContent = `${kind.toUpperCase()} • Students see this as view-only (downloads disabled)`;
+      body.innerHTML = "";
+
+      const driveMatch = src.match(/drive\.google\.com\/file\/d\/([A-Za-z0-9_-]+)/) || src.match(/drive\.google\.com\/open\?id=([A-Za-z0-9_-]+)/);
+      const ytMatch = src.match(/(?:youtu\.be\/|youtube\.com\/(?:watch\?v=|embed\/|shorts\/|live\/))([A-Za-z0-9_-]{6,})/);
+      const vimeoMatch = src.match(/vimeo\.com\/(?:video\/)?(\d+)/);
+
+      if (kind === "video") {
+        if (ytMatch) {
+          body.innerHTML = `<iframe src="https://www.youtube-nocookie.com/embed/${esc(ytMatch[1])}?rel=0&modestbranding=1&iv_load_policy=3&playsinline=1" style="width:100%;aspect-ratio:16/9;border:0;display:block;" allow="accelerometer; autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen></iframe>`;
+        } else if (vimeoMatch) {
+          body.innerHTML = `<iframe src="https://player.vimeo.com/video/${esc(vimeoMatch[1])}?title=0&byline=0&portrait=0" style="width:100%;aspect-ratio:16/9;border:0;display:block;" allow="autoplay; fullscreen; picture-in-picture" allowfullscreen></iframe>`;
+        } else if (driveMatch) {
+          body.innerHTML = `<iframe src="https://drive.google.com/file/d/${esc(driveMatch[1])}/preview" style="width:100%;height:70vh;border:0;display:block;" allow="autoplay; fullscreen" allowfullscreen></iframe>`;
+        } else {
+          body.innerHTML = `<video src="${esc(src)}" controls controlsList="nodownload noremoteplayback noplaybackrate" disablePictureInPicture playsinline style="width:100%;max-height:72vh;background:#000;display:block;"></video>`;
+        }
+      } else if (kind === "image") {
+        body.innerHTML = `<img src="${esc(src)}" alt="${esc(item.title || "Image")}" style="max-width:100%;max-height:72vh;object-fit:contain;pointer-events:none;" />`;
+      } else if (driveMatch) {
+        body.innerHTML = `<iframe src="https://drive.google.com/file/d/${esc(driveMatch[1])}/preview" style="width:100%;height:72vh;border:0;display:block;" allow="autoplay; fullscreen"></iframe>`;
+      } else if (kind === "pdf") {
+        body.innerHTML = `<iframe src="${esc(src)}#toolbar=0&navpanes=0" style="width:100%;height:72vh;border:0;background:#fff;display:block;"></iframe>`;
+      } else {
+        body.innerHTML = `<div style="color:#e2e8f0;padding:28px;text-align:center;font-size:0.9rem;">Direct preview is not available for this file format. Students will see a view-only notice with downloads disabled.</div>`;
+      }
+      modal.classList.add("open");
     };
 
     window.renderAdminLibrary = () => {
@@ -3381,9 +3643,11 @@
         return;
       }
       listEl.innerHTML = filtered.map(item => {
-        const href = item.fileDataUrl || item.externalUrl || "";
+        const hasContent = Boolean(item.fileDataUrl || item.externalUrl);
         const isExt = !item.fileDataUrl && Boolean(item.externalUrl);
-        const dlAttr = item.fileDataUrl ? `download="${esc(item.fileName || (item.title + ".file"))}"` : `target="_blank" rel="noopener noreferrer"`;
+        const kind = detectAdminLibMediaKind(item);
+        const kindBadge = kind === "video" ? "Video" : kind === "pdf" ? "PDF" : kind === "image" ? "Image" : "View-Only";
+        const btnLabel = kind === "video" ? "▶ Watch" : "👁 Preview";
         const bText = (item.assignedBatches && item.assignedBatches.length) ? item.assignedBatches.join(", ") : "All Students";
         return `
           <li class="list-item">
@@ -3391,14 +3655,15 @@
               <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
                 <strong>${esc(item.title || "Untitled")}</strong>
                 <span class="badge badge-teal">${esc(item.category || "General")}</span>
+                <span class="badge badge-muted">${kindBadge}</span>
                 <span class="badge badge-blue">${esc(bText)}</span>
-                ${item.fileSize ? `<span class="badge badge-muted">${esc(fmtBytes(item.fileSize))}</span>` : (isExt ? `<span class="badge badge-muted">External Link</span>` : "")}
+                ${item.fileSize ? `<span class="badge badge-muted">${esc(fmtBytes(item.fileSize))}</span>` : (isExt ? `<span class="badge badge-muted">Link</span>` : "")}
               </div>
               ${item.description ? `<div style="font-size:0.82rem;color:var(--muted);margin-top:3px;">${esc(item.description)}</div>` : ""}
               <div style="font-size:0.76rem;color:var(--muted);margin-top:3px;">${item.fileName ? `File: ${esc(item.fileName)} • ` : ""}${esc(fmtDate(item.createdAt) || item.dateText || "")}</div>
             </div>
             <div class="item-actions">
-              ${href ? `<a class="btn btn-xs btn-teal" href="${esc(href)}" ${dlAttr}>⬇ Download</a>` : ""}
+              ${hasContent ? `<button type="button" class="btn btn-xs btn-teal" onclick="openAdminLibPreview('${jsAttr(item.id)}')">${btnLabel}</button>` : ""}
               <button class="btn btn-xs btn-danger-soft" onclick="deleteLibraryItem('${jsAttr(item.id)}')">Delete</button>
             </div>
           </li>`;
@@ -3467,17 +3732,101 @@
       const message = document.getElementById("notifMessage").value.trim();
       const targetType = document.getElementById("notifTarget").value;
       const targetEmail = document.getElementById("notifEmail").value.toLowerCase().trim();
+      const wantsPush = Boolean(document.getElementById("notifSendPush")?.checked);
+      const btn = document.getElementById("sendNotifBtn");
+      const statusEl = document.getElementById("sendNotifStatus");
       if (!title || !message) return alert("Enter title and message.");
       if (targetType === "single" && (!targetEmail || !targetEmail.includes("@"))) return alert("Enter a valid Gmail.");
+
       const payload = { title, message, targetType, targetEmail: targetType === "single" ? targetEmail : "" };
-      if (offlineAdminMode) {
-        const s = getDemoStore(); s.notifications = s.notifications || [];
-        s.notifications.unshift({ id: "n_" + Date.now(), ...payload, createdAt: new Date().toLocaleString() }); saveDemoStore(s);
-      } else {
+      if (btn) btn.disabled = true;
+      if (statusEl) statusEl.textContent = "Saving notice...";
+      showFcmAlert("");
+
+      try {
+        if (offlineAdminMode) {
+          const s = getDemoStore(); s.notifications = s.notifications || [];
+          s.notifications.unshift({ id: "n_" + Date.now(), ...payload, createdAt: new Date().toLocaleString() }); saveDemoStore(s);
+          document.getElementById("notifTitle").value = ""; document.getElementById("notifMessage").value = ""; document.getElementById("notifEmail").value = "";
+          await loadNotifications();
+          if (statusEl) statusEl.textContent = "Saved in offline demo mode.";
+          showToast("Notification saved (demo mode)!");
+          return;
+        }
+
         await addDoc(collection(db, "notifications"), { ...payload, createdAt: serverTimestamp() });
+        document.getElementById("notifTitle").value = ""; document.getElementById("notifMessage").value = ""; document.getElementById("notifEmail").value = "";
+        await loadNotifications();
+
+        if (!wantsPush) {
+          if (statusEl) statusEl.textContent = "In-app notice sent.";
+          showToast("In-app notification sent!");
+          return;
+        }
+
+        const audienceLabel = targetType === "single"
+          ? `<strong>${esc(targetEmail)}</strong>`
+          : `<strong>All Students</strong> (Android app topic <code>all_students</code>)`;
+        const ok = await askGcalConfirm({
+          title: "Send Phone Push Notification?",
+          bodyHtml: `<div style="margin-bottom:8px;">In-app notice is saved. Send a real Android phone notification now?</div>
+            <div style="padding:10px 12px;border-radius:10px;background:var(--surface-soft);border:1px solid var(--border);font-size:0.84rem;">
+              <div><strong>To:</strong> ${audienceLabel}</div>
+              <div style="margin-top:4px;"><strong>Title:</strong> ${esc(title)}</div>
+              <div style="margin-top:2px;"><strong>Message:</strong> ${esc(message)}</div>
+            </div>
+            <div style="font-size:0.78rem;color:var(--muted);margin-top:8px;">Note: If not connected yet, Google will open a one-time consent popup for Firebase Cloud Messaging.</div>`,
+          confirmLabel: "Send Push Now"
+        });
+
+        if (!ok) {
+          if (statusEl) statusEl.textContent = "In-app notice saved (phone push skipped).";
+          showToast("In-app notice saved.");
+          return;
+        }
+
+        if (statusEl) statusEl.textContent = "Sending phone push...";
+        if (targetType === "all") {
+          await sendFcmV1Message({ topic: "all_students", title, body: message });
+          if (statusEl) statusEl.textContent = "In-app + phone push sent to all students!";
+          showToast("Push notification sent to all students!");
+        } else {
+          const tokSnap = await getDoc(doc(db, "fcm_tokens", targetEmail));
+          const tokens = (tokSnap.exists() && Array.isArray(tokSnap.data()?.tokens))
+            ? tokSnap.data().tokens.filter(t => typeof t === "string" && t.trim())
+            : [];
+          if (!tokens.length) {
+            if (statusEl) statusEl.textContent = "In-app notice saved. No Android push device registered for this student yet.";
+            showToast("In-app saved (student app not registered for push yet).");
+            return;
+          }
+          let sent = 0;
+          let lastErr = null;
+          for (const t of tokens) {
+            try {
+              await sendFcmV1Message({ token: t, title, body: message });
+              sent++;
+            } catch (err) {
+              lastErr = err;
+              if (err?.status === 401 || err?.status === 403) throw err;
+            }
+          }
+          if (sent > 0) {
+            if (statusEl) statusEl.textContent = `In-app saved + push sent to ${sent}/${tokens.length} device(s).`;
+            showToast(`Push notification sent to ${sent} device(s)!`);
+          } else {
+            const msg = lastErr?.message || "Device token may be expired.";
+            showFcmAlert(`In-app notice saved, but phone push could not be delivered: ${msg}`);
+            if (statusEl) statusEl.textContent = "In-app saved (push failed).";
+          }
+        }
+      } catch (err) {
+        const msg = err?.message || "Could not send notification.";
+        showFcmAlert(`In-app notice saved (if no Firestore error), phone push error: ${msg}`);
+        if (statusEl) statusEl.textContent = "Push error: see alert above.";
+      } finally {
+        if (btn) btn.disabled = false;
       }
-      document.getElementById("notifTitle").value = ""; document.getElementById("notifMessage").value = ""; document.getElementById("notifEmail").value = "";
-      await loadNotifications(); showToast("Notification sent!");
     };
     window.deleteNotification = async (id) => {
       if (!confirm("Delete notification?")) return;

@@ -442,6 +442,22 @@ service cloud.firestore {
       }
     }
 
+    // FCM device push tokens (student manages own device tokens; Admin reads to send targeted push notices)
+    match /fcm_tokens/{email} {
+      allow read: if isAdmin() || (isActiveStudent() && userEmail() == email);
+      allow create, update: if isActiveStudent()
+        && userEmail() == email
+        && request.resource.data.keys().hasOnly(['email', 'uid', 'tokens', 'updatedAt'])
+        && request.resource.data.keys().hasAll(['email', 'uid', 'tokens', 'updatedAt'])
+        && request.resource.data.email == userEmail()
+        && request.resource.data.uid == request.auth.uid
+        && request.resource.data.tokens is list
+        && request.resource.data.tokens.size() <= 10
+        && (request.resource.data.tokens.size() == 0 || (request.resource.data.tokens[0] is string && request.resource.data.tokens[0].size() > 0 && request.resource.data.tokens[0].size() <= 512))
+        && request.resource.data.updatedAt == request.time;
+      allow delete: if isAdmin() || (isActiveStudent() && userEmail() == email);
+    }
+
     // Global Portal Settings (Admin reads all; public pre-login config docs are whitelisted)
     match /settings/{docId} {
       allow read: if isAdmin() || docId in ['practice_topics', 'glossary_settings'];
