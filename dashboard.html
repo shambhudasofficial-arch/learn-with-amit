@@ -733,7 +733,11 @@
     function getReadNotifs() { try { return new Set(JSON.parse(localStorage.getItem(READ_NOTIFS_KEY) || "[]")); } catch { return new Set(); } }
     function saveReadNotifs(set) { localStorage.setItem(READ_NOTIFS_KEY, JSON.stringify(Array.from(set))); }
 
-    window.logoutStudent = async () => { try { await signOut(auth); } catch {} location.replace("index.html"); };
+    window.logoutStudent = async () => {
+      try { await signOut(auth); } catch {}
+      try { if (window.AndroidAuth && typeof window.AndroidAuth.clearSignInState === "function") window.AndroidAuth.clearSignInState(); } catch {}
+      location.replace("index.html");
+    };
     window.closeInfoModal = () => document.getElementById("infoModal").classList.remove("open");
     window.closeResultOverlay = () => {
       document.getElementById("resultOverlay").classList.remove("open");

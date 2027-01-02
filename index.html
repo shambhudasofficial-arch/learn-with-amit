@@ -970,7 +970,7 @@
 
   <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
-    import { getAuth, GoogleAuthProvider, signInWithPopup, signInWithEmailAndPassword, signOut, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+    import { getAuth, GoogleAuthProvider, signInWithPopup, signInWithCredential, signInWithEmailAndPassword, signOut, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
     import {
       getFirestore, doc, getDoc, setDoc, addDoc, deleteDoc, updateDoc,
       collection, getDocs, query, where, orderBy, limit, increment, runTransaction, serverTimestamp
@@ -1573,6 +1573,110 @@
       if (exploreCurrentLevel === "live_mock") renderExploreTestsFor("live_mock");
     }
 
+    function isNativeAndroidGoogleAuth() {
+      return Boolean(
+        window.AndroidAuth &&
+        typeof window.AndroidAuth.isNativeGoogleSignInAvailable === "function" &&
+        window.AndroidAuth.isNativeGoogleSignInAvailable() &&
+        typeof window.AndroidAuth.signInWithGoogle === "function"
+      );
+    }
+
+    function clearNativeGoogleAuthState() {
+      try {
+        if (window.AndroidAuth && typeof window.AndroidAuth.clearSignInState === "function") {
+          window.AndroidAuth.clearSignInState();
+        }
+      } catch {}
+    }
+
+    async function completeExploreGoogleAuth(user) {
+      const email = (user.email || "").toLowerCase().trim();
+      const name = user.displayName || "";
+      localStorage.setItem("lwa_overview_gmail", email);
+      localStorage.setItem("lwa_overview_name", name);
+      await saveExploreVisitor(email, name).catch(() => {});
+      await openExploreContentDirectly();
+    }
+
+    async function completeStudentGoogleAuth(user) {
+      const email = (user.email || "").toLowerCase().trim();
+      const allowSnap = await getDoc(doc(db, "allowed_students", email));
+      if (!allowSnap.exists() || allowSnap.data().active !== true) {
+        await signOut(auth);
+        clearNativeGoogleAuthState();
+        showStatus("Access denied for this account.", true);
+        return;
+      }
+      const currentDevice = getDeviceId();
+      const sessionRef = doc(db, "active_sessions", email);
+      const sessionSnap = await getDoc(sessionRef);
+      if (sessionSnap.exists() && sessionSnap.data().deviceId && sessionSnap.data().deviceId !== currentDevice) {
+        await signOut(auth);
+        clearNativeGoogleAuthState();
+        showStatus("Active on another device. Contact admin to reset.", true);
+        return;
+      }
+      await setDoc(sessionRef, { deviceId: currentDevice, uid: user.uid, email, lastLogin: serverTimestamp() }, { merge: true });
+      window.location.href = STUDENT_REDIRECT_PAGE;
+    }
+
+    async function completeAdminGoogleAuth(user) {
+      if (user.uid !== ADMIN_UID || (user.email || "").toLowerCase() !== ADMIN_EMAIL) {
+        await signOut(auth);
+        clearNativeGoogleAuthState();
+        showStatus("Unauthorized Google account. Use the Admin Gmail account.", true);
+        return;
+      }
+      offlineAdminMode = false;
+      showStatus("", false);
+      document.getElementById("statusBox").style.display = "none";
+      openAdminUI();
+    }
+
+    window.__onNativeGoogleAuthSuccess = async (flow, idToken) => {
+      try {
+        if (flow === "explore") {
+          showStatus("Signing in with Google...", false, "exploreInlineErr");
+        } else {
+          showStatus("Checking access...", false);
+        }
+        const credential = GoogleAuthProvider.credential(idToken);
+        const res = await signInWithCredential(auth, credential);
+        if (flow === "explore") {
+          await completeExploreGoogleAuth(res.user);
+        } else if (flow === "student") {
+          await completeStudentGoogleAuth(res.user);
+        } else if (flow === "admin") {
+          await completeAdminGoogleAuth(res.user);
+        }
+      } catch (err) {
+        if (flow === "explore") {
+          showStatus(`Access error (${err.code || "auth"}): ${err.message}`, true, "exploreInlineErr");
+        } else {
+          showStatus("Login error: " + err.message, true);
+        }
+      }
+    };
+
+    window.__onNativeGoogleAuthError = (flow, message) => {
+      if (message === "CANCELLED") {
+        if (flow === "explore") {
+          const errBox = document.getElementById("exploreInlineErr");
+          if (errBox) { errBox.textContent = ""; errBox.className = "status-msg"; }
+        } else {
+          const sb = document.getElementById("statusBox");
+          if (sb) sb.style.display = "none";
+        }
+        return;
+      }
+      if (flow === "explore") {
+        showStatus(message || "Google Sign-In failed.", true, "exploreInlineErr");
+      } else {
+        showStatus(message || "Google Sign-In failed.", true);
+      }
+    };
+
     window.exploreProgramsDirect = async () => {
       const errBox = document.getElementById("exploreInlineErr");
       errBox.textContent = ""; errBox.className = "status-msg";
@@ -1591,14 +1695,15 @@
         return;
       }
 
+      if (isNativeAndroidGoogleAuth()) {
+        showStatus("Opening Google accounts...", false, "exploreInlineErr");
+        window.AndroidAuth.signInWithGoogle("explore");
+        return;
+      }
+
       try {
         const res = await signInWithPopup(auth, provider);
-        const email = (res.user.email || "").toLowerCase().trim();
-        const name = res.user.displayName || "";
-        localStorage.setItem("lwa_overview_gmail", email);
-        localStorage.setItem("lwa_overview_name", name);
-        await saveExploreVisitor(email, name).catch(() => {});
-        await openExploreContentDirectly();
+        await completeExploreGoogleAuth(res.user);
       } catch (err) {
         showStatus(`Access error (${err.code || "auth"}): ${err.message}`, true, "exploreInlineErr");
       }
@@ -1612,26 +1717,15 @@
         window.location.href = STUDENT_REDIRECT_PAGE;
         return;
       }
+      if (isNativeAndroidGoogleAuth()) {
+        showStatus("Opening Google accounts...", false);
+        window.AndroidAuth.signInWithGoogle("student");
+        return;
+      }
       try {
         showStatus("Checking access...", false);
         const result = await signInWithPopup(auth, provider);
-        const email = (result.user.email || "").toLowerCase().trim();
-        const allowSnap = await getDoc(doc(db, "allowed_students", email));
-        if (!allowSnap.exists() || allowSnap.data().active !== true) {
-          await signOut(auth);
-          showStatus("Access denied for this account.", true);
-          return;
-        }
-        const currentDevice = getDeviceId();
-        const sessionRef = doc(db, "active_sessions", email);
-        const sessionSnap = await getDoc(sessionRef);
-        if (sessionSnap.exists() && sessionSnap.data().deviceId && sessionSnap.data().deviceId !== currentDevice) {
-          await signOut(auth);
-          showStatus("Active on another device. Contact admin to reset.", true);
-          return;
-        }
-        await setDoc(sessionRef, { deviceId: currentDevice, uid: result.user.uid, email, lastLogin: serverTimestamp() }, { merge: true });
-        window.location.href = STUDENT_REDIRECT_PAGE;
+        await completeStudentGoogleAuth(result.user);
       } catch (err) {
         showStatus("Login error: " + err.message, true);
       }
@@ -1643,18 +1737,15 @@
         openAdminUI();
         return;
       }
+      if (isNativeAndroidGoogleAuth()) {
+        showStatus("Opening Google accounts...", false);
+        window.AndroidAuth.signInWithGoogle("admin");
+        return;
+      }
       try {
         showStatus("Signing in with Google...", false);
         const cred = await signInWithPopup(auth, provider);
-        if (cred.user.uid !== ADMIN_UID || (cred.user.email || "").toLowerCase() !== ADMIN_EMAIL) {
-          await signOut(auth);
-          showStatus("Unauthorized Google account. Use the Admin Gmail account.", true);
-          return;
-        }
-        offlineAdminMode = false;
-        showStatus("", false);
-        document.getElementById("statusBox").style.display = "none";
-        openAdminUI();
+        await completeAdminGoogleAuth(cred.user);
       } catch (err) {
         showStatus("Google login failed: " + err.message, true);
       }
@@ -1703,6 +1794,7 @@
     window.logoutUser = async () => {
       offlineAdminMode = false;
       try { await signOut(auth); } catch {}
+      clearNativeGoogleAuthState();
       location.reload();
     };
 
