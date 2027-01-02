@@ -442,6 +442,26 @@ service cloud.firestore {
       }
     }
 
+    function validTokenAt(tokens, idx) {
+      return tokens.size() <= idx
+        || (tokens[idx] is string && tokens[idx].size() > 0 && tokens[idx].size() <= 512);
+    }
+
+    function validFcmTokensList(tokens) {
+      return tokens is list
+        && tokens.size() <= 10
+        && validTokenAt(tokens, 0)
+        && validTokenAt(tokens, 1)
+        && validTokenAt(tokens, 2)
+        && validTokenAt(tokens, 3)
+        && validTokenAt(tokens, 4)
+        && validTokenAt(tokens, 5)
+        && validTokenAt(tokens, 6)
+        && validTokenAt(tokens, 7)
+        && validTokenAt(tokens, 8)
+        && validTokenAt(tokens, 9);
+    }
+
     // FCM device push tokens (student manages own device tokens; Admin reads to send targeted push notices)
     match /fcm_tokens/{email} {
       allow read: if isAdmin() || (isActiveStudent() && userEmail() == email);
@@ -451,9 +471,7 @@ service cloud.firestore {
         && request.resource.data.keys().hasAll(['email', 'uid', 'tokens', 'updatedAt'])
         && request.resource.data.email == userEmail()
         && request.resource.data.uid == request.auth.uid
-        && request.resource.data.tokens is list
-        && request.resource.data.tokens.size() <= 10
-        && (request.resource.data.tokens.size() == 0 || (request.resource.data.tokens[0] is string && request.resource.data.tokens[0].size() > 0 && request.resource.data.tokens[0].size() <= 512))
+        && validFcmTokensList(request.resource.data.tokens)
         && request.resource.data.updatedAt == request.time;
       allow delete: if isAdmin() || (isActiveStudent() && userEmail() == email);
     }
