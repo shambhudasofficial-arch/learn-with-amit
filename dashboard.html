@@ -914,12 +914,11 @@
       } else {
         const statusFilter = where("status", "in", ["scheduled", "live", "locked", "ended"]);
         const queries = [
-          getDocs(query(collection(db, "live_classes"), statusFilter, where("accessMode", "==", "all"))),
-          getDocs(query(collection(db, "live_classes"), statusFilter, where("accessMode", "==", "restricted"), where("allowedEmails", "array-contains", currentEmail)))
+          getDocs(query(collection(db, "live_classes"), statusFilter, where("accessMode", "==", "all")))
         ];
         const batches = (currentProfile.allowBatches || []).filter(Boolean);
-        for (let i = 0; i < batches.length; i += 10) {
-          queries.push(getDocs(query(collection(db, "live_classes"), statusFilter, where("accessMode", "==", "restricted"), where("assignedBatches", "array-contains-any", batches.slice(i, i + 10)))));
+        for (let i = 0; i < batches.length; i += 7) {
+          queries.push(getDocs(query(collection(db, "live_classes"), statusFilter, where("accessMode", "==", "restricted"), where("assignedBatches", "array-contains-any", batches.slice(i, i + 7)))));
         }
         const results = await Promise.allSettled(queries);
         results.forEach(r => {
@@ -929,6 +928,24 @@
             console.warn("Live class query:", r.reason?.message || r.reason);
           }
         });
+        try {
+          const invSnap = await getDocs(collection(db, "student_class_invites", currentEmail, "classes"));
+          const invIds = [];
+          invSnap.forEach(d => { if (!map.has(d.id)) invIds.push(d.id); });
+          await Promise.allSettled(invIds.slice(0, 40).map(async cid => {
+            try {
+              const clsSnap = await getDoc(doc(db, "live_classes", cid));
+              if (clsSnap.exists()) {
+                const cd = clsSnap.data() || {};
+                if (["scheduled", "live", "locked", "ended"].includes(cd.status)) {
+                  map.set(clsSnap.id, { id: clsSnap.id, ...cd, _invitedIndividually: true });
+                }
+              }
+            } catch {}
+          }));
+        } catch (err) {
+          console.warn("Live class invites load:", err?.message || err);
+        }
 
         stuAttendanceMap = {};
         const ids = Array.from(map.keys()).slice(0, 40);
@@ -991,7 +1008,7 @@
               : `<span class="badge badge-lb">Upcoming</span>`;
             const accessLabel = c.accessMode === "all"
               ? "All Students"
-              : (Array.isArray(c.allowedEmails) && c.allowedEmails.map(x => String(x || "").toLowerCase()).includes(currentEmail))
+              : (c._invitedIndividually || (Array.isArray(c.allowedEmails) && c.allowedEmails.map(x => String(x || "").toLowerCase()).includes(currentEmail)))
               ? "Invited Individually"
               : "Your Batch";
             const btnHtml = c.status === "live"
@@ -1162,10 +1179,27 @@
         } catch { libraryCache = []; }
       } else {
         try {
-          const snap = await getDocs(query(collection(db, "library_files"), orderBy("createdAt", "desc")));
-          const all = [];
-          snap.forEach(d => all.push({ id: d.id, ...d.data() }));
-          libraryCache = all.filter(item => LWA.testVisibleToBatches(item.assignedBatches, currentProfile.batches));
+          const allowedTags = Array.from(new Set(["all", ...(currentProfile.allowBatches || []).filter(Boolean)]));
+          const libMap = new Map();
+          const queries = [
+            getDocs(query(collection(db, "library_files"), where("assignedBatches", "==", [])))
+          ];
+          for (let i = 0; i < allowedTags.length; i += 10) {
+            queries.push(getDocs(query(collection(db, "library_files"), where("assignedBatches", "array-contains-any", allowedTags.slice(i, i + 10)))));
+          }
+          const results = await Promise.allSettled(queries);
+          results.forEach(r => {
+            if (r.status === "fulfilled") {
+              r.value.forEach(d => libMap.set(d.id, { id: d.id, ...d.data() }));
+            } else {
+              console.warn("Library query:", r.reason?.message || r.reason);
+            }
+          });
+          libraryCache = Array.from(libMap.values()).sort((a, b) => {
+            const ta = a.createdAt?.toMillis ? a.createdAt.toMillis() : (Date.parse(a.createdAt || a.dateText || 0) || 0);
+            const tb = b.createdAt?.toMillis ? b.createdAt.toMillis() : (Date.parse(b.createdAt || b.dateText || 0) || 0);
+            return tb - ta;
+          });
         } catch (err) {
           console.warn("Library load:", err.message);
           libraryCache = [];
@@ -1686,7 +1720,7 @@
       document.getElementById("profilePhotoFallback").style.display = "none";
     };
     window.saveProfileData = async () => {
-      const name = (document.getElementById("profileNameInput").value || "").trim() || "Student";
+      const name = ((document.getElementById("profileNameInput").value || "").trim() || "Student").slice(0, 160);
       const photoBase64 = pendingPhotoBase64 || currentProfile.photoBase64 || "";
       if (isOfflineLocal) {
         currentProfile = { ...currentProfile, name, photoBase64 };
@@ -1874,7 +1908,7 @@
       rows.sort((a, b) => (Number(b.bestScore || 0) - Number(a.bestScore || 0)) || (Number(b.accuracy || 0) - Number(a.accuracy || 0)));
       if (!rows.length) { body.innerHTML = `<p style="color:var(--muted);">Is test me abhi koi rank record nahi hai.</p>`; return; }
       body.innerHTML = rows.map((r, i) => {
-        const isMe = (r.uid && currentUser?.uid && r.uid === currentUser.uid) || (r.email && String(r.email).toLowerCase() === currentEmail);
+        const isMe = Boolean(r.uid && currentUser?.uid && r.uid === currentUser.uid);
         const av = r.photoBase64 ? `<img src="${esc(r.photoBase64)}" style="width:34px;height:34px;border-radius:50%;object-fit:cover;border:1.5px solid var(--teal);">` : `<span style="width:34px;height:34px;border-radius:50%;display:inline-grid;place-items:center;background:#0d9488;color:#fff;font-weight:700;">${esc((r.name || "S")[0].toUpperCase())}</span>`;
         return `<div class="lb-row ${isMe ? "me" : ""}"><div class="lb-left"><strong style="min-width:30px;color:var(--teal-dark);">#${i + 1}</strong>${av}<div><strong>${esc(r.name || "Student")}${isMe ? " (You)" : ""}</strong><div style="font-size:0.75rem;color:var(--muted);">Accuracy: ${Number(r.accuracy ?? 0)}%</div></div></div><strong>${Number(r.bestScore || 0)} pts</strong></div>`;
       }).join("");

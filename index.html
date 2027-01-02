@@ -1228,7 +1228,7 @@
     import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
     import { getAuth, GoogleAuthProvider, signInWithPopup, signInWithCredential, signInWithEmailAndPassword, signOut, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
     import {
-      getFirestore, doc, getDoc, setDoc, addDoc, deleteDoc, updateDoc,
+      getFirestore, doc, getDoc, setDoc, addDoc, deleteDoc, updateDoc, writeBatch, deleteField,
       collection, getDocs, query, where, orderBy, limit, increment, runTransaction, serverTimestamp
     } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
@@ -1493,14 +1493,19 @@
     async function saveExploreVisitor(email, displayName) {
       if (isOfflineLocal) return;
       const cleanEmail = email.toLowerCase().trim();
+      const safeName = String(displayName || "").slice(0, 160);
       const deviceId = getDeviceId();
-      await setDoc(doc(db, "overview_visitors", cleanEmail), {
-        email: cleanEmail, name: displayName || "", lastDeviceId: deviceId,
-        visitCount: increment(1), lastVisitedAt: serverTimestamp()
+      const viewRef = doc(collection(db, "overview_views"));
+      const batch = writeBatch(db);
+      const ts = serverTimestamp();
+      batch.set(doc(db, "overview_visitors", cleanEmail), {
+        email: cleanEmail, name: safeName, lastDeviceId: deviceId,
+        lastViewId: viewRef.id, visitCount: increment(1), lastVisitedAt: ts
       }, { merge: true });
-      await addDoc(collection(db, "overview_views"), {
-        viewerEmail: cleanEmail, name: displayName || "", deviceId, viewedAt: serverTimestamp()
+      batch.set(viewRef, {
+        viewerEmail: cleanEmail, name: safeName, deviceId, viewedAt: ts
       });
+      await batch.commit();
     }
 
     let exploreCurrentLevel = "root";
@@ -2696,6 +2701,30 @@
       }
     }
 
+    async function syncLiveClassInvites(classId, oldEmails = [], newEmails = []) {
+      const oldSet = new Set((oldEmails || []).map(e => String(e || "").toLowerCase().trim()).filter(e => e.includes("@")));
+      const newSet = new Set((newEmails || []).map(e => String(e || "").toLowerCase().trim()).filter(e => e.includes("@")));
+      const toRemove = Array.from(oldSet).filter(e => !newSet.has(e));
+      const toAdd = Array.from(newSet);
+      const ops = [];
+      for (const email of toAdd) {
+        ops.push({ type: "set", ref: doc(db, "live_classes", classId, "invites", email), data: { email, classId, updatedAt: serverTimestamp() } });
+        ops.push({ type: "set", ref: doc(db, "student_class_invites", email, "classes", classId), data: { classId, updatedAt: serverTimestamp() } });
+      }
+      for (const email of toRemove) {
+        ops.push({ type: "delete", ref: doc(db, "live_classes", classId, "invites", email) });
+        ops.push({ type: "delete", ref: doc(db, "student_class_invites", email, "classes", classId) });
+      }
+      for (let i = 0; i < ops.length; i += 400) {
+        const batch = writeBatch(db);
+        ops.slice(i, i + 400).forEach(op => {
+          if (op.type === "set") batch.set(op.ref, op.data);
+          else batch.delete(op.ref);
+        });
+        await batch.commit();
+      }
+    }
+
     window.loadLiveClasses = async (showNotice = false) => {
       if (offlineAdminMode) {
         liveClassesData = getDemoStore().liveClasses || [];
@@ -2704,6 +2733,16 @@
           const snap = await getDocs(query(collection(db, "live_classes"), orderBy("createdAt", "desc")));
           liveClassesData = [];
           snap.forEach(d => liveClassesData.push({ id: d.id, ...d.data() }));
+          await Promise.allSettled(liveClassesData.slice(0, 80).map(async c => {
+            try {
+              const invSnap = await getDocs(collection(db, "live_classes", c.id, "invites"));
+              const invEmails = [];
+              invSnap.forEach(d => invEmails.push(String(d.id || "").toLowerCase().trim()));
+              if (invEmails.length || !Array.isArray(c.allowedEmails)) {
+                c.allowedEmails = invEmails;
+              }
+            } catch {}
+          }));
         } catch (err) {
           console.warn("Live classes load:", err.message);
           liveClassesData = [];
@@ -2836,11 +2875,10 @@
         }
 
         statusEl.textContent = "Saving class to Firebase...";
-        const payload = {
+        const basePayload = {
           title, subject, description, meetUrl, scheduledAt, durationMinutes,
           status, accessMode,
           assignedBatches: accessMode === "all" ? [] : assignedBatches,
-          allowedEmails: accessMode === "all" ? [] : allowedEmails,
           permittedCount: list.length,
           calendarEventId,
           syncedGuestCount,
@@ -2848,21 +2886,25 @@
           startedAt: status === "live" ? (offlineAdminMode ? new Date().toISOString() : serverTimestamp()) : null,
           endedAt: null
         };
+        const memAllowedEmails = accessMode === "all" ? [] : allowedEmails;
 
         if (offlineAdminMode) {
           const s = getDemoStore(); s.liveClasses = s.liveClasses || [];
-          const newCls = { id: "lc_" + Date.now(), ...payload, createdAt: new Date().toISOString(), updatedAt: new Date().toISOString() };
+          const newCls = { id: "lc_" + Date.now(), ...basePayload, allowedEmails: memAllowedEmails, createdAt: new Date().toISOString(), updatedAt: new Date().toISOString() };
           s.liveClasses.unshift(newCls);
           saveDemoStore(s);
           if (notify) await notifyPermittedStudentsForClass(newCls, status === "live" ? "Live Class Started" : "Live Class Scheduled");
         } else {
           const ref = await addDoc(collection(db, "live_classes"), {
-            ...payload,
+            ...basePayload,
             calendarSyncedAt: calendarEventId ? serverTimestamp() : null,
             createdAt: serverTimestamp(),
             updatedAt: serverTimestamp()
           });
-          if (notify) await notifyPermittedStudentsForClass({ id: ref.id, ...payload }, status === "live" ? "Live Class Started" : "Live Class Scheduled");
+          if (memAllowedEmails.length) {
+            await syncLiveClassInvites(ref.id, [], memAllowedEmails);
+          }
+          if (notify) await notifyPermittedStudentsForClass({ id: ref.id, ...basePayload, allowedEmails: memAllowedEmails }, status === "live" ? "Live Class Started" : "Live Class Scheduled");
         }
         document.getElementById("lcTitle").value = "";
         document.getElementById("lcMeetUrl").value = "";
@@ -3084,6 +3126,7 @@
         if (s.liveClassAttendance) delete s.liveClassAttendance[classId];
         saveDemoStore(s);
       } else {
+        await syncLiveClassInvites(classId, cls.allowedEmails || [], []);
         await deleteDoc(doc(db, "live_classes", classId));
       }
       delete lcAttendanceCache[classId];
@@ -3215,7 +3258,7 @@
       const existingCls = liveClassesData.find(x => x.id === classId);
       const patch = {
         title, meetUrl, subject, scheduledAt, durationMinutes, description,
-        accessMode, assignedBatches, allowedEmails, permittedCount: list.length,
+        accessMode, assignedBatches, permittedCount: list.length,
         updatedAt: offlineAdminMode ? new Date().toISOString() : serverTimestamp()
       };
       if (existingCls?.calendarEventId && !offlineAdminMode) {
@@ -3239,10 +3282,11 @@
       if (offlineAdminMode) {
         const s = getDemoStore();
         const item = (s.liveClasses || []).find(x => x.id === classId);
-        if (item) Object.assign(item, patch);
+        if (item) Object.assign(item, patch, { allowedEmails });
         saveDemoStore(s);
       } else {
-        await updateDoc(doc(db, "live_classes", classId), patch);
+        await updateDoc(doc(db, "live_classes", classId), { ...patch, allowedEmails: deleteField() });
+        await syncLiveClassInvites(classId, existingCls?.allowedEmails || [], allowedEmails);
       }
       closeAdminModal();
       await loadLiveClasses(false);
@@ -3500,7 +3544,8 @@
       const externalUrl = (document.getElementById("libExternalUrl").value || "").trim();
       const fileInput = document.getElementById("libFileInput");
       const file = fileInput.files && fileInput.files[0];
-      const assignedBatches = Array.from(document.querySelectorAll(".libBatchChk:checked")).map(el => el.value);
+      const rawLibBatches = Array.from(document.querySelectorAll(".libBatchChk:checked")).map(el => el.value);
+      const assignedBatches = rawLibBatches.length ? rawLibBatches : ["all"];
       const statusEl = document.getElementById("libUploadStatus");
       const btn = document.getElementById("libUploadBtn");
 
@@ -3705,7 +3750,7 @@
         const kind = detectAdminLibMediaKind(item);
         const kindBadge = kind === "pdf" ? "PDF" : kind === "image" ? "Image" : kind === "text" ? "Note" : kind === "drive" ? "Drive Doc" : "View-Only";
         const btnLabel = kind === "pdf" ? "📖 Preview PDF" : "👁 Preview";
-        const bText = (item.assignedBatches && item.assignedBatches.length) ? item.assignedBatches.join(", ") : "All Students";
+        const bText = (!item.assignedBatches || !item.assignedBatches.length || item.assignedBatches.includes("all")) ? "All Students" : item.assignedBatches.join(", ");
         return `
           <li class="list-item">
             <div style="min-width:0;flex:1;">
@@ -5013,13 +5058,16 @@
       if (!rows.length) { wrap.innerHTML = `<div class="empty-msg">No entries yet.</div>`; return; }
       wrap.innerHTML = `<div class="table-wrap"><table><thead><tr><th>Rank</th><th>Student</th><th>Batches</th><th>Best Score</th><th>Accuracy</th><th>Action</th></tr></thead><tbody>
         ${rows.map((r, i) => {
-          const matched = studentsData.find(s => (r.uid && s.uid === r.uid) || (r.email && s.email === String(r.email).toLowerCase()) || s.name === r.name);
+          const matched = studentsData.find(s => (r.uid && s.uid === r.uid) || s.name === r.name);
           return `<tr><td><strong style="color:var(--teal-dark);">#${i + 1}</strong></td><td><strong>${esc(r.name || "Student")}</strong></td><td style="font-size:0.78rem;">${esc(matched?.batch || "—")}</td><td><strong>${Number(r.bestScore || 0)}</strong></td><td>${Number(r.accuracy ?? 0)}%</td><td>${matched ? `<button class="btn btn-xs btn-outline" onclick="openInspectStudentModal('${jsAttr(matched.email)}')">Inspect</button>` : "—"}</td></tr>`;
         }).join("")}</tbody></table></div>`;
     };
     window.exportLeaderboardCSV = () => {
       const h = ["Rank", "Name", "Email", "BestScore", "Accuracy"];
-      const r = currentLeaderboardRows.map((x, i) => [i + 1, x.name, x.email || "", x.bestScore, x.accuracy ?? 0].map(csvCell).join(","));
+      const r = currentLeaderboardRows.map((x, i) => {
+        const matched = studentsData.find(s => (x.uid && s.uid === x.uid) || s.name === x.name);
+        return [i + 1, x.name, matched?.email || "", x.bestScore, x.accuracy ?? 0].map(csvCell).join(",");
+      });
       downloadFile(`leaderboard_${slugify(currentLeaderboardTestTitle)}.csv`, [h.join(","), ...r].join("\n"), "text/csv;charset=utf-8");
     };
 

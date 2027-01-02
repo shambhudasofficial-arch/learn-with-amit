@@ -571,7 +571,7 @@
             const prevSnap = await getDoc(lbRef); const prevData = prevSnap.exists() ? prevSnap.data() : {};
             const prevBest = prevSnap.exists() ? Number(prevData.bestScore || 0) : -Infinity;
             const isBest = totalScore >= prevBest;
-            await setDoc(lbRef, { uid: currentUser.uid, email: currentEmail, name: currentProfile.name || currentUser.displayName || "Student", photoBase64: currentProfile.photoBase64 || "", bestScore: isBest ? totalScore : prevBest, accuracy: isBest ? accuracy : (prevData.accuracy ?? accuracy), updatedAt: serverTimestamp() }, { merge: true });
+            await setDoc(lbRef, { uid: currentUser.uid, name: currentProfile.name || currentUser.displayName || "Student", photoBase64: currentProfile.photoBase64 || "", bestScore: isBest ? totalScore : prevBest, accuracy: isBest ? accuracy : (prevData.accuracy ?? accuracy), updatedAt: serverTimestamp() }, { merge: true });
           }
         } else {
           saveNote = "Explore preview attempt completed.";

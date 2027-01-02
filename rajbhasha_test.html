@@ -2927,21 +2927,27 @@ async function submitQuiz(isFilterRedraw = false){
   if(!isFilterRedraw && typeof window.__lwaSyncAttempt === "function"){
     const statusEl = el("syncStatus");
     if(statusEl) statusEl.textContent = "Saving result to profile & leaderboard...";
-    const out = await window.__lwaSyncAttempt({
-      testId: TEST_ID,
-      testTitle: QUIZ_TITLE,
-      leaderboardEnabled: LEADERBOARD_ENABLED,
-      score: res.totalMarks,
-      maxMarks: res.maxMarks,
-      timeTakenSeconds: seconds,
-      accuracy: res.accuracy,
-      correct: res.correct,
-      wrong: res.wrong,
-      unattempted: res.unattempted,
-      questions: res.detailedItems
-    });
-    if(statusEl){
-      statusEl.textContent = out?.ok ? "Saved to student profile attempts. • PDF download is restricted to Admin." : "Offline/guest mode: local result shown. • PDF download is restricted to Admin.";
+    try {
+      const out = await window.__lwaSyncAttempt({
+        testId: TEST_ID,
+        testTitle: QUIZ_TITLE,
+        leaderboardEnabled: LEADERBOARD_ENABLED,
+        score: res.totalMarks,
+        maxMarks: res.maxMarks,
+        timeTakenSeconds: seconds,
+        accuracy: res.accuracy,
+        correct: res.correct,
+        wrong: res.wrong,
+        unattempted: res.unattempted,
+        questions: res.detailedItems
+      });
+      if(statusEl){
+        statusEl.textContent = out?.ok ? "Saved to student profile attempts. • PDF download is restricted to Admin." : "Offline/guest mode: local result shown. • PDF download is restricted to Admin.";
+      }
+    } catch {
+      if(statusEl){
+        statusEl.textContent = "Offline/guest mode: local result shown. • PDF download is restricted to Admin.";
+      }
     }
   }
 }
@@ -3102,7 +3108,6 @@ window.addEventListener("DOMContentLoaded", init);
 
       await setDoc(lbRef, {
         uid: user.uid,
-        email,
         name: prof.name || user.displayName || "Student",
         photoBase64: prof.photoBase64 || "",
         bestScore: isNewBest ? newScore : prevBest,

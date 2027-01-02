@@ -41,11 +41,17 @@ service cloud.firestore {
         && assigned.hasAny(['all'].concat(studentBatches()));
     }
 
-    function canAccessLiveClass(data) {
+    function canAccessLibraryBatches(data) {
+      let assigned = data.get('assignedBatches', []);
+      return (assigned is list && assigned.size() == 0)
+        || (assigned is list && assigned.size() > 0 && assigned.hasAny(['all'].concat(studentBatches())));
+    }
+
+    function canAccessLiveClass(classId, data) {
       let mode = data.get('accessMode', '');
       return mode == 'all'
         || (mode == 'restricted' && (
-          (data.get('allowedEmails', []) is list && userEmail() in data.get('allowedEmails', []))
+          exists(/databases/$(database)/documents/live_classes/$(classId)/invites/$(userEmail()))
           || (data.get('assignedBatches', []) is list && data.get('assignedBatches', []).hasAny(studentBatches()))
         ));
     }
@@ -53,7 +59,17 @@ service cloud.firestore {
     function isLiveClassOpenForUser(classId) {
       return exists(/databases/$(database)/documents/live_classes/$(classId))
         && get(/databases/$(database)/documents/live_classes/$(classId)).data.get('status', '') == 'live'
-        && canAccessLiveClass(get(/databases/$(database)/documents/live_classes/$(classId)).data);
+        && canAccessLiveClass(classId, get(/databases/$(database)/documents/live_classes/$(classId)).data);
+    }
+
+    function validPhotoBase64(val) {
+      return val is string
+        && val.size() <= 120000
+        && (val == '' || val.matches('^data:image/(jpeg|jpg|png|webp);base64,[A-Za-z0-9+/=]+$'));
+    }
+
+    function validOptionalPhotoBase64(data, field) {
+      return !(field in data) || validPhotoBase64(data[field]);
     }
 
     function validOptionalString(data, field, maxLen) {
@@ -78,11 +94,11 @@ service cloud.firestore {
       allow write: if isAdmin();
     }
 
-    // Single-device lock sessions
+    // Single-device lock sessions (students can only register initially and refresh lastLogin on the SAME locked deviceId)
     match /active_sessions/{email} {
-      allow read: if isAdmin() || (hasVerifiedEmail() && userEmail() == email);
-      allow create, update: if isAdmin() || (
-        hasVerifiedEmail()
+      allow read: if isAdmin() || (isActiveStudent() && userEmail() == email);
+      allow create: if isAdmin() || (
+        isActiveStudent()
         && userEmail() == email
         && request.resource.data.keys().hasOnly(['deviceId', 'uid', 'email', 'lastLogin'])
         && request.resource.data.email == userEmail()
@@ -90,6 +106,18 @@ service cloud.firestore {
         && request.resource.data.deviceId is string
         && request.resource.data.deviceId.size() >= 1
         && request.resource.data.deviceId.size() <= 120
+        && request.resource.data.lastLogin == request.time
+      );
+      allow update: if isAdmin() || (
+        isActiveStudent()
+        && userEmail() == email
+        && request.resource.data.diff(resource.data).affectedKeys()
+             .hasOnly(['deviceId', 'uid', 'email', 'lastLogin'])
+        && request.resource.data.email == userEmail()
+        && request.resource.data.uid == request.auth.uid
+        && request.resource.data.deviceId == resource.data.get('deviceId', '')
+        && request.resource.data.deviceId is string
+        && request.resource.data.deviceId.size() >= 1
         && request.resource.data.lastLogin == request.time
       );
       allow delete: if isAdmin();
@@ -111,7 +139,7 @@ service cloud.firestore {
         && request.resource.data.email == userEmail()
         && request.resource.data.uid == request.auth.uid
         && validOptionalString(request.resource.data, 'name', 160)
-        && validOptionalString(request.resource.data, 'photoBase64', 500000)
+        && validOptionalPhotoBase64(request.resource.data, 'photoBase64')
         && request.resource.data.updatedAt == request.time
       );
       allow update: if isAdmin() || (
@@ -122,7 +150,7 @@ service cloud.firestore {
         && request.resource.data.email == userEmail()
         && request.resource.data.uid == request.auth.uid
         && validOptionalString(request.resource.data, 'name', 160)
-        && validOptionalString(request.resource.data, 'photoBase64', 500000)
+        && validOptionalPhotoBase64(request.resource.data, 'photoBase64')
         && request.resource.data.updatedAt == request.time
       );
       allow delete: if isAdmin();
@@ -225,21 +253,26 @@ service cloud.firestore {
       allow update, delete: if isAdmin();
     }
 
-    // Test leaderboards (strict schema, identity binding, diff().affectedKeys() on update, monotonic bestScore, bounds)
+    // Test leaderboards (strict schema, identity binding, NO email PII, diff().affectedKeys() on update, monotonic bestScore, bounds)
     match /test_leaderboards/{testId}/entries/{uid} {
-      allow read: if isAdmin() || isActiveStudent();
+      allow read: if isAdmin() || (
+        isActiveStudent()
+        && (!exists(/databases/$(database)/documents/tests/$(testId))
+            || get(/databases/$(database)/documents/tests/$(testId)).data.get('leaderboardEnabled', true) != false)
+      );
       allow create: if isAdmin() || (
         isActiveStudent()
         && request.auth.uid == uid
+        && (testId in ['vocab_set_1', 'rajbhasha_set_1', 'typing_practice']
+            || (exists(/databases/$(database)/documents/tests/$(testId))
+                && get(/databases/$(database)/documents/tests/$(testId)).data.get('leaderboardEnabled', true) != false))
         && request.resource.data.keys().hasOnly([
-          'uid', 'email', 'name', 'photoBase64', 'bestScore', 'accuracy', 'updatedAt'
+          'uid', 'name', 'photoBase64', 'bestScore', 'accuracy', 'updatedAt'
         ])
         && request.resource.data.uid == request.auth.uid
-        && request.resource.data.email == userEmail()
         && request.resource.data.name is string
         && request.resource.data.name.size() <= 160
-        && request.resource.data.photoBase64 is string
-        && request.resource.data.photoBase64.size() <= 500000
+        && validPhotoBase64(request.resource.data.photoBase64)
         && request.resource.data.bestScore is number
         && request.resource.data.bestScore >= -1000
         && request.resource.data.bestScore <= 100000
@@ -251,13 +284,15 @@ service cloud.firestore {
       allow update: if isAdmin() || (
         isActiveStudent()
         && request.auth.uid == uid
+        && (testId in ['vocab_set_1', 'rajbhasha_set_1', 'typing_practice']
+            || (exists(/databases/$(database)/documents/tests/$(testId))
+                && get(/databases/$(database)/documents/tests/$(testId)).data.get('leaderboardEnabled', true) != false))
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
           'name', 'photoBase64', 'bestScore', 'accuracy', 'updatedAt'
         ])
         && request.resource.data.name is string
         && request.resource.data.name.size() <= 160
-        && request.resource.data.photoBase64 is string
-        && request.resource.data.photoBase64.size() <= 500000
+        && validPhotoBase64(request.resource.data.photoBase64)
         && request.resource.data.bestScore is number
         && request.resource.data.bestScore >= resource.data.get('bestScore', -1000)
         && request.resource.data.bestScore <= 100000
@@ -269,30 +304,40 @@ service cloud.firestore {
       allow delete: if isAdmin();
     }
 
-    // Explore the Programs visitor tracking
+    // Explore the Programs visitor tracking (strict 1:1 lastViewId binding with overview_views)
     match /overview_visitors/{email} {
       allow read, delete: if isAdmin();
       allow create: if hasVerifiedEmail()
         && userEmail() == email
-        && request.resource.data.keys().hasOnly(['email', 'name', 'lastDeviceId', 'visitCount', 'lastVisitedAt'])
+        && request.resource.data.keys().hasOnly(['email', 'name', 'lastDeviceId', 'lastViewId', 'visitCount', 'lastVisitedAt'])
         && request.resource.data.email == userEmail()
         && request.resource.data.name is string
         && request.resource.data.name.size() <= 160
         && request.resource.data.lastDeviceId is string
         && request.resource.data.lastDeviceId.size() >= 1
         && request.resource.data.lastDeviceId.size() <= 120
+        && request.resource.data.lastViewId is string
+        && request.resource.data.lastViewId.size() >= 1
+        && request.resource.data.lastViewId.size() <= 120
+        && !exists(/databases/$(database)/documents/overview_views/$(request.resource.data.lastViewId))
+        && existsAfter(/databases/$(database)/documents/overview_views/$(request.resource.data.lastViewId))
         && request.resource.data.visitCount is int
         && request.resource.data.visitCount == 1
         && request.resource.data.lastVisitedAt == request.time;
       allow update: if hasVerifiedEmail()
         && userEmail() == email
         && request.resource.data.diff(resource.data).affectedKeys()
-             .hasOnly(['name', 'lastDeviceId', 'visitCount', 'lastVisitedAt'])
+             .hasOnly(['name', 'lastDeviceId', 'lastViewId', 'visitCount', 'lastVisitedAt'])
         && request.resource.data.name is string
         && request.resource.data.name.size() <= 160
         && request.resource.data.lastDeviceId is string
         && request.resource.data.lastDeviceId.size() >= 1
         && request.resource.data.lastDeviceId.size() <= 120
+        && request.resource.data.lastViewId is string
+        && request.resource.data.lastViewId.size() >= 1
+        && request.resource.data.lastViewId.size() <= 120
+        && !exists(/databases/$(database)/documents/overview_views/$(request.resource.data.lastViewId))
+        && existsAfter(/databases/$(database)/documents/overview_views/$(request.resource.data.lastViewId))
         && request.resource.data.visitCount is int
         && request.resource.data.visitCount == resource.data.get('visitCount', 0) + 1
         && request.resource.data.visitCount <= 1000000
@@ -300,6 +345,7 @@ service cloud.firestore {
         && request.time >= resource.data.get('lastVisitedAt', timestamp.date(2000, 1, 1)) + duration.value(5, 's');
     }
 
+    // Strict 1:1 atomic binding to overview_visitors.lastViewId so the 5-second cooldown cannot be amplified
     match /overview_views/{viewId} {
       allow read, update, delete: if isAdmin();
       allow create: if hasVerifiedEmail()
@@ -310,7 +356,9 @@ service cloud.firestore {
         && request.resource.data.deviceId is string
         && request.resource.data.deviceId.size() >= 1
         && request.resource.data.deviceId.size() <= 120
-        && request.resource.data.viewedAt == request.time;
+        && request.resource.data.viewedAt == request.time
+        && getAfter(/databases/$(database)/documents/overview_visitors/$(userEmail())).data.get('lastVisitedAt', null) == request.time
+        && getAfter(/databases/$(database)/documents/overview_visitors/$(userEmail())).data.get('lastViewId', '') == viewId;
     }
 
     // Admin-created tests (Draft private to Admin; Live batch-scoped to active students; Explore-marked live tests visible to verified Gmail visitors)
@@ -332,19 +380,40 @@ service cloud.firestore {
       allow write: if isAdmin();
     }
 
-    // Study Library files uploaded by Admin (visible to active students)
+    // Study Library files uploaded by Admin (strictly batch-scoped to permitted active students)
     match /library_files/{fileId} {
-      allow read: if isAdmin() || isActiveStudent();
+      allow read: if isAdmin() || (isActiveStudent() && canAccessLibraryBatches(resource.data));
       allow write: if isAdmin();
     }
 
-    // Google Meet Live Classes (Admin manages; only permitted active students can read)
+    // Google Meet Live Classes (Admin manages; allow list avoids exists() on unbound classId; individual invites use allow get via student_class_invites)
     match /live_classes/{classId} {
-      allow read: if isAdmin() || (
+      allow get: if isAdmin() || (
         isActiveStudent()
         && resource.data.get('status', '') in ['scheduled', 'live', 'locked', 'ended']
-        && canAccessLiveClass(resource.data)
+        && canAccessLiveClass(classId, resource.data)
       );
+      allow list: if isAdmin() || (
+        isActiveStudent()
+        && resource.data.get('status', '') in ['scheduled', 'live', 'locked', 'ended']
+        && (
+          resource.data.get('accessMode', '') == 'all'
+          || (resource.data.get('accessMode', '') == 'restricted'
+              && resource.data.assignedBatches is list
+              && resource.data.assignedBatches.hasAny(studentBatches()))
+        )
+      );
+      allow write: if isAdmin();
+
+      match /invites/{email} {
+        allow read: if isAdmin() || (isActiveStudent() && userEmail() == email);
+        allow write: if isAdmin();
+      }
+    }
+
+    // Per-student private index of individually invited live classes (no classmate email exposure)
+    match /student_class_invites/{email}/classes/{classId} {
+      allow read: if isAdmin() || (isActiveStudent() && userEmail() == email);
       allow write: if isAdmin();
     }
 
