@@ -908,21 +908,20 @@
       <div class="section-head">
         <div>
           <h2>Library Management Console (View-Only)</h2>
-          <p>Upload videos, PDFs, notes, or links for students. Uploaded items automatically appear in the Student Dashboard <strong>Library</strong> as <strong>view-only</strong> &mdash; downloads are disabled for videos and PDFs.</p>
+          <p>Upload PDFs, notes, images, or Google Drive links for students. Uploaded items appear in the Student Dashboard <strong>Library</strong> as <strong>view-only</strong> &mdash; downloads are disabled, including PDFs.</p>
         </div>
       </div>
 
       <div style="background:var(--surface-soft); border:1.5px solid var(--border); border-radius:14px; padding:16px; margin-bottom:18px;">
-        <h3 style="color:var(--teal-dark); font-size:0.98rem; margin-bottom:10px;">Upload New Study Material / Video</h3>
+        <h3 style="color:var(--teal-dark); font-size:0.98rem; margin-bottom:10px;">Upload New Study Material</h3>
         <div class="grid-3">
           <div class="form-group">
             <label>Title *</label>
-            <input type="text" id="libTitle" placeholder="e.g. Rajbhasha Niyam 1976 Lecture" />
+            <input type="text" id="libTitle" placeholder="e.g. Rajbhasha Niyam 1976 Notes" />
           </div>
           <div class="form-group">
             <label>Subject / Category</label>
             <select id="libCategory">
-              <option value="Video Lecture">Video Lecture</option>
               <option value="Hindi">Hindi</option>
               <option value="English">English</option>
               <option value="Rajbhasha">Rajbhasha</option>
@@ -932,31 +931,31 @@
             </select>
           </div>
           <div class="form-group">
-            <label>Media Type</label>
+            <label>File Type</label>
             <select id="libMediaType">
               <option value="auto">Auto-detect</option>
-              <option value="video">Video Lecture (Watch In-App)</option>
               <option value="pdf">PDF (Protected View-Only)</option>
               <option value="image">Image (View-Only)</option>
+              <option value="text">Text / CSV Note (View-Only)</option>
               <option value="other">Other Document (View-Only)</option>
             </select>
           </div>
         </div>
         <div class="grid-2">
           <div class="form-group">
-            <label>Upload File (PDF/Video/DOC/IMG, max 700 KB)</label>
-            <input type="file" id="libFileInput" accept=".pdf,.mp4,.webm,.mov,.m4v,.doc,.docx,.ppt,.pptx,.xls,.xlsx,.csv,.txt,.png,.jpg,.jpeg,.webp" />
+            <label>Upload File (PDF/IMG/TXT/DOC, max 700 KB)</label>
+            <input type="file" id="libFileInput" accept=".pdf,.doc,.docx,.ppt,.pptx,.xls,.xlsx,.csv,.txt,.png,.jpg,.jpeg,.webp" />
           </div>
           <div class="form-group">
-            <label>OR Video / Google Drive / PDF View Link (for large files &gt; 700 KB)</label>
-            <input type="url" id="libExternalUrl" placeholder="https://youtu.be/... or https://drive.google.com/... or .mp4/.pdf" />
+            <label>OR Google Drive / PDF View Link (for large files &gt; 700 KB)</label>
+            <input type="url" id="libExternalUrl" placeholder="https://drive.google.com/... or https://.../file.pdf" />
           </div>
         </div>
         <div class="form-group">
           <label>Description (optional)</label>
-          <input type="text" id="libDescription" placeholder="Short note about this video or study material..." />
+          <input type="text" id="libDescription" placeholder="Short note about this study material..." />
         </div>
-        <div style="font-size:0.78rem; color:var(--muted); margin:-6px 0 12px;">Tip: For full-length videos, upload as <strong>YouTube Unlisted</strong>, Vimeo, Google Drive, or direct HTTPS <code>.mp4</code> and paste the link above. PDFs uploaded directly or via CORS-enabled HTTPS links render as watermarked canvas pages with zero download option.</div>
+        <div style="font-size:0.78rem; color:var(--muted); margin:-6px 0 12px;">Tip: PDFs uploaded directly render as watermarked canvas pages with zero download option. For PDFs or documents over 700 KB, upload to Google Drive (Viewer access only, disable download/print/copy in Drive settings) and paste the link above.</div>
         <div class="form-group">
           <label>Assign to Batch(es) <span style="font-weight:500;color:var(--muted);">(leave unchecked for All Students)</span></label>
           <div id="libBatchCheckboxes" style="display:flex; gap:8px; flex-wrap:wrap;"></div>
@@ -971,7 +970,6 @@
         <input type="search" class="input" id="libSearchInput" placeholder="Search library files by title or category..." oninput="renderAdminLibrary()" />
         <select class="select" id="libFilterCat" onchange="renderAdminLibrary()">
           <option value="all">All Categories</option>
-          <option value="Video Lecture">Video Lecture</option>
           <option value="Hindi">Hindi</option>
           <option value="English">English</option>
           <option value="Rajbhasha">Rajbhasha</option>
@@ -3507,13 +3505,13 @@
       const btn = document.getElementById("libUploadBtn");
 
       if (!title) return alert("Please enter a title.");
-      if (!file && !externalUrl) return alert("Please select a file to upload OR paste a video / Google Drive / PDF view link.");
+      if (!file && !externalUrl) return alert("Please select a file to upload OR paste a Google Drive / PDF view link.");
       if (externalUrl && !/^https?:\/\//i.test(externalUrl)) return alert("Link must start with http:// or https://");
 
       let fileName = "", fileType = "", fileSize = 0, fileDataUrl = "";
       if (file) {
         if (file.size > 700 * 1024) {
-          return alert("Uploaded file exceeds 700 KB limit for direct database storage. For large videos or PDFs, upload to YouTube (Unlisted) or Google Drive and paste the link above.");
+          return alert("Uploaded file exceeds 700 KB limit for direct database storage. For large PDFs or documents, upload to Google Drive (Viewer only, disable download) and paste the link above.");
         }
         statusEl.textContent = "Reading file...";
         fileDataUrl = await new Promise((resolve, reject) => {
@@ -3563,21 +3561,41 @@
       }
     };
 
+    let adminPdfJsPromise = null;
+    function loadAdminPdfJs() {
+      if (window.pdfjsLib) return Promise.resolve(window.pdfjsLib);
+      if (adminPdfJsPromise) return adminPdfJsPromise;
+      adminPdfJsPromise = new Promise((resolve, reject) => {
+        const s = document.createElement("script");
+        s.src = "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js";
+        s.onload = () => {
+          try {
+            window.pdfjsLib.GlobalWorkerOptions.workerSrc = "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
+            resolve(window.pdfjsLib);
+          } catch (e) { reject(e); }
+        };
+        s.onerror = () => reject(new Error("Could not load PDF viewer."));
+        document.head.appendChild(s);
+      });
+      return adminPdfJsPromise;
+    }
+
     function detectAdminLibMediaKind(item) {
       const explicit = String(item?.mediaType || "").toLowerCase();
-      if (["video", "pdf", "image", "other"].includes(explicit)) return explicit;
+      if (["pdf", "image", "text", "other"].includes(explicit)) return explicit;
       const mime = String(item?.fileType || "").toLowerCase();
       const name = String(item?.fileName || "").toLowerCase();
       const url = String(item?.externalUrl || item?.fileDataUrl || "").toLowerCase();
-      if (mime.startsWith("video/") || /\.(mp4|webm|mov|m4v)(\?|$)/.test(name + " " + url) || /youtube\.com|youtu\.be|vimeo\.com/.test(url) || String(item?.category || "").toLowerCase().includes("video")) {
-        return "video";
-      }
       if (mime === "application/pdf" || /\.pdf(\?|$)/.test(name + " " + url) || url.startsWith("data:application/pdf")) {
         return "pdf";
       }
       if (mime.startsWith("image/") || /\.(png|jpe?g|webp|gif)(\?|$)/.test(name + " " + url) || url.startsWith("data:image/")) {
         return "image";
       }
+      if (mime.startsWith("text/") || /\.(txt|csv)(\?|$)/.test(name) || url.startsWith("data:text/")) {
+        return "text";
+      }
+      if (/drive\.google\.com/i.test(url)) return "drive";
       return "other";
     }
 
@@ -3588,7 +3606,7 @@
       if (modal) modal.classList.remove("open");
     };
 
-    window.openAdminLibPreview = (id) => {
+    window.openAdminLibPreview = async (id) => {
       const item = libraryData.find(x => x.id === id);
       if (!item) return;
       const src = item.fileDataUrl || item.externalUrl || "";
@@ -3600,32 +3618,71 @@
       titleEl.textContent = item.title || "Library Preview";
       const kind = detectAdminLibMediaKind(item);
       subEl.textContent = `${kind.toUpperCase()} • Students see this as view-only (downloads disabled)`;
+      body.style.overflow = "auto";
+      body.style.maxHeight = "76vh";
+      body.style.flexDirection = "column";
+      body.style.justifyContent = "center";
+      body.style.padding = "0";
       body.innerHTML = "";
+      modal.classList.add("open");
 
       const driveMatch = src.match(/drive\.google\.com\/file\/d\/([A-Za-z0-9_-]+)/) || src.match(/drive\.google\.com\/open\?id=([A-Za-z0-9_-]+)/);
-      const ytMatch = src.match(/(?:youtu\.be\/|youtube\.com\/(?:watch\?v=|embed\/|shorts\/|live\/))([A-Za-z0-9_-]{6,})/);
-      const vimeoMatch = src.match(/vimeo\.com\/(?:video\/)?(\d+)/);
 
-      if (kind === "video") {
-        if (ytMatch) {
-          body.innerHTML = `<iframe src="https://www.youtube-nocookie.com/embed/${esc(ytMatch[1])}?rel=0&modestbranding=1&iv_load_policy=3&playsinline=1" style="width:100%;aspect-ratio:16/9;border:0;display:block;" allow="accelerometer; autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen></iframe>`;
-        } else if (vimeoMatch) {
-          body.innerHTML = `<iframe src="https://player.vimeo.com/video/${esc(vimeoMatch[1])}?title=0&byline=0&portrait=0" style="width:100%;aspect-ratio:16/9;border:0;display:block;" allow="autoplay; fullscreen; picture-in-picture" allowfullscreen></iframe>`;
-        } else if (driveMatch) {
-          body.innerHTML = `<iframe src="https://drive.google.com/file/d/${esc(driveMatch[1])}/preview" style="width:100%;height:70vh;border:0;display:block;" allow="autoplay; fullscreen" allowfullscreen></iframe>`;
-        } else {
-          body.innerHTML = `<video src="${esc(src)}" controls controlsList="nodownload noremoteplayback noplaybackrate" disablePictureInPicture playsinline style="width:100%;max-height:72vh;background:#000;display:block;"></video>`;
-        }
-      } else if (kind === "image") {
-        body.innerHTML = `<img src="${esc(src)}" alt="${esc(item.title || "Image")}" style="max-width:100%;max-height:72vh;object-fit:contain;pointer-events:none;" />`;
+      if (kind === "image") {
+        body.style.padding = "12px";
+        body.innerHTML = `<img src="${esc(src)}" alt="${esc(item.title || "Image")}" draggable="false" style="max-width:100%;max-height:70vh;object-fit:contain;pointer-events:none;border-radius:8px;" />`;
       } else if (driveMatch) {
-        body.innerHTML = `<iframe src="https://drive.google.com/file/d/${esc(driveMatch[1])}/preview" style="width:100%;height:72vh;border:0;display:block;" allow="autoplay; fullscreen"></iframe>`;
+        body.innerHTML = `<div style="position:relative;width:100%;height:70vh;"><iframe src="https://drive.google.com/file/d/${esc(driveMatch[1])}/preview" style="width:100%;height:100%;border:0;display:block;" allow="autoplay; fullscreen"></iframe><div style="position:absolute;top:0;right:0;width:96px;height:68px;background:transparent;" aria-hidden="true"></div></div>`;
+      } else if (kind === "text" && /^data:/i.test(src)) {
+        try {
+          const b64 = String(src).split(",")[1] || "";
+          const bin = atob(b64);
+          const bytes = new Uint8Array(bin.length);
+          for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+          const txt = new TextDecoder("utf-8").decode(bytes);
+          body.style.justifyContent = "flex-start";
+          body.style.padding = "14px";
+          body.innerHTML = `<pre style="white-space:pre-wrap;word-break:break-word;background:#fff;color:#0f172a;padding:16px;border-radius:10px;width:100%;margin:0;font-family:inherit;font-size:0.88rem;line-height:1.55;user-select:none;">${esc(txt)}</pre>`;
+        } catch {
+          body.innerHTML = `<div style="color:#fecaca;padding:24px;text-align:center;">Could not decode text file preview.</div>`;
+        }
       } else if (kind === "pdf") {
-        body.innerHTML = `<iframe src="${esc(src)}#toolbar=0&navpanes=0" style="width:100%;height:72vh;border:0;background:#fff;display:block;"></iframe>`;
+        body.innerHTML = `<div style="color:#e2e8f0;padding:24px;font-size:0.9rem;">Loading protected PDF preview...</div>`;
+        try {
+          const pdfjsLib = await loadAdminPdfJs();
+          const source = /^data:application\/pdf/i.test(src)
+            ? { data: Uint8Array.from(atob(String(src).split(",")[1] || ""), c => c.charCodeAt(0)) }
+            : { url: src };
+          const docPdf = await pdfjsLib.getDocument(source).promise;
+          body.innerHTML = "";
+          body.style.justifyContent = "flex-start";
+          body.style.padding = "12px";
+          const wrap = document.createElement("div");
+          wrap.style.cssText = "display:flex;flex-direction:column;align-items:center;gap:12px;width:100%;";
+          body.appendChild(wrap);
+          const maxW = Math.min(window.innerWidth - 64, 820);
+          for (let num = 1; num <= docPdf.numPages; num++) {
+            const page = await docPdf.getPage(num);
+            const vp0 = page.getViewport({ scale: 1 });
+            const scale = (maxW / vp0.width);
+            const dpr = Math.min(window.devicePixelRatio || 1, 2);
+            const vp = page.getViewport({ scale });
+            const canvas = document.createElement("canvas");
+            canvas.width = Math.floor(vp.width * dpr);
+            canvas.height = Math.floor(vp.height * dpr);
+            canvas.style.cssText = `width:${Math.floor(vp.width)}px;max-width:100%;height:auto;background:#fff;border-radius:8px;pointer-events:none;`;
+            const ctx = canvas.getContext("2d");
+            ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+            await page.render({ canvasContext: ctx, viewport: vp }).promise;
+            wrap.appendChild(canvas);
+          }
+          subEl.textContent = `${docPdf.numPages} page(s) • View-only PDF (downloads disabled)`;
+        } catch {
+          body.innerHTML = `<div style="color:#fecaca;padding:24px;text-align:center;font-size:0.86rem;">Could not render this external PDF inline. For PDFs over 700 KB, upload to Google Drive (Viewer only) and paste the Drive link.</div>`;
+        }
       } else {
-        body.innerHTML = `<div style="color:#e2e8f0;padding:28px;text-align:center;font-size:0.9rem;">Direct preview is not available for this file format. Students will see a view-only notice with downloads disabled.</div>`;
+        body.innerHTML = `<div style="color:#e2e8f0;padding:28px;text-align:center;font-size:0.9rem;">Direct preview is not available for this file format. Downloads are disabled for students. Upload as PDF, Image, TXT/CSV, or a Google Drive link so students can read it inside the app.</div>`;
       }
-      modal.classList.add("open");
     };
 
     window.renderAdminLibrary = () => {
@@ -3646,8 +3703,8 @@
         const hasContent = Boolean(item.fileDataUrl || item.externalUrl);
         const isExt = !item.fileDataUrl && Boolean(item.externalUrl);
         const kind = detectAdminLibMediaKind(item);
-        const kindBadge = kind === "video" ? "Video" : kind === "pdf" ? "PDF" : kind === "image" ? "Image" : "View-Only";
-        const btnLabel = kind === "video" ? "▶ Watch" : "👁 Preview";
+        const kindBadge = kind === "pdf" ? "PDF" : kind === "image" ? "Image" : kind === "text" ? "Note" : kind === "drive" ? "Drive Doc" : "View-Only";
+        const btnLabel = kind === "pdf" ? "📖 Preview PDF" : "👁 Preview";
         const bText = (item.assignedBatches && item.assignedBatches.length) ? item.assignedBatches.join(", ") : "All Students";
         return `
           <li class="list-item">
