@@ -629,6 +629,10 @@
           <strong>Create Mock / Practice Test</strong>
           <span>Choose Live Mock or Practice, assign batches &amp; Explore visibility.</span>
         </div>
+        <div class="quick-card" onclick="switchAdminTab('liveclasses')">
+          <strong>Google Meet Live Classes</strong>
+          <span>Grant access to batches or individual students &amp; track attendance.</span>
+        </div>
         <div class="quick-card" onclick="switchAdminTab('performance')">
           <strong>Performance &amp; Admin PDF</strong>
           <span>Inspect any student's results, AI feedback &amp; download PDF reports.</span>
@@ -935,6 +939,172 @@
         </select>
       </div>
       <ul class="list" id="adminLibraryList"><li class="empty-msg">No study materials uploaded yet.</li></ul>
+    </div>
+
+    <!-- TAB 9: Google Meet Live Classes Console & Attendance History -->
+    <div class="admin-panel" id="atab-liveclasses" style="display:none;">
+      <div class="section-head">
+        <div>
+          <h2>Google Meet Live Classes Console</h2>
+          <p>Create classes for one batch, multiple batches, or individual students with <strong>no fixed student limit</strong>. Only permitted students can read the Meet link or join inside the app, and attendance is tracked automatically.</p>
+        </div>
+        <button class="btn btn-sm btn-outline" onclick="loadLiveClasses(true)">↻ Refresh Live Data</button>
+      </div>
+
+      <div class="sub-tabs" style="margin-bottom:16px;">
+        <button class="sub-tab active" id="lcSubTabLive" onclick="switchLiveClassSubTab('live')">Live &amp; Scheduled <span class="tab-pill" id="lcCountLive">0</span></button>
+        <button class="sub-tab" id="lcSubTabHistory" onclick="switchLiveClassSubTab('history')">Class History &amp; Attendance <span class="tab-pill" id="lcCountHistory">0</span></button>
+      </div>
+
+      <div id="lcPaneLive">
+        <div style="background:var(--surface-soft); border:1.5px solid var(--border); border-radius:14px; padding:16px; margin-bottom:18px;">
+          <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:12px;">
+            <h3 style="color:var(--teal-dark); font-size:1rem; margin:0;">Create New Google Meet Class</h3>
+            <div style="display:flex; gap:6px; flex-wrap:wrap;">
+              <a class="btn btn-xs btn-outline" href="https://meet.google.com/new" target="_blank" rel="noopener noreferrer">＋ New Meet Link</a>
+              <button type="button" class="btn btn-xs btn-outline" onclick="openGoogleCalendarHelper()">📅 Open Google Calendar</button>
+            </div>
+          </div>
+
+          <div class="grid-3">
+            <div class="form-group">
+              <label>Class Title *</label>
+              <input type="text" id="lcTitle" placeholder="e.g. Rajbhasha Live Revision Class" maxlength="180" />
+            </div>
+            <div class="form-group">
+              <label>Subject / Category</label>
+              <select id="lcSubject">
+                <option value="Rajbhasha">Rajbhasha</option>
+                <option value="Hindi">Hindi</option>
+                <option value="English">English</option>
+                <option value="RBI Glossary">RBI Glossary</option>
+                <option value="Live Mock">Live Mock Discussion</option>
+                <option value="General">General</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label>Initial Status</label>
+              <select id="lcStatus">
+                <option value="live">Live Now (Join button active)</option>
+                <option value="scheduled">Scheduled (Upcoming)</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="grid-3">
+            <div class="form-group" style="grid-column:span 1;">
+              <label>Google Meet Link *</label>
+              <input type="url" id="lcMeetUrl" placeholder="https://meet.google.com/abc-defg-hij" />
+            </div>
+            <div class="form-group">
+              <label>Scheduled Date &amp; Time</label>
+              <input type="datetime-local" id="lcScheduledAt" />
+            </div>
+            <div class="form-group">
+              <label>Duration (minutes)</label>
+              <input type="number" id="lcDuration" min="15" max="1440" value="60" />
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label>Class Note / Instructions (optional)</label>
+            <input type="text" id="lcDescription" maxlength="300" placeholder="e.g. Join with your registered Gmail. Keep mic muted initially." />
+          </div>
+
+          <div style="background:var(--surface); border:1.5px solid var(--border); border-radius:12px; padding:14px; margin:12px 0;">
+            <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:10px;">
+              <strong style="color:var(--teal-dark); font-size:0.9rem;">Who Can Enter This Class? (Access Control)</strong>
+              <span class="badge badge-teal" id="lcPermittedBadge">0 permitted students</span>
+            </div>
+
+            <div style="display:flex; gap:10px; flex-wrap:wrap; margin-bottom:12px;">
+              <label class="check-chip checked" id="lcModeRestrictedChip">
+                <input type="radio" name="lcAccessMode" value="restricted" checked onchange="toggleLcAccessMode()" />
+                <span>Restricted (Selected Batch(es) &amp; / or Individual Students)</span>
+              </label>
+              <label class="check-chip" id="lcModeAllChip">
+                <input type="radio" name="lcAccessMode" value="all" onchange="toggleLcAccessMode()" />
+                <span>All Active Students</span>
+              </label>
+            </div>
+
+            <div id="lcRestrictedWrap">
+              <div class="form-group" style="margin-bottom:10px;">
+                <label>1. Grant Access by Batch(es) <span style="font-weight:500;color:var(--muted);">(select one or multiple batches)</span></label>
+                <div id="lcBatchCheckboxes" style="display:flex; gap:8px; flex-wrap:wrap;"></div>
+              </div>
+
+              <div class="form-group" style="margin-bottom:8px;">
+                <label>2. Grant Access to Individual Student(s) Separately <span style="font-weight:500;color:var(--muted);">(works with or without batches)</span></label>
+                <div style="display:flex; gap:8px; flex-wrap:wrap; margin-bottom:8px;">
+                  <input type="search" id="lcStudentSearch" placeholder="Search student by name, email, enrollment no, or batch..." oninput="renderLcStudentPicker()" style="flex:1; min-width:200px;" />
+                  <input type="email" id="lcExtraEmailInput" placeholder="Add specific Gmail directly..." style="flex:1; min-width:190px;" />
+                  <button type="button" class="btn btn-xs btn-outline" onclick="addLcExtraEmail()">＋ Add Gmail</button>
+                </div>
+                <div id="lcSelectedEmailsWrap" style="display:flex; gap:6px; flex-wrap:wrap; margin-bottom:8px;"></div>
+                <div id="lcStudentPicker" style="max-height:190px; overflow-y:auto; display:flex; flex-direction:column; gap:6px; padding:6px; border:1px solid var(--border); border-radius:10px; background:var(--surface-soft);"></div>
+              </div>
+            </div>
+
+            <div id="lcOver100Note" style="display:none; margin-top:8px; padding:9px 12px; border-radius:9px; background:var(--warn-tint); color:var(--warn); font-size:0.8rem; font-weight:600;">
+              Note: More than 100 students are permitted for this class. Make sure you host it with a paid Google Meet plan supporting 100+ participants.
+            </div>
+
+            <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center; margin-top:12px; padding-top:10px; border-top:1px dashed var(--border);">
+              <button type="button" class="btn btn-xs btn-outline" onclick="copyLcDraftEmails()">📋 Copy Permitted Emails</button>
+              <button type="button" class="btn btn-xs btn-outline" onclick="exportLcDraftEmailsCsv()">⬇ Export Guests CSV</button>
+              <span style="font-size:0.78rem; color:var(--muted);">Paste in Google Calendar &rarr; Add guests, and set Meet <strong>Access = Restricted</strong> so shared links cannot let outsiders in.</span>
+            </div>
+          </div>
+
+          <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
+            <label class="check-chip checked" style="font-size:0.82rem;">
+              <input type="checkbox" id="lcNotifyStudents" checked onchange="this.closest('label').classList.toggle('checked', this.checked)" />
+              <span>Send in-app notification to permitted students</span>
+            </label>
+            <div style="display:flex; gap:8px; align-items:center;">
+              <span id="lcCreateStatus" style="font-size:0.82rem; color:var(--muted);"></span>
+              <button type="button" class="btn btn-teal btn-sm" id="lcCreateBtn" onclick="createLiveClass()">Create Live Class</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="toolbar">
+          <input type="search" class="input" id="lcSearchLive" placeholder="Search active or scheduled classes..." oninput="renderAdminLiveClasses()" />
+          <select class="select" id="lcFilterLiveStatus" onchange="renderAdminLiveClasses()">
+            <option value="all">All Active &amp; Scheduled</option>
+            <option value="live">Live Now</option>
+            <option value="scheduled">Scheduled</option>
+            <option value="locked">Locked</option>
+          </select>
+        </div>
+
+        <div id="adminLiveClassesGrid" class="test-cards-grid"><div class="empty-msg">Loading live classes...</div></div>
+      </div>
+
+      <div id="lcPaneHistory" style="display:none;">
+        <div class="kpi-grid" style="margin-bottom:14px;">
+          <div class="kpi-card"><strong id="lcKpiHeld">0</strong><span>Total Classes Held</span></div>
+          <div class="kpi-card"><strong id="lcKpiTotalAtt">0</strong><span>Total Students Attended</span></div>
+          <div class="kpi-card"><strong id="lcKpiAvgRate">0%</strong><span>Avg Attendance Rate</span></div>
+          <div class="kpi-card"><strong id="lcKpiLiveNow">0</strong><span>Live Right Now</span></div>
+        </div>
+
+        <div class="toolbar">
+          <input type="search" class="input" id="lcSearchHistory" placeholder="Search class history by title, subject, or batch..." oninput="renderAdminClassHistory()" />
+          <select class="select" id="lcFilterHistorySubject" onchange="renderAdminClassHistory()">
+            <option value="all">All Subjects</option>
+            <option value="Rajbhasha">Rajbhasha</option>
+            <option value="Hindi">Hindi</option>
+            <option value="English">English</option>
+            <option value="RBI Glossary">RBI Glossary</option>
+            <option value="Live Mock">Live Mock Discussion</option>
+            <option value="General">General</option>
+          </select>
+        </div>
+
+        <div id="adminClassHistoryList"><div class="empty-msg">No ended classes in history yet.</div></div>
+      </div>
     </div>
   </section>
 
@@ -1799,26 +1969,917 @@
     };
 
     let libraryData = [];
+    let liveClassesData = [];
+    let lcAttendanceCache = {}; // classId -> Array of attendance entries
+    let lcSelectedEmails = new Set();
+    let lcEditSelectedEmails = new Set();
+    let lcSubTab = "live";
+    let lcActiveAttendanceClassId = "";
+    let lcActiveAttendanceFilter = "all";
+    let lcActiveAttendanceTab = "summary";
 
     window.switchAdminTab = (tab) => {
       document.querySelectorAll(".admin-nav-btn").forEach(b => b.classList.toggle("active", b.dataset.atab === tab));
-      ["overview", "students", "batches", "visitors", "tests", "topics", "library", "performance"].forEach(t => {
+      ["overview", "students", "batches", "visitors", "tests", "topics", "library", "liveclasses", "performance"].forEach(t => {
         const panel = document.getElementById("atab-" + t);
         if (panel) panel.style.display = t === tab ? "block" : "none";
       });
       if (tab === "batches") renderBatches();
       if (tab === "topics") loadAdminPracticeTopics();
       if (tab === "library") { renderLibBatchCheckboxes(); renderAdminLibrary(); }
+      if (tab === "liveclasses") { renderLcBatchCheckboxes(); renderLcStudentPicker(); loadLiveClasses(false); }
       if (tab === "performance") { populateLeaderboardDropdown(); renderPerfStudents(); }
     };
 
     window.refreshAllAdminData = async () => {
-      await Promise.allSettled([loadBatches(), loadStudents(), loadVisitors(visitorViewMode === "logs"), loadTests(), loadNotifications(), loadLibrary(), loadAdminPracticeTopics()]);
+      await Promise.allSettled([loadBatches(), loadStudents(), loadVisitors(visitorViewMode === "logs"), loadTests(), loadNotifications(), loadLibrary(), loadLiveClasses(false), loadAdminPracticeTopics()]);
       updateKPIs();
       populateLeaderboardDropdown();
       renderPerfStudents();
       renderLibBatchCheckboxes();
+      renderLcBatchCheckboxes();
+      renderLcStudentPicker();
       showToast("Admin data refreshed");
+    };
+
+    // ---- Google Meet Live Classes Console & Attendance Tracking ----
+    function isValidMeetUrl(url) {
+      try {
+        const u = new URL(String(url || "").trim());
+        return u.protocol === "https:" && u.hostname.toLowerCase() === "meet.google.com" && u.pathname.length > 1;
+      } catch {
+        return false;
+      }
+    }
+
+    function downloadCsvFile(filename, rows) {
+      const csv = rows.map(r => r.map(csvCell).join(",")).join("\n");
+      const blob = new Blob(["\uFEFF" + csv], { type: "text/csv;charset=utf-8;" });
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 250);
+    }
+
+    function getPermittedStudentsForSpec(accessMode, assignedBatches, allowedEmails) {
+      const activeStudents = studentsData.filter(s => s.active !== false);
+      const emailMap = new Map();
+      const batchSet = new Set(assignedBatches || []);
+      const extraSet = new Set((allowedEmails || []).map(e => String(e || "").toLowerCase().trim()).filter(Boolean));
+      let fromBatchCount = 0;
+
+      if (accessMode === "all") {
+        activeStudents.forEach(s => emailMap.set(s.email.toLowerCase(), { ...s, source: "All Active" }));
+        return { list: Array.from(emailMap.values()), fromBatchCount: emailMap.size, fromIndividualCount: 0 };
+      }
+
+      activeStudents.forEach(s => {
+        const em = s.email.toLowerCase();
+        const inBatch = (s.batches || []).some(b => batchSet.has(b));
+        if (inBatch) {
+          emailMap.set(em, { ...s, source: "Batch" });
+          fromBatchCount++;
+        }
+      });
+
+      let fromIndividualCount = 0;
+      extraSet.forEach(em => {
+        if (emailMap.has(em)) {
+          emailMap.get(em).source = "Batch + Individual";
+          return;
+        }
+        const stu = studentsData.find(s => s.email.toLowerCase() === em);
+        if (stu) {
+          if (stu.active === false) return;
+          emailMap.set(em, { ...stu, source: "Individual" });
+        } else {
+          emailMap.set(em, { email: em, name: "(Not in Allowlist Yet)", enrollmentNo: "", batches: [], active: true, source: "Individual Email" });
+        }
+        fromIndividualCount++;
+      });
+
+      return { list: Array.from(emailMap.values()), fromBatchCount, fromIndividualCount };
+    }
+
+    function getDraftLiveClassSpec() {
+      const accessMode = document.querySelector('input[name="lcAccessMode"]:checked')?.value || "restricted";
+      const assignedBatches = Array.from(document.querySelectorAll(".lcBatchChk:checked")).map(el => el.value);
+      const allowedEmails = Array.from(lcSelectedEmails);
+      return { accessMode, assignedBatches, allowedEmails };
+    }
+
+    window.toggleLcAccessMode = () => {
+      const mode = document.querySelector('input[name="lcAccessMode"]:checked')?.value || "restricted";
+      document.getElementById("lcModeRestrictedChip")?.classList.toggle("checked", mode === "restricted");
+      document.getElementById("lcModeAllChip")?.classList.toggle("checked", mode === "all");
+      const wrap = document.getElementById("lcRestrictedWrap");
+      if (wrap) wrap.style.display = mode === "restricted" ? "block" : "none";
+      updateLcPermittedSummary();
+    };
+
+    window.renderLcBatchCheckboxes = () => {
+      const wrap = document.getElementById("lcBatchCheckboxes");
+      if (!wrap) return;
+      const prev = new Set(Array.from(document.querySelectorAll(".lcBatchChk:checked")).map(el => el.value));
+      if (!batchesData.length) {
+        wrap.innerHTML = `<span style="font-size:0.8rem;color:var(--muted);">No batches created yet — you can still pick individual students below.</span>`;
+        updateLcPermittedSummary();
+        return;
+      }
+      wrap.innerHTML = batchesData.map(b => {
+        const chk = prev.has(b.name);
+        const cnt = studentsData.filter(s => s.active !== false && (s.batches || []).includes(b.name)).length;
+        return `
+          <label class="check-chip ${chk ? "checked" : ""}">
+            <input type="checkbox" class="lcBatchChk" value="${esc(b.name)}" ${chk ? "checked" : ""} onchange="this.closest('label').classList.toggle('checked', this.checked); updateLcPermittedSummary();" />
+            <span>${esc(b.name)} <small style="opacity:0.75;">(${cnt})</small></span>
+          </label>`;
+      }).join("");
+      updateLcPermittedSummary();
+    };
+
+    window.renderLcStudentPicker = () => {
+      const picker = document.getElementById("lcStudentPicker");
+      const chipsWrap = document.getElementById("lcSelectedEmailsWrap");
+      if (!picker || !chipsWrap) return;
+
+      const selectedArr = Array.from(lcSelectedEmails).sort();
+      chipsWrap.innerHTML = selectedArr.map(em => `
+        <span class="badge badge-blue" style="display:inline-flex;align-items:center;gap:5px;">
+          ${esc(em)}
+          <button type="button" onclick="removeLcSelectedEmail('${jsAttr(em)}')" style="border:none;background:transparent;color:inherit;cursor:pointer;font-weight:800;line-height:1;">&times;</button>
+        </span>`).join("");
+
+      const q = (document.getElementById("lcStudentSearch")?.value || "").toLowerCase().trim();
+      const filtered = studentsData
+        .filter(s => s.active !== false)
+        .filter(s => !q || `${s.name} ${s.email} ${s.enrollmentNo || ""} ${(s.batches || []).join(" ")}`.toLowerCase().includes(q));
+
+      if (!filtered.length) {
+        picker.innerHTML = `<div style="font-size:0.8rem;color:var(--muted);padding:8px;text-align:center;">No matching active students found.</div>`;
+        return;
+      }
+
+      picker.innerHTML = filtered.slice(0, 120).map(s => {
+        const em = s.email.toLowerCase();
+        const chk = lcSelectedEmails.has(em);
+        return `
+          <label class="check-chip ${chk ? "checked" : ""}" style="width:100%;justify-content:space-between;padding:7px 10px;">
+            <span style="display:flex;align-items:center;gap:8px;min-width:0;">
+              <input type="checkbox" ${chk ? "checked" : ""} onchange="toggleLcStudentEmail('${jsAttr(em)}', this.checked)" />
+              <span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">
+                <strong>${esc(s.name || em)}</strong>
+                <span style="font-size:0.76rem;color:var(--muted);"> &middot; ${esc(em)} ${s.enrollmentNo ? `(${esc(s.enrollmentNo)})` : ""}</span>
+              </span>
+            </span>
+            <span style="font-size:0.72rem;color:var(--muted);flex-shrink:0;">${esc((s.batches || []).join(", ") || "No batch")}</span>
+          </label>`;
+      }).join("") + (filtered.length > 120 ? `<div style="font-size:0.76rem;color:var(--muted);padding:4px 8px;text-align:center;">Showing first 120 of ${filtered.length} — type in search to narrow down.</div>` : "");
+    };
+
+    window.toggleLcStudentEmail = (em, checked) => {
+      const clean = String(em || "").toLowerCase().trim();
+      if (!clean) return;
+      if (checked) lcSelectedEmails.add(clean); else lcSelectedEmails.delete(clean);
+      renderLcStudentPicker();
+      updateLcPermittedSummary();
+    };
+
+    window.removeLcSelectedEmail = (em) => {
+      lcSelectedEmails.delete(String(em || "").toLowerCase().trim());
+      renderLcStudentPicker();
+      updateLcPermittedSummary();
+    };
+
+    window.addLcExtraEmail = () => {
+      const inp = document.getElementById("lcExtraEmailInput");
+      const raw = (inp?.value || "").trim().toLowerCase();
+      if (!raw || !raw.includes("@")) return alert("Enter a valid Gmail address.");
+      lcSelectedEmails.add(raw);
+      inp.value = "";
+      renderLcStudentPicker();
+      updateLcPermittedSummary();
+    };
+
+    window.updateLcPermittedSummary = () => {
+      const { accessMode, assignedBatches, allowedEmails } = getDraftLiveClassSpec();
+      const { list, fromBatchCount, fromIndividualCount } = getPermittedStudentsForSpec(accessMode, assignedBatches, allowedEmails);
+      const badge = document.getElementById("lcPermittedBadge");
+      if (badge) {
+        badge.textContent = accessMode === "all"
+          ? `${list.length} permitted (All Active Students)`
+          : `${list.length} permitted (${fromBatchCount} batch, ${fromIndividualCount} individual)`;
+      }
+      const note = document.getElementById("lcOver100Note");
+      if (note) note.style.display = list.length > 100 ? "block" : "none";
+    };
+
+    window.copyLcDraftEmails = async () => {
+      const { accessMode, assignedBatches, allowedEmails } = getDraftLiveClassSpec();
+      const { list } = getPermittedStudentsForSpec(accessMode, assignedBatches, allowedEmails);
+      if (!list.length) return alert("No permitted students selected yet.");
+      const text = list.map(s => s.email).join(", ");
+      try {
+        await navigator.clipboard.writeText(text);
+        showToast(`Copied ${list.length} permitted email(s)!`);
+      } catch {
+        prompt("Copy these permitted Gmail addresses:", text);
+      }
+    };
+
+    window.exportLcDraftEmailsCsv = () => {
+      const { accessMode, assignedBatches, allowedEmails } = getDraftLiveClassSpec();
+      const { list } = getPermittedStudentsForSpec(accessMode, assignedBatches, allowedEmails);
+      if (!list.length) return alert("No permitted students selected yet.");
+      const rows = [["Name", "Email", "Enrollment No", "Batches", "Access Source"]];
+      list.forEach(s => rows.push([s.name || "", s.email, s.enrollmentNo || "", (s.batches || []).join("; "), s.source || ""]));
+      const safeName = (document.getElementById("lcTitle")?.value || "live-class").trim().replace(/[^a-z0-9-_]+/gi, "-").toLowerCase();
+      downloadCsvFile(`${safeName}-guests.csv`, rows);
+    };
+
+    window.openGoogleCalendarHelper = () => {
+      const title = encodeURIComponent((document.getElementById("lcTitle")?.value || "Learn With am!T Live Class").trim());
+      const desc = encodeURIComponent((document.getElementById("lcDescription")?.value || "Live class via Learn With am!T. Keep Meet access set to Restricted.").trim());
+      const { accessMode, assignedBatches, allowedEmails } = getDraftLiveClassSpec();
+      const { list } = getPermittedStudentsForSpec(accessMode, assignedBatches, allowedEmails);
+      const addParam = list.length && list.length <= 40 ? `&add=${encodeURIComponent(list.map(s => s.email).join(","))}` : "";
+      window.open(`https://calendar.google.com/calendar/render?action=TEMPLATE&text=${title}&details=${desc}${addParam}`, "_blank", "noopener,noreferrer");
+      if (list.length > 40) showToast("Calendar opened! Click 'Copy Permitted Emails' to paste all guests.");
+    };
+
+    window.switchLiveClassSubTab = (sub) => {
+      lcSubTab = sub;
+      document.getElementById("lcSubTabLive")?.classList.toggle("active", sub === "live");
+      document.getElementById("lcSubTabHistory")?.classList.toggle("active", sub === "history");
+      document.getElementById("lcPaneLive").style.display = sub === "live" ? "block" : "none";
+      document.getElementById("lcPaneHistory").style.display = sub === "history" ? "block" : "none";
+      if (sub === "history") renderAdminClassHistory();
+      else renderAdminLiveClasses();
+    };
+
+    async function fetchClassAttendance(classId) {
+      if (offlineAdminMode) {
+        const store = getDemoStore();
+        lcAttendanceCache[classId] = (store.liveClassAttendance && store.liveClassAttendance[classId]) || [];
+        return lcAttendanceCache[classId];
+      }
+      try {
+        const snap = await getDocs(collection(db, "live_class_attendance", classId, "entries"));
+        const arr = [];
+        snap.forEach(d => arr.push({ id: d.id, ...d.data() }));
+        lcAttendanceCache[classId] = arr;
+        return arr;
+      } catch (err) {
+        console.warn("Attendance load:", err.message);
+        lcAttendanceCache[classId] = lcAttendanceCache[classId] || [];
+        return lcAttendanceCache[classId];
+      }
+    }
+
+    window.loadLiveClasses = async (showNotice = false) => {
+      if (offlineAdminMode) {
+        liveClassesData = getDemoStore().liveClasses || [];
+      } else {
+        try {
+          const snap = await getDocs(query(collection(db, "live_classes"), orderBy("createdAt", "desc")));
+          liveClassesData = [];
+          snap.forEach(d => liveClassesData.push({ id: d.id, ...d.data() }));
+        } catch (err) {
+          console.warn("Live classes load:", err.message);
+          liveClassesData = [];
+        }
+      }
+      await Promise.allSettled(liveClassesData.slice(0, 60).map(c => fetchClassAttendance(c.id)));
+      updateLiveClassCounts();
+      renderAdminLiveClasses();
+      renderAdminClassHistory();
+      if (showNotice) showToast("Live classes & attendance refreshed");
+    };
+
+    function updateLiveClassCounts() {
+      const active = liveClassesData.filter(c => c.status !== "ended");
+      const liveNow = liveClassesData.filter(c => c.status === "live");
+      const ended = liveClassesData.filter(c => c.status === "ended");
+      const navEl = document.getElementById("navCountLiveClasses");
+      if (navEl) navEl.textContent = liveNow.length || active.length;
+      const cLive = document.getElementById("lcCountLive");
+      if (cLive) cLive.textContent = active.length;
+      const cHist = document.getElementById("lcCountHistory");
+      if (cHist) cHist.textContent = ended.length;
+
+      const kHeld = document.getElementById("lcKpiHeld");
+      if (kHeld) kHeld.textContent = ended.length;
+      const kLive = document.getElementById("lcKpiLiveNow");
+      if (kLive) kLive.textContent = liveNow.length;
+
+      let totalAtt = 0;
+      let rateSum = 0;
+      let rateCnt = 0;
+      ended.forEach(c => {
+        const perm = getPermittedStudentsForSpec(c.accessMode, c.assignedBatches, c.allowedEmails).list.length;
+        const att = (lcAttendanceCache[c.id] || []).length;
+        totalAtt += att;
+        if (perm > 0) {
+          rateSum += Math.min(100, Math.round((att / perm) * 100));
+          rateCnt++;
+        }
+      });
+      const kAtt = document.getElementById("lcKpiTotalAtt");
+      if (kAtt) kAtt.textContent = totalAtt;
+      const kRate = document.getElementById("lcKpiAvgRate");
+      if (kRate) kRate.textContent = rateCnt ? `${Math.round(rateSum / rateCnt)}%` : "0%";
+    }
+
+    async function notifyPermittedStudentsForClass(cls, actionLabel) {
+      const title = `${actionLabel}: ${cls.title}`;
+      const whenTxt = cls.scheduledAt ? ` (${fmtDate(cls.scheduledAt)})` : "";
+      const message = `${cls.subject || "Live Class"}${whenTxt}. Open Live Class tab to join with your registered Gmail.`;
+      if (offlineAdminMode) {
+        const s = getDemoStore(); s.notifications = s.notifications || [];
+        s.notifications.unshift({
+          id: "n_" + Date.now(), title, message,
+          targetType: cls.accessMode === "all" ? "all" : "single",
+          targetEmail: cls.accessMode === "all" ? "" : (cls.allowedEmails?.[0] || "batch@students"),
+          createdAt: new Date().toLocaleString()
+        });
+        saveDemoStore(s);
+        return;
+      }
+      if (cls.accessMode === "all") {
+        await addDoc(collection(db, "notifications"), { title, message, targetType: "all", targetEmail: "", createdAt: serverTimestamp() });
+        return;
+      }
+      const { list } = getPermittedStudentsForSpec("restricted", cls.assignedBatches, cls.allowedEmails);
+      const chunkSize = 20;
+      for (let i = 0; i < list.length; i += chunkSize) {
+        const chunk = list.slice(i, i + chunkSize);
+        await Promise.allSettled(chunk.map(s =>
+          addDoc(collection(db, "notifications"), { title, message, targetType: "single", targetEmail: s.email.toLowerCase(), createdAt: serverTimestamp() })
+        ));
+      }
+    }
+
+    window.createLiveClass = async () => {
+      const title = (document.getElementById("lcTitle")?.value || "").trim();
+      const subject = document.getElementById("lcSubject")?.value || "General";
+      const status = document.getElementById("lcStatus")?.value || "live";
+      const meetUrl = (document.getElementById("lcMeetUrl")?.value || "").trim();
+      const scheduledAt = document.getElementById("lcScheduledAt")?.value || "";
+      const durationMinutes = Math.max(15, Math.min(1440, parseInt(document.getElementById("lcDuration")?.value || "60", 10) || 60));
+      const description = (document.getElementById("lcDescription")?.value || "").trim();
+      const notify = Boolean(document.getElementById("lcNotifyStudents")?.checked);
+      const { accessMode, assignedBatches, allowedEmails } = getDraftLiveClassSpec();
+      const statusEl = document.getElementById("lcCreateStatus");
+      const btn = document.getElementById("lcCreateBtn");
+
+      if (!title) return alert("Please enter a class title.");
+      if (!isValidMeetUrl(meetUrl)) return alert("Please enter a valid Google Meet link (must start with https://meet.google.com/).");
+      if (accessMode === "restricted" && !assignedBatches.length && !allowedEmails.length) {
+        return alert("Please select at least one batch or add at least one individual student (or choose All Active Students).");
+      }
+
+      const { list } = getPermittedStudentsForSpec(accessMode, assignedBatches, allowedEmails);
+      const payload = {
+        title, subject, description, meetUrl, scheduledAt, durationMinutes,
+        status, accessMode,
+        assignedBatches: accessMode === "all" ? [] : assignedBatches,
+        allowedEmails: accessMode === "all" ? [] : allowedEmails,
+        permittedCount: list.length,
+        createdBy: ADMIN_EMAIL,
+        startedAt: status === "live" ? (offlineAdminMode ? new Date().toISOString() : serverTimestamp()) : null,
+        endedAt: null
+      };
+
+      btn.disabled = true;
+      statusEl.textContent = "Creating class...";
+      try {
+        if (offlineAdminMode) {
+          const s = getDemoStore(); s.liveClasses = s.liveClasses || [];
+          const newCls = { id: "lc_" + Date.now(), ...payload, createdAt: new Date().toISOString(), updatedAt: new Date().toISOString() };
+          s.liveClasses.unshift(newCls);
+          saveDemoStore(s);
+          if (notify) await notifyPermittedStudentsForClass(newCls, status === "live" ? "Live Class Started" : "Live Class Scheduled");
+        } else {
+          const ref = await addDoc(collection(db, "live_classes"), { ...payload, createdAt: serverTimestamp(), updatedAt: serverTimestamp() });
+          if (notify) await notifyPermittedStudentsForClass({ id: ref.id, ...payload }, status === "live" ? "Live Class Started" : "Live Class Scheduled");
+        }
+        document.getElementById("lcTitle").value = "";
+        document.getElementById("lcMeetUrl").value = "";
+        document.getElementById("lcDescription").value = "";
+        document.getElementById("lcScheduledAt").value = "";
+        lcSelectedEmails.clear();
+        document.querySelectorAll(".lcBatchChk").forEach(el => { el.checked = false; el.closest("label")?.classList.remove("checked"); });
+        renderLcStudentPicker();
+        updateLcPermittedSummary();
+        await Promise.allSettled([loadLiveClasses(false), loadNotifications()]);
+        statusEl.textContent = "";
+        showToast("Live class created & access locked!");
+      } catch (err) {
+        statusEl.textContent = "";
+        alert("Failed to create class: " + err.message);
+      } finally {
+        btn.disabled = false;
+      }
+    };
+
+    function formatAccessSummary(c) {
+      if (c.accessMode === "all") return `<span class="badge badge-teal">All Active Students</span>`;
+      const parts = [];
+      (c.assignedBatches || []).forEach(b => parts.push(`<span class="badge badge-blue">${esc(b)}</span>`));
+      const indCount = (c.allowedEmails || []).length;
+      if (indCount) parts.push(`<span class="badge badge-muted">+${indCount} individual</span>`);
+      return parts.join(" ") || `<span class="badge badge-danger">No access assigned</span>`;
+    }
+
+    window.renderAdminLiveClasses = () => {
+      const grid = document.getElementById("adminLiveClassesGrid");
+      if (!grid) return;
+      const q = (document.getElementById("lcSearchLive")?.value || "").toLowerCase().trim();
+      const st = document.getElementById("lcFilterLiveStatus")?.value || "all";
+      const rows = liveClassesData
+        .filter(c => c.status !== "ended")
+        .filter(c => st === "all" || c.status === st)
+        .filter(c => !q || `${c.title} ${c.subject} ${(c.assignedBatches || []).join(" ")} ${(c.allowedEmails || []).join(" ")}`.toLowerCase().includes(q));
+
+      if (!rows.length) {
+        grid.innerHTML = `<div class="empty-msg" style="grid-column:1/-1;">No active or scheduled live classes yet. Create one above!</div>`;
+        return;
+      }
+
+      grid.innerHTML = rows.map(c => {
+        const perm = getPermittedStudentsForSpec(c.accessMode, c.assignedBatches, c.allowedEmails).list.length;
+        const att = (lcAttendanceCache[c.id] || []).length;
+        const statusBadge = c.status === "live"
+          ? `<span class="badge badge-live">● LIVE NOW</span>`
+          : c.status === "locked"
+          ? `<span class="badge badge-danger">LOCKED</span>`
+          : `<span class="badge badge-draft">SCHEDULED</span>`;
+        return `
+          <div class="test-card">
+            <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px;flex-wrap:wrap;">
+              <div style="display:flex;gap:6px;flex-wrap:wrap;">${statusBadge} <span class="badge badge-muted">${esc(c.subject || "General")}</span></div>
+              <span style="font-size:0.75rem;color:var(--muted);">${c.durationMinutes || 60} min</span>
+            </div>
+            <h3 style="margin:8px 0 4px;font-size:1rem;">${esc(c.title)}</h3>
+            <div style="font-size:0.8rem;color:var(--muted);margin-bottom:8px;">
+              ${c.scheduledAt ? `🕒 ${esc(fmtDate(c.scheduledAt))}` : `Created ${esc(fmtDate(c.createdAt))}`}
+              ${c.description ? ` &middot; ${esc(c.description)}` : ""}
+            </div>
+            <div style="display:flex;gap:5px;flex-wrap:wrap;margin-bottom:8px;">${formatAccessSummary(c)}</div>
+            <div style="font-size:0.81rem;background:var(--surface-soft);border-radius:9px;padding:7px 10px;margin-bottom:10px;display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;">
+              <span>Permitted: <strong>${perm}</strong></span>
+              <span>Attended: <strong style="color:var(--teal-dark);">${att}</strong></span>
+              <span>Rate: <strong>${perm ? Math.min(100, Math.round((att / perm) * 100)) : 0}%</strong></span>
+            </div>
+            <div style="display:flex;gap:6px;flex-wrap:wrap;">
+              <a class="btn btn-xs btn-teal" href="${esc(c.meetUrl)}" target="_blank" rel="noopener noreferrer">Open Meet (Host)</a>
+              ${c.status !== "live" ? `<button class="btn btn-xs btn-outline" onclick="setLiveClassStatus('${jsAttr(c.id)}','live')">Go Live</button>` : `<button class="btn btn-xs btn-outline" onclick="setLiveClassStatus('${jsAttr(c.id)}','locked')">Lock Entry</button>`}
+              <button class="btn btn-xs btn-outline" onclick="setLiveClassStatus('${jsAttr(c.id)}','ended')">End Class</button>
+              <button class="btn btn-xs btn-outline" onclick="openLiveClassAttendanceModal('${jsAttr(c.id)}')">Attendance (${att}/${perm})</button>
+              <button class="btn btn-xs btn-outline" onclick="openEditLiveClassModal('${jsAttr(c.id)}')">Edit Access</button>
+              <button class="btn btn-xs btn-outline" onclick="copyClassEmails('${jsAttr(c.id)}')">Copy Emails</button>
+              <button class="btn btn-xs btn-outline" onclick="exportClassGuestsCsv('${jsAttr(c.id)}')">Guests CSV</button>
+              <button class="btn btn-xs btn-danger-soft" onclick="deleteLiveClass('${jsAttr(c.id)}')">Delete</button>
+            </div>
+          </div>`;
+      }).join("");
+    };
+
+    window.renderAdminClassHistory = () => {
+      const wrap = document.getElementById("adminClassHistoryList");
+      if (!wrap) return;
+      const q = (document.getElementById("lcSearchHistory")?.value || "").toLowerCase().trim();
+      const subj = document.getElementById("lcFilterHistorySubject")?.value || "all";
+      const rows = liveClassesData
+        .filter(c => c.status === "ended")
+        .filter(c => subj === "all" || c.subject === subj)
+        .filter(c => !q || `${c.title} ${c.subject} ${(c.assignedBatches || []).join(" ")} ${(c.allowedEmails || []).join(" ")}`.toLowerCase().includes(q));
+
+      if (!rows.length) {
+        wrap.innerHTML = `<div class="empty-msg">No ended classes in history yet. When you click <strong>End Class</strong>, it moves here with full attendance records.</div>`;
+        return;
+      }
+
+      wrap.innerHTML = `
+        <div class="table-wrap">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Class</th>
+                <th>Date / Ended</th>
+                <th>Access Scope</th>
+                <th>Permitted</th>
+                <th>Attended</th>
+                <th>Absent</th>
+                <th>Rate</th>
+                <th>Actions</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${rows.map(c => {
+                const perm = getPermittedStudentsForSpec(c.accessMode, c.assignedBatches, c.allowedEmails).list.length;
+                const att = (lcAttendanceCache[c.id] || []).length;
+                const absent = Math.max(0, perm - att);
+                const rate = perm ? Math.min(100, Math.round((att / perm) * 100)) : 0;
+                return `
+                  <tr>
+                    <td><strong>${esc(c.title)}</strong><div style="font-size:0.75rem;color:var(--muted);">${esc(c.subject || "General")} &middot; ${c.durationMinutes || 60} min</div></td>
+                    <td style="font-size:0.8rem;">${esc(fmtDate(c.endedAt || c.scheduledAt || c.createdAt))}</td>
+                    <td>${formatAccessSummary(c)}</td>
+                    <td><strong>${perm}</strong></td>
+                    <td><strong style="color:var(--success);">${att}</strong></td>
+                    <td><span style="color:var(--muted);">${absent}</span></td>
+                    <td><span class="badge ${rate >= 70 ? "badge-live" : rate >= 40 ? "badge-draft" : "badge-danger"}">${rate}%</span></td>
+                    <td style="display:flex;gap:5px;flex-wrap:wrap;">
+                      <button class="btn btn-xs btn-teal" onclick="openLiveClassAttendanceModal('${jsAttr(c.id)}')">Attendance</button>
+                      <button class="btn btn-xs btn-outline" onclick="exportClassAttendanceCsv('${jsAttr(c.id)}')">CSV</button>
+                      <button class="btn btn-xs btn-outline" onclick="setLiveClassStatus('${jsAttr(c.id)}','live')">Reopen</button>
+                      <button class="btn btn-xs btn-danger-soft" onclick="deleteLiveClass('${jsAttr(c.id)}')">Delete</button>
+                    </td>
+                  </tr>`;
+              }).join("")}
+            </tbody>
+          </table>
+        </div>`;
+    };
+
+    window.setLiveClassStatus = async (classId, nextStatus) => {
+      const cls = liveClassesData.find(c => c.id === classId);
+      if (!cls) return;
+      if (nextStatus === "ended" && !confirm(`End "${cls.title}" and move it to Class History?`)) return;
+      const patch = { status: nextStatus, updatedAt: offlineAdminMode ? new Date().toISOString() : serverTimestamp() };
+      if (nextStatus === "live") patch.startedAt = offlineAdminMode ? new Date().toISOString() : serverTimestamp();
+      if (nextStatus === "ended") patch.endedAt = offlineAdminMode ? new Date().toISOString() : serverTimestamp();
+
+      if (offlineAdminMode) {
+        const s = getDemoStore();
+        const item = (s.liveClasses || []).find(x => x.id === classId);
+        if (item) Object.assign(item, patch);
+        saveDemoStore(s);
+      } else {
+        await updateDoc(doc(db, "live_classes", classId), patch);
+      }
+      await loadLiveClasses(false);
+      showToast(`Class marked as ${nextStatus.toUpperCase()}`);
+    };
+
+    window.deleteLiveClass = async (classId) => {
+      const cls = liveClassesData.find(c => c.id === classId);
+      if (!cls || !confirm(`Permanently delete "${cls.title}"?`)) return;
+      if (offlineAdminMode) {
+        const s = getDemoStore();
+        s.liveClasses = (s.liveClasses || []).filter(x => x.id !== classId);
+        if (s.liveClassAttendance) delete s.liveClassAttendance[classId];
+        saveDemoStore(s);
+      } else {
+        await deleteDoc(doc(db, "live_classes", classId));
+      }
+      delete lcAttendanceCache[classId];
+      await loadLiveClasses(false);
+      showToast("Class deleted");
+    };
+
+    window.copyClassEmails = async (classId) => {
+      const cls = liveClassesData.find(c => c.id === classId);
+      if (!cls) return;
+      const { list } = getPermittedStudentsForSpec(cls.accessMode, cls.assignedBatches, cls.allowedEmails);
+      if (!list.length) return alert("No permitted students for this class.");
+      const text = list.map(s => s.email).join(", ");
+      try { await navigator.clipboard.writeText(text); showToast(`Copied ${list.length} email(s)!`); }
+      catch { prompt("Copy permitted emails:", text); }
+    };
+
+    window.exportClassGuestsCsv = (classId) => {
+      const cls = liveClassesData.find(c => c.id === classId);
+      if (!cls) return;
+      const { list } = getPermittedStudentsForSpec(cls.accessMode, cls.assignedBatches, cls.allowedEmails);
+      const rows = [["Name", "Email", "Enrollment No", "Batches", "Access Source"]];
+      list.forEach(s => rows.push([s.name || "", s.email, s.enrollmentNo || "", (s.batches || []).join("; "), s.source || ""]));
+      const safe = cls.title.replace(/[^a-z0-9-_]+/gi, "-").toLowerCase();
+      downloadCsvFile(`${safe}-guests.csv`, rows);
+    };
+
+    window.openEditLiveClassModal = (classId) => {
+      const cls = liveClassesData.find(c => c.id === classId);
+      if (!cls) return;
+      lcEditSelectedEmails = new Set((cls.allowedEmails || []).map(e => e.toLowerCase()));
+      const bSet = new Set(cls.assignedBatches || []);
+      document.getElementById("adminModalTitle").textContent = `Edit Class & Access — ${cls.title}`;
+      document.getElementById("adminModalBody").innerHTML = `
+        <div class="grid-2">
+          <div class="form-group"><label>Title *</label><input id="edLcTitle" value="${esc(cls.title)}" maxlength="180" /></div>
+          <div class="form-group"><label>Meet Link *</label><input id="edLcUrl" value="${esc(cls.meetUrl)}" /></div>
+        </div>
+        <div class="grid-3">
+          <div class="form-group"><label>Subject</label><input id="edLcSubject" value="${esc(cls.subject || "General")}" /></div>
+          <div class="form-group"><label>Scheduled</label><input type="datetime-local" id="edLcSched" value="${esc(cls.scheduledAt || "")}" /></div>
+          <div class="form-group"><label>Duration (min)</label><input type="number" id="edLcDur" min="15" max="1440" value="${Number(cls.durationMinutes || 60)}" /></div>
+        </div>
+        <div class="form-group"><label>Note</label><input id="edLcDesc" value="${esc(cls.description || "")}" maxlength="300" /></div>
+        <div class="form-group">
+          <label>Access Mode</label>
+          <select id="edLcMode" onchange="document.getElementById('edLcRestricted').style.display = this.value === 'restricted' ? 'block' : 'none'">
+            <option value="restricted" ${cls.accessMode !== "all" ? "selected" : ""}>Restricted (Batches / Individual Students)</option>
+            <option value="all" ${cls.accessMode === "all" ? "selected" : ""}>All Active Students</option>
+          </select>
+        </div>
+        <div id="edLcRestricted" style="display:${cls.accessMode === "all" ? "none" : "block"};">
+          <div class="form-group">
+            <label>Batches</label>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;">
+              ${batchesData.map(b => `
+                <label class="check-chip ${bSet.has(b.name) ? "checked" : ""}">
+                  <input type="checkbox" class="edLcBatchChk" value="${esc(b.name)}" ${bSet.has(b.name) ? "checked" : ""} onchange="this.closest('label').classList.toggle('checked', this.checked)" />
+                  <span>${esc(b.name)}</span>
+                </label>`).join("") || `<span style="font-size:0.8rem;color:var(--muted);">No batches yet</span>`}
+            </div>
+          </div>
+          <div class="form-group">
+            <label>Individual Students (click to grant/revoke)</label>
+            <div style="display:flex;gap:6px;margin-bottom:6px;">
+              <input type="search" id="edLcStuSearch" placeholder="Search name/email..." oninput="renderEditLcStudents()" style="flex:1;" />
+              <input type="email" id="edLcExtraEmail" placeholder="Add Gmail..." style="flex:1;" />
+              <button type="button" class="btn btn-xs btn-outline" onclick="addEdLcExtraEmail()">Add</button>
+            </div>
+            <div id="edLcEmailChips" style="display:flex;gap:5px;flex-wrap:wrap;margin-bottom:6px;"></div>
+            <div id="edLcStuList" style="max-height:170px;overflow-y:auto;display:flex;flex-direction:column;gap:5px;padding:6px;border:1px solid var(--border);border-radius:10px;background:var(--surface-soft);"></div>
+          </div>
+        </div>
+        <div class="modal-foot">
+          <button class="btn btn-sm btn-outline" onclick="closeAdminModal()">Cancel</button>
+          <button class="btn btn-sm btn-teal" onclick="saveEditLiveClass('${jsAttr(classId)}')">Save Changes</button>
+        </div>`;
+      document.getElementById("adminModal").classList.add("open");
+      renderEditLcStudents();
+    };
+
+    window.renderEditLcStudents = () => {
+      const chips = document.getElementById("edLcEmailChips");
+      const list = document.getElementById("edLcStuList");
+      if (!chips || !list) return;
+      chips.innerHTML = Array.from(lcEditSelectedEmails).sort().map(em => `
+        <span class="badge badge-blue" style="display:inline-flex;align-items:center;gap:4px;">
+          ${esc(em)}
+          <button type="button" onclick="lcEditSelectedEmails.delete('${jsAttr(em)}'); renderEditLcStudents();" style="border:none;background:transparent;color:inherit;cursor:pointer;font-weight:800;">&times;</button>
+        </span>`).join("");
+      const q = (document.getElementById("edLcStuSearch")?.value || "").toLowerCase().trim();
+      const filtered = studentsData.filter(s => s.active !== false).filter(s => !q || `${s.name} ${s.email} ${s.enrollmentNo || ""}`.toLowerCase().includes(q));
+      list.innerHTML = filtered.slice(0, 120).map(s => {
+        const em = s.email.toLowerCase();
+        const chk = lcEditSelectedEmails.has(em);
+        return `
+          <label class="check-chip ${chk ? "checked" : ""}" style="width:100%;justify-content:space-between;padding:6px 9px;">
+            <span style="display:flex;align-items:center;gap:7px;">
+              <input type="checkbox" ${chk ? "checked" : ""} onchange="if(this.checked) lcEditSelectedEmails.add('${jsAttr(em)}'); else lcEditSelectedEmails.delete('${jsAttr(em)}'); renderEditLcStudents();" />
+              <span><strong>${esc(s.name || em)}</strong> <small style="color:var(--muted);">(${esc(em)})</small></span>
+            </span>
+          </label>`;
+      }).join("");
+    };
+
+    window.addEdLcExtraEmail = () => {
+      const inp = document.getElementById("edLcExtraEmail");
+      const em = (inp?.value || "").trim().toLowerCase();
+      if (!em || !em.includes("@")) return alert("Enter a valid Gmail.");
+      lcEditSelectedEmails.add(em);
+      inp.value = "";
+      renderEditLcStudents();
+    };
+
+    window.saveEditLiveClass = async (classId) => {
+      const title = (document.getElementById("edLcTitle")?.value || "").trim();
+      const meetUrl = (document.getElementById("edLcUrl")?.value || "").trim();
+      const subject = (document.getElementById("edLcSubject")?.value || "General").trim();
+      const scheduledAt = document.getElementById("edLcSched")?.value || "";
+      const durationMinutes = Math.max(15, Math.min(1440, parseInt(document.getElementById("edLcDur")?.value || "60", 10) || 60));
+      const description = (document.getElementById("edLcDesc")?.value || "").trim();
+      const accessMode = document.getElementById("edLcMode")?.value || "restricted";
+      const assignedBatches = accessMode === "all" ? [] : Array.from(document.querySelectorAll(".edLcBatchChk:checked")).map(el => el.value);
+      const allowedEmails = accessMode === "all" ? [] : Array.from(lcEditSelectedEmails);
+      if (!title) return alert("Enter title.");
+      if (!isValidMeetUrl(meetUrl)) return alert("Enter a valid https://meet.google.com/ link.");
+      const { list } = getPermittedStudentsForSpec(accessMode, assignedBatches, allowedEmails);
+      const patch = {
+        title, meetUrl, subject, scheduledAt, durationMinutes, description,
+        accessMode, assignedBatches, allowedEmails, permittedCount: list.length,
+        updatedAt: offlineAdminMode ? new Date().toISOString() : serverTimestamp()
+      };
+      if (offlineAdminMode) {
+        const s = getDemoStore();
+        const item = (s.liveClasses || []).find(x => x.id === classId);
+        if (item) Object.assign(item, patch);
+        saveDemoStore(s);
+      } else {
+        await updateDoc(doc(db, "live_classes", classId), patch);
+      }
+      closeAdminModal();
+      await loadLiveClasses(false);
+      showToast("Class access & details updated!");
+    };
+
+    window.openLiveClassAttendanceModal = async (classId) => {
+      lcActiveAttendanceClassId = classId;
+      lcActiveAttendanceFilter = "all";
+      lcActiveAttendanceTab = "summary";
+      await fetchClassAttendance(classId);
+      renderAttendanceModalBody();
+      document.getElementById("adminModal").classList.add("open");
+    };
+
+    async function renderAttendanceModalBody() {
+      const cls = liveClassesData.find(c => c.id === lcActiveAttendanceClassId);
+      if (!cls) return;
+      document.getElementById("adminModalTitle").textContent = `Attendance — ${cls.title}`;
+      const { list: permitted } = getPermittedStudentsForSpec(cls.accessMode, cls.assignedBatches, cls.allowedEmails);
+      const entries = lcAttendanceCache[cls.id] || [];
+      const entryMap = new Map(entries.map(e => [String(e.email || e.id).toLowerCase(), e]));
+
+      const combined = [];
+      const seen = new Set();
+      permitted.forEach(s => {
+        const em = s.email.toLowerCase();
+        seen.add(em);
+        const att = entryMap.get(em);
+        combined.push({
+          name: att?.name || s.name || em,
+          email: em,
+          enrollmentNo: att?.enrollmentNo || s.enrollmentNo || "",
+          batches: att?.batches?.length ? att.batches : (s.batches || []),
+          attended: Boolean(att),
+          firstJoinedAt: att?.firstJoinedAt || null,
+          lastJoinedAt: att?.lastJoinedAt || null,
+          joinCount: att?.joinCount || 0,
+          deviceId: att?.deviceId || ""
+        });
+      });
+      // Also include any historical attendee who was later removed from batch/allowlist
+      entries.forEach(att => {
+        const em = String(att.email || att.id).toLowerCase();
+        if (seen.has(em)) return;
+        combined.push({
+          name: att.name || em, email: em, enrollmentNo: att.enrollmentNo || "",
+          batches: att.batches || [], attended: true,
+          firstJoinedAt: att.firstJoinedAt || null, lastJoinedAt: att.lastJoinedAt || null,
+          joinCount: att.joinCount || 1, deviceId: att.deviceId || "", removedLater: true
+        });
+      });
+
+      const attCount = combined.filter(r => r.attended).length;
+      const absCount = combined.filter(r => !r.attended).length;
+      const rate = permitted.length ? Math.min(100, Math.round((entries.length / permitted.length) * 100)) : 0;
+
+      const body = document.getElementById("adminModalBody");
+      body.innerHTML = `
+        <div class="kpi-grid" style="margin-bottom:12px;">
+          <div class="kpi-card"><strong>${permitted.length}</strong><span>Permitted</span></div>
+          <div class="kpi-card"><strong style="color:var(--success);">${attCount}</strong><span>Attended</span></div>
+          <div class="kpi-card"><strong style="color:var(--danger);">${absCount}</strong><span>Not Joined</span></div>
+          <div class="kpi-card"><strong>${rate}%</strong><span>Attendance Rate</span></div>
+        </div>
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:10px;">
+          <div class="sub-tabs" style="margin:0;">
+            <button class="sub-tab ${lcActiveAttendanceTab === "summary" ? "active" : ""}" onclick="lcActiveAttendanceTab='summary'; renderAttendanceModalRefresh(false);">Student List</button>
+            <button class="sub-tab ${lcActiveAttendanceTab === "logs" ? "active" : ""}" onclick="lcActiveAttendanceTab='logs'; loadAttendanceLogsView();">Join Logs</button>
+          </div>
+          <div style="display:flex;gap:6px;flex-wrap:wrap;">
+            <button class="btn btn-xs btn-outline" onclick="renderAttendanceModalRefresh(true)">↻ Refresh</button>
+            <button class="btn btn-xs btn-teal" onclick="exportClassAttendanceCsv('${jsAttr(cls.id)}')">⬇ Export CSV</button>
+          </div>
+        </div>
+        <div id="lcAttTabContent"></div>`;
+
+      if (lcActiveAttendanceTab === "logs") {
+        loadAttendanceLogsView();
+        return;
+      }
+
+      const content = document.getElementById("lcAttTabContent");
+      content.innerHTML = `
+        <div class="toolbar" style="margin-bottom:10px;">
+          <input type="search" class="input" id="lcAttSearch" placeholder="Search name, email, enrollment, batch..." oninput="filterAttendanceTable()" />
+          <select class="select" id="lcAttFilter" onchange="lcActiveAttendanceFilter=this.value; filterAttendanceTable();">
+            <option value="all" ${lcActiveAttendanceFilter === "all" ? "selected" : ""}>All (${combined.length})</option>
+            <option value="attended" ${lcActiveAttendanceFilter === "attended" ? "selected" : ""}>Attended (${attCount})</option>
+            <option value="absent" ${lcActiveAttendanceFilter === "absent" ? "selected" : ""}>Not Joined (${absCount})</option>
+          </select>
+        </div>
+        <div class="table-wrap" style="max-height:46dvh;overflow-y:auto;">
+          <table class="data-table">
+            <thead>
+              <tr><th>Student</th><th>Batch</th><th>Status</th><th>First Joined</th><th>Last Joined</th><th>Joins</th><th>Device</th></tr>
+            </thead>
+            <tbody id="lcAttTableBody"></tbody>
+          </table>
+        </div>`;
+      window.__lcAttCombinedRows = combined;
+      filterAttendanceTable();
+    }
+
+    window.renderAttendanceModalRefresh = async (refetch) => {
+      if (refetch && lcActiveAttendanceClassId) {
+        await fetchClassAttendance(lcActiveAttendanceClassId);
+        updateLiveClassCounts();
+        renderAdminLiveClasses();
+        renderAdminClassHistory();
+      }
+      renderAttendanceModalBody();
+    };
+
+    window.filterAttendanceTable = () => {
+      const tbody = document.getElementById("lcAttTableBody");
+      if (!tbody) return;
+      const q = (document.getElementById("lcAttSearch")?.value || "").toLowerCase().trim();
+      const f = lcActiveAttendanceFilter;
+      const rows = (window.__lcAttCombinedRows || [])
+        .filter(r => f === "all" || (f === "attended" ? r.attended : !r.attended))
+        .filter(r => !q || `${r.name} ${r.email} ${r.enrollmentNo} ${(r.batches || []).join(" ")}`.toLowerCase().includes(q));
+      if (!rows.length) {
+        tbody.innerHTML = `<tr><td colspan="7" style="text-align:center;color:var(--muted);padding:16px;">No matching records.</td></tr>`;
+        return;
+      }
+      tbody.innerHTML = rows.map(r => `
+        <tr>
+          <td><strong>${esc(r.name)}</strong><div style="font-size:0.75rem;color:var(--muted);">${esc(r.email)} ${r.enrollmentNo ? `&middot; ${esc(r.enrollmentNo)}` : ""}</div></td>
+          <td style="font-size:0.78rem;">${esc((r.batches || []).join(", ") || "—")}</td>
+          <td>${r.attended ? `<span class="badge badge-live">Attended</span>` : `<span class="badge badge-muted">Not Joined</span>`}${r.removedLater ? ` <span class="badge badge-draft">Revoked later</span>` : ""}</td>
+          <td style="font-size:0.76rem;">${r.firstJoinedAt ? esc(fmtDate(r.firstJoinedAt)) : "—"}</td>
+          <td style="font-size:0.76rem;">${r.lastJoinedAt ? esc(fmtDate(r.lastJoinedAt)) : "—"}</td>
+          <td>${r.joinCount || 0}</td>
+          <td style="font-family:monospace;font-size:0.72rem;">${esc(r.deviceId || "—")}</td>
+        </tr>`).join("");
+    };
+
+    window.loadAttendanceLogsView = async () => {
+      const content = document.getElementById("lcAttTabContent");
+      if (!content) return;
+      content.innerHTML = `<div class="empty-msg">Loading join logs...</div>`;
+      let logs = [];
+      if (offlineAdminMode) {
+        logs = [];
+      } else {
+        try {
+          const snap = await getDocs(query(collection(db, "live_class_attendance", lcActiveAttendanceClassId, "logs"), orderBy("joinedAt", "desc"), limit(300)));
+          snap.forEach(d => logs.push({ id: d.id, ...d.data() }));
+        } catch (err) {
+          content.innerHTML = `<div class="empty-msg">Could not load logs: ${esc(err.message)}</div>`;
+          return;
+        }
+      }
+      if (!logs.length) {
+        content.innerHTML = `<div class="empty-msg">No join logs recorded yet for this class.</div>`;
+        return;
+      }
+      content.innerHTML = `
+        <div class="table-wrap" style="max-height:46dvh;overflow-y:auto;">
+          <table class="data-table">
+            <thead><tr><th>Student</th><th>Time</th><th>Source</th><th>Device ID</th></tr></thead>
+            <tbody>
+              ${logs.map(l => `
+                <tr>
+                  <td><strong>${esc(l.name || l.email)}</strong><div style="font-size:0.75rem;color:var(--muted);">${esc(l.email)}</div></td>
+                  <td style="font-size:0.78rem;">${esc(fmtDate(l.joinedAt))}</td>
+                  <td><span class="badge ${l.source === "apk" ? "badge-teal" : "badge-blue"}">${esc((l.source || "web").toUpperCase())}</span></td>
+                  <td style="font-family:monospace;font-size:0.72rem;">${esc(l.deviceId || "—")}</td>
+                </tr>`).join("")}
+            </tbody>
+          </table>
+        </div>`;
+    };
+
+    window.exportClassAttendanceCsv = async (classId) => {
+      const cls = liveClassesData.find(c => c.id === classId);
+      if (!cls) return;
+      const entries = await fetchClassAttendance(classId);
+      const entryMap = new Map(entries.map(e => [String(e.email || e.id).toLowerCase(), e]));
+      const { list: permitted } = getPermittedStudentsForSpec(cls.accessMode, cls.assignedBatches, cls.allowedEmails);
+      const rows = [["Class", "Student Name", "Email", "Enrollment No", "Batches", "Status", "First Joined", "Last Joined", "Join Count", "Device ID"]];
+      const seen = new Set();
+      permitted.forEach(s => {
+        const em = s.email.toLowerCase();
+        seen.add(em);
+        const att = entryMap.get(em);
+        rows.push([
+          cls.title, att?.name || s.name || "", em, att?.enrollmentNo || s.enrollmentNo || "",
+          (att?.batches?.length ? att.batches : (s.batches || [])).join("; "),
+          att ? "Attended" : "Absent",
+          att?.firstJoinedAt ? fmtDate(att.firstJoinedAt) : "",
+          att?.lastJoinedAt ? fmtDate(att.lastJoinedAt) : "",
+          att?.joinCount || 0, att?.deviceId || ""
+        ]);
+      });
+      entries.forEach(att => {
+        const em = String(att.email || att.id).toLowerCase();
+        if (seen.has(em)) return;
+        rows.push([
+          cls.title, att.name || "", em, att.enrollmentNo || "", (att.batches || []).join("; "),
+          "Attended (Revoked later)", att.firstJoinedAt ? fmtDate(att.firstJoinedAt) : "",
+          att.lastJoinedAt ? fmtDate(att.lastJoinedAt) : "", att.joinCount || 1, att.deviceId || ""
+        ]);
+      });
+      const safe = cls.title.replace(/[^a-z0-9-_]+/gi, "-").toLowerCase();
+      downloadCsvFile(`${safe}-attendance.csv`, rows);
     };
 
     function fmtBytes(b) {

@@ -578,17 +578,26 @@
       <ul class="tx-list" id="txList"><li style="color:var(--muted);">No transactions yet.</li></ul>
     </section>
 
-    <!-- TAB 5 (Bottom Nav): Live Classroom (Placeholder) -->
-    <section class="card" id="tab-liveclass" style="display:none; text-align:center; padding:34px 20px;">
-      <div style="width:64px;height:64px;border-radius:18px;background:var(--teal-tint);color:var(--teal-dark);display:grid;place-items:center;margin:0 auto 14px;">
-        <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-          <rect x="2" y="5" width="15" height="14" rx="2"></rect>
-          <polygon points="17 9 22 6 22 18 17 15 17 9"></polygon>
-        </svg>
+    <!-- TAB 5 (Bottom Nav): Google Meet Live Classroom & My Attendance History -->
+    <section class="card" id="tab-liveclass" style="display:none;">
+      <div style="display:flex;justify-content:space-between;align-items:flex-start;flex-wrap:wrap;gap:8px;margin-bottom:10px;">
+        <div>
+          <h2>Live Classroom</h2>
+          <p class="muted-note">Only classes assigned to your batch or Gmail appear here. Tap <strong>Join Live Class</strong> using your registered Gmail (<span id="lcStuEmailNote">—</span>).</p>
+        </div>
+        <button class="btn btn-sm" onclick="loadStudentLiveClasses()">↻ Refresh</button>
       </div>
-      <h2>Live Classroom</h2>
-      <p class="muted-note" style="max-width:440px;margin:8px auto 16px;">Live interactive classes, schedules, and session recordings are coming soon. Stay tuned to notifications for launch updates!</p>
-      <span class="badge badge-lb" style="font-size:0.8rem;padding:6px 14px;">Coming Soon</span>
+
+      <div id="stuLiveClassesWrap" style="display:flex;flex-direction:column;gap:12px;margin-top:10px;">
+        <div style="color:var(--muted);font-size:0.88rem;text-align:center;padding:18px;">Loading live classes...</div>
+      </div>
+
+      <div style="margin-top:24px;padding-top:16px;border-top:1.5px solid var(--border);">
+        <h3 style="color:var(--teal-dark);font-size:1.02rem;margin-bottom:8px;">Class History &amp; My Attendance</h3>
+        <div id="stuClassHistoryWrap">
+          <div style="color:var(--muted);font-size:0.88rem;">No past classes yet.</div>
+        </div>
+      </div>
     </section>
 
     <!-- TAB 6 (Drawer): Study Library -->
@@ -766,6 +775,7 @@
         const el = document.getElementById("tab-" + t);
         if (el) el.style.display = t === tab ? (t === "dashboard" ? "flex" : "block") : "none";
       });
+      if (tab === "liveclass") loadStudentLiveClasses();
       if (tab === "library") loadStudentLibrary();
       if (tab === "leaderboard") { populateStudentLeaderboardSelect(); loadStudentLeaderboardTab(); }
       window.scrollTo({ top: 0, behavior: "smooth" });
@@ -779,6 +789,289 @@
         const wb = document.querySelector(".wallet-banner");
         if (wb) wb.scrollIntoView({ behavior: "smooth", block: "center" });
       }, 60);
+    };
+
+    let stuLiveClassesCache = [];
+    let stuAttendanceMap = {}; // classId -> entry doc
+    let stuLiveClassesLoaded = false;
+
+    function getStudentDeviceId() {
+      let id = localStorage.getItem("lwa_device_id");
+      if (!id) {
+        id = "dev_" + Math.random().toString(36).slice(2, 10) + Date.now().toString(36).slice(-4);
+        localStorage.setItem("lwa_device_id", id);
+      }
+      return id;
+    }
+
+    function fmtClassDate(ts) {
+      if (!ts) return "";
+      try {
+        if (ts.toDate) return ts.toDate().toLocaleString();
+        const d = new Date(ts);
+        return isNaN(d.getTime()) ? String(ts) : d.toLocaleString();
+      } catch { return String(ts); }
+    }
+
+    function stuCanAccessClass(cls) {
+      if (!cls) return false;
+      if (cls.accessMode === "all") return true;
+      const em = (currentEmail || "").toLowerCase();
+      if (Array.isArray(cls.allowedEmails) && cls.allowedEmails.map(x => String(x || "").toLowerCase()).includes(em)) return true;
+      if (Array.isArray(cls.assignedBatches) && cls.assignedBatches.some(b => (currentProfile.batches || []).includes(b))) return true;
+      return false;
+    }
+
+    window.loadStudentLiveClasses = async () => {
+      const noteEl = document.getElementById("lcStuEmailNote");
+      if (noteEl) noteEl.textContent = currentEmail || "—";
+      const wrap = document.getElementById("stuLiveClassesWrap");
+      if (wrap && !stuLiveClassesLoaded) {
+        wrap.innerHTML = `<div style="color:var(--muted);font-size:0.88rem;text-align:center;padding:18px;">Loading live classes...</div>`;
+      }
+
+      const map = new Map();
+      if (isOfflineLocal) {
+        try {
+          const store = JSON.parse(localStorage.getItem(DEMO_STORE_KEY) || "{}");
+          (store.liveClasses || []).forEach(c => {
+            if (stuCanAccessClass(c)) map.set(c.id, c);
+          });
+          const attStore = store.liveClassAttendance || {};
+          stuAttendanceMap = {};
+          map.forEach((_, cid) => {
+            const found = (attStore[cid] || []).find(a => String(a.email || "").toLowerCase() === currentEmail);
+            if (found) stuAttendanceMap[cid] = found;
+          });
+        } catch {}
+      } else {
+        const statusFilter = where("status", "in", ["scheduled", "live", "locked", "ended"]);
+        const queries = [
+          getDocs(query(collection(db, "live_classes"), statusFilter, where("accessMode", "==", "all"))),
+          getDocs(query(collection(db, "live_classes"), statusFilter, where("accessMode", "==", "restricted"), where("allowedEmails", "array-contains", currentEmail)))
+        ];
+        const batches = (currentProfile.allowBatches || []).filter(Boolean);
+        for (let i = 0; i < batches.length; i += 10) {
+          queries.push(getDocs(query(collection(db, "live_classes"), statusFilter, where("accessMode", "==", "restricted"), where("assignedBatches", "array-contains-any", batches.slice(i, i + 10)))));
+        }
+        const results = await Promise.allSettled(queries);
+        results.forEach(r => {
+          if (r.status === "fulfilled") {
+            r.value.forEach(d => map.set(d.id, { id: d.id, ...d.data() }));
+          } else {
+            console.warn("Live class query:", r.reason?.message || r.reason);
+          }
+        });
+
+        stuAttendanceMap = {};
+        const ids = Array.from(map.keys()).slice(0, 40);
+        await Promise.allSettled(ids.map(async cid => {
+          try {
+            const snap = await getDoc(doc(db, "live_class_attendance", cid, "entries", currentEmail));
+            if (snap.exists()) stuAttendanceMap[cid] = snap.data();
+          } catch {}
+        }));
+      }
+
+      stuLiveClassesCache = Array.from(map.values()).sort((a, b) => {
+        const rank = s => s === "live" ? 0 : s === "scheduled" ? 1 : s === "locked" ? 2 : 3;
+        const dr = rank(a.status) - rank(b.status);
+        if (dr !== 0) return dr;
+        const ta = a.createdAt?.toMillis ? a.createdAt.toMillis() : (Date.parse(a.createdAt || a.scheduledAt || 0) || 0);
+        const tb = b.createdAt?.toMillis ? b.createdAt.toMillis() : (Date.parse(b.createdAt || b.scheduledAt || 0) || 0);
+        return tb - ta;
+      });
+      stuLiveClassesLoaded = true;
+      renderStudentLiveClasses();
+    };
+
+    function renderStudentLiveClasses() {
+      const wrap = document.getElementById("stuLiveClassesWrap");
+      const histWrap = document.getElementById("stuClassHistoryWrap");
+      const banner = document.getElementById("dashLiveClassBanner");
+
+      const active = stuLiveClassesCache.filter(c => c.status !== "ended");
+      const liveNow = active.filter(c => c.status === "live");
+      const ended = stuLiveClassesCache.filter(c => c.status === "ended");
+
+      if (banner) {
+        if (liveNow.length) {
+          banner.style.display = "block";
+          banner.innerHTML = `
+            <div onclick="switchDashTab('liveclass')" style="cursor:pointer;background:linear-gradient(135deg,#0d9488,#0b3a63);color:#fff;border-radius:14px;padding:14px 16px;display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;box-shadow:0 8px 24px rgba(13,148,136,0.25);">
+              <div>
+                <div style="font-size:0.75rem;font-weight:800;letter-spacing:0.06em;text-transform:uppercase;opacity:0.9;">● Live Class Running Now</div>
+                <strong style="font-size:1.02rem;display:block;margin-top:2px;">${esc(liveNow[0].title)}</strong>
+              </div>
+              <span class="btn btn-sm" style="background:#fff;color:#0f766e;font-weight:800;border:none;">Join Now &rarr;</span>
+            </div>`;
+        } else {
+          banner.style.display = "none";
+          banner.innerHTML = "";
+        }
+      }
+
+      if (wrap) {
+        if (!active.length) {
+          wrap.innerHTML = `<div style="color:var(--muted);font-size:0.88rem;text-align:center;padding:22px;background:var(--surface-soft);border-radius:12px;border:1px dashed var(--border);">No live or scheduled classes assigned to you right now. Check back later or watch notifications!</div>`;
+        } else {
+          wrap.innerHTML = active.map(c => {
+            const att = stuAttendanceMap[c.id];
+            const badge = c.status === "live"
+              ? `<span class="badge" style="background:var(--success-tint);color:var(--success);">● LIVE NOW</span>`
+              : c.status === "locked"
+              ? `<span class="badge" style="background:var(--danger-tint);color:var(--danger);">Entry Locked</span>`
+              : `<span class="badge badge-lb">Upcoming</span>`;
+            const accessLabel = c.accessMode === "all"
+              ? "All Students"
+              : (Array.isArray(c.allowedEmails) && c.allowedEmails.map(x => String(x || "").toLowerCase()).includes(currentEmail))
+              ? "Invited Individually"
+              : "Your Batch";
+            const btnHtml = c.status === "live"
+              ? `<button class="btn btn-sm btn-teal" onclick="joinStudentLiveClass('${jsAttr(c.id)}')">Join Live Class (Google Meet) &rarr;</button>`
+              : c.status === "locked"
+              ? `<button class="btn btn-sm" disabled style="opacity:0.65;cursor:not-allowed;">Entry Locked by Admin</button>`
+              : `<button class="btn btn-sm" disabled style="opacity:0.7;cursor:not-allowed;">Waiting for Host to Start</button>`;
+            return `
+              <div style="background:var(--surface-soft);border:1.5px solid ${c.status === "live" ? "var(--teal)" : "var(--border)"};border-radius:14px;padding:15px;">
+                <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:6px;">
+                  <div style="display:flex;gap:6px;flex-wrap:wrap;">${badge} <span class="badge" style="background:var(--surface);border:1px solid var(--border);color:var(--muted);">${esc(c.subject || "General")}</span> <span class="badge" style="background:var(--teal-tint);color:var(--teal-dark);">${accessLabel}</span></div>
+                  <span style="font-size:0.76rem;color:var(--muted);">${c.durationMinutes || 60} min</span>
+                </div>
+                <strong style="font-size:1.02rem;color:var(--text);display:block;margin-bottom:4px;">${esc(c.title)}</strong>
+                ${c.scheduledAt ? `<div style="font-size:0.81rem;color:var(--muted);margin-bottom:4px;">🕒 ${esc(fmtClassDate(c.scheduledAt))}</div>` : ""}
+                ${c.description ? `<div style="font-size:0.83rem;color:var(--muted);margin-bottom:10px;">${esc(c.description)}</div>` : `<div style="margin-bottom:8px;"></div>`}
+                <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
+                  ${btnHtml}
+                  ${att ? `<span style="font-size:0.78rem;color:var(--success);font-weight:700;">✓ Attendance logged (${esc(fmtClassDate(att.lastJoinedAt || att.firstJoinedAt))})</span>` : ""}
+                </div>
+              </div>`;
+          }).join("");
+        }
+      }
+
+      if (histWrap) {
+        if (!ended.length) {
+          histWrap.innerHTML = `<div style="color:var(--muted);font-size:0.88rem;">No ended classes in your history yet.</div>`;
+        } else {
+          histWrap.innerHTML = `<ul class="attempt-list">${ended.map(c => {
+            const att = stuAttendanceMap[c.id];
+            return `
+              <li class="attempt-item" style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;">
+                <div>
+                  <strong>${esc(c.title)}</strong>
+                  <div style="font-size:0.78rem;color:var(--muted);">${esc(c.subject || "General")} &middot; ${esc(fmtClassDate(c.endedAt || c.scheduledAt || c.createdAt))}</div>
+                </div>
+                <div style="text-align:right;">
+                  ${att
+                    ? `<span class="badge" style="background:var(--success-tint);color:var(--success);">Attended</span><div style="font-size:0.72rem;color:var(--muted);margin-top:2px;">Joined ${esc(fmtClassDate(att.firstJoinedAt))} (${att.joinCount || 1}x)</div>`
+                    : `<span class="badge" style="background:var(--surface-soft);border:1px solid var(--border);color:var(--muted);">Missed</span>`}
+                </div>
+              </li>`;
+          }).join("")}</ul>`;
+        }
+      }
+    }
+
+    window.joinStudentLiveClass = async (classId) => {
+      const cls = stuLiveClassesCache.find(c => c.id === classId);
+      if (!cls || cls.status !== "live") return alert("This class is not live right now.");
+      if (!cls.meetUrl || !String(cls.meetUrl).startsWith("https://meet.google.com/")) {
+        return alert("Invalid meeting link. Please contact Admin.");
+      }
+
+      const deviceId = getStudentDeviceId();
+      if (!isOfflineLocal) {
+        try {
+          const sessSnap = await getDoc(doc(db, "active_sessions", currentEmail));
+          if (sessSnap.exists() && sessSnap.data().deviceId && sessSnap.data().deviceId !== deviceId) {
+            alert("Your account is active on another device. Contact Admin to reset your device lock.");
+            return;
+          }
+        } catch {}
+
+        try {
+          const entryRef = doc(db, "live_class_attendance", classId, "entries", currentEmail);
+          const logRef = doc(collection(db, "live_class_attendance", classId, "logs"));
+          const safeBatches = Array.isArray(currentProfile.allowBatches) ? currentProfile.allowBatches : [];
+          await runTransaction(db, async (tx) => {
+            const snap = await tx.get(entryRef);
+            if (!snap.exists()) {
+              tx.set(entryRef, {
+                classId,
+                classTitle: String(cls.title || "").slice(0, 200),
+                email: currentEmail,
+                uid: currentUser.uid,
+                name: String(currentProfile.name || "Student").slice(0, 160),
+                enrollmentNo: String(currentProfile.enrollmentNo || "").slice(0, 80),
+                batches: safeBatches,
+                deviceId: String(deviceId).slice(0, 120),
+                status: "attended",
+                firstJoinedAt: serverTimestamp(),
+                lastJoinedAt: serverTimestamp(),
+                joinCount: 1,
+                lastLogId: logRef.id
+              });
+              tx.set(logRef, {
+                classId,
+                email: currentEmail,
+                uid: currentUser.uid,
+                name: String(currentProfile.name || "Student").slice(0, 160),
+                deviceId: String(deviceId).slice(0, 120),
+                source: window.AndroidAuth ? "apk" : "web",
+                joinedAt: serverTimestamp()
+              });
+            } else {
+              const prevCount = Number(snap.data().joinCount || 0);
+              if (prevCount < 1000) {
+                tx.update(entryRef, {
+                  name: String(currentProfile.name || "Student").slice(0, 160),
+                  enrollmentNo: String(currentProfile.enrollmentNo || "").slice(0, 80),
+                  batches: safeBatches,
+                  deviceId: String(deviceId).slice(0, 120),
+                  lastJoinedAt: serverTimestamp(),
+                  joinCount: prevCount + 1,
+                  lastLogId: logRef.id
+                });
+                tx.set(logRef, {
+                  classId,
+                  email: currentEmail,
+                  uid: currentUser.uid,
+                  name: String(currentProfile.name || "Student").slice(0, 160),
+                  deviceId: String(deviceId).slice(0, 120),
+                  source: window.AndroidAuth ? "apk" : "web",
+                  joinedAt: serverTimestamp()
+                });
+              }
+            }
+          });
+        } catch (err) {
+          console.warn("Attendance record error:", err.message);
+          if (String(err.message || "").toLowerCase().includes("permission")) {
+            alert("You do not have permission to join this class, or entry was just locked by Admin.");
+            await loadStudentLiveClasses();
+            return;
+          }
+        }
+      } else {
+        try {
+          const store = JSON.parse(localStorage.getItem(DEMO_STORE_KEY) || "{}");
+          store.liveClassAttendance = store.liveClassAttendance || {};
+          const list = store.liveClassAttendance[classId] || [];
+          const existing = list.find(x => x.email === currentEmail);
+          if (existing) { existing.lastJoinedAt = new Date().toISOString(); existing.joinCount = (existing.joinCount || 1) + 1; }
+          else list.push({ classId, classTitle: cls.title, email: currentEmail, name: currentProfile.name, enrollmentNo: currentProfile.enrollmentNo || "", batches: currentProfile.batches || [], deviceId, status: "attended", firstJoinedAt: new Date().toISOString(), lastJoinedAt: new Date().toISOString(), joinCount: 1 });
+          store.liveClassAttendance[classId] = list;
+          localStorage.setItem(DEMO_STORE_KEY, JSON.stringify(store));
+        } catch {}
+      }
+
+      loadStudentLiveClasses();
+      if (window.AndroidAuth) {
+        window.location.href = cls.meetUrl;
+      } else {
+        window.open(cls.meetUrl, "_blank", "noopener,noreferrer");
+      }
     };
 
     let libraryCache = [];
@@ -1231,8 +1524,15 @@
         } catch {}
       } else {
         try {
-          const snap = await getDocs(query(collection(db, "tests"), where("status", "==", "live")));
-          snap.forEach(d => liveAdminTests.push({ id: d.id, ...d.data() }));
+          const allowedTags = ["all", ...((currentProfile.allowBatches || []).filter(Boolean))];
+          const testMap = new Map();
+          const tQueries = [];
+          for (let i = 0; i < allowedTags.length; i += 10) {
+            tQueries.push(getDocs(query(collection(db, "tests"), where("status", "==", "live"), where("assignedBatches", "array-contains-any", allowedTags.slice(i, i + 10)))));
+          }
+          const tRes = await Promise.allSettled(tQueries);
+          tRes.forEach(r => { if (r.status === "fulfilled") r.value.forEach(d => testMap.set(d.id, { id: d.id, ...d.data() })); });
+          liveAdminTests = Array.from(testMap.values());
         } catch (err) { console.warn("Live tests load:", err.message); }
       }
       allExamsCatalog = [...BUILTIN_TESTS, ...liveAdminTests].filter(t => LWA.testVisibleToBatches(t.assignedBatches, currentProfile.batches));
@@ -1289,15 +1589,16 @@
       if (!isOfflineLocal && test.isPaid && Number(test.pointsCost || 0) > 0) {
         try {
           const wRef = doc(db, "student_wallets", currentEmail);
-          const newBal = await runTransaction(db, async (tx) => {
+          const txRef = doc(collection(db, "student_wallets", currentEmail, "transactions"));
+          const cost = Math.round(Number(test.pointsCost));
+          await runTransaction(db, async (tx) => {
             const snap = await tx.get(wRef);
-            const bal = snap.exists() ? Number(snap.data().balance || 0) : 0;
-            if (bal < test.pointsCost) throw new Error("Insufficient wallet points.");
-            const updated = bal - test.pointsCost;
-            tx.set(wRef, { email: currentEmail, balance: updated, updatedAt: serverTimestamp() }, { merge: true });
-            return updated;
+            const bal = snap.exists() ? Math.round(Number(snap.data().balance || 0)) : 0;
+            if (bal < cost) throw new Error("Insufficient wallet points.");
+            const updated = bal - cost;
+            tx.update(wRef, { balance: updated, lastTxId: txRef.id, updatedAt: serverTimestamp() });
+            tx.set(txRef, { type: "debit", points: cost, note: String(`Paid Test: ${test.title}`).slice(0, 240), balanceAfter: updated, createdAt: serverTimestamp() });
           });
-          await addDoc(collection(db, "student_wallets", currentEmail, "transactions"), { type: "debit", points: test.pointsCost, note: `Paid Test: ${test.title}`, balanceAfter: newBal, createdAt: serverTimestamp() });
           await loadWallet();
         } catch (err) { alert(err.message || "Points deduct nahi ho paye."); return; }
       }
@@ -1429,7 +1730,7 @@
           photoBase64: savedProfile?.photoBase64 || demoStu?.photoBase64 || ""
         };
         applyProfileHeader();
-        await Promise.all([loadExamsCatalog(), loadWallet(), loadAttempts(), loadNotifications()]);
+        await Promise.all([loadExamsCatalog(), loadWallet(), loadAttempts(), loadNotifications(), loadStudentLiveClasses()]);
         document.getElementById("guardBox").style.display = "none";
         document.getElementById("dashMain").style.display = "flex";
         document.getElementById("bottomNav").style.display = "block";
@@ -1447,14 +1748,16 @@
       currentProfile = {
         name: profData.name || allowData.name || user.displayName || "Student",
         enrollmentNo: profData.enrollmentNo || allowData.enrollmentNo || "",
-        batches, batch: batches.join(", "),
+        batches,
+        allowBatches: Array.isArray(allowData.batches) ? allowData.batches : [],
+        batch: batches.join(", "),
         photoBase64: profData.photoBase64 || ""
       };
       applyProfileHeader();
       document.getElementById("guardBox").style.display = "none";
       document.getElementById("dashMain").style.display = "flex";
       document.getElementById("bottomNav").style.display = "block";
-      await Promise.allSettled([loadExamsCatalog(), loadWallet(), loadAttempts(), loadNotifications()]);
+      await Promise.allSettled([loadExamsCatalog(), loadWallet(), loadAttempts(), loadNotifications(), loadStudentLiveClasses()]);
     });
   </script>
 </body>

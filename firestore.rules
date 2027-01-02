@@ -1,0 +1,451 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function hasVerifiedEmail() {
+      return isSignedIn()
+        && ('email' in request.auth.token)
+        && request.auth.token.email is string
+        && request.auth.token.email_verified == true;
+    }
+
+    function userEmail() {
+      return request.auth.token.email.lower();
+    }
+
+    function isAdmin() {
+      return hasVerifiedEmail()
+        && request.auth.uid == "2MS6QoGuYUUHuquoJCNz7RVif2X2"
+        && userEmail() == "sdasuidai@gmail.com";
+    }
+
+    function isActiveStudent() {
+      return hasVerifiedEmail()
+        && exists(/databases/$(database)/documents/allowed_students/$(userEmail()))
+        && get(/databases/$(database)/documents/allowed_students/$(userEmail())).data.get('active', false) == true;
+    }
+
+    function studentBatches() {
+      let b = get(/databases/$(database)/documents/allowed_students/$(userEmail())).data.get('batches', []);
+      return b is list ? b : [];
+    }
+
+    function canAccessTestBatches(data) {
+      let assigned = data.get('assignedBatches', []);
+      return assigned is list
+        && assigned.size() > 0
+        && assigned.hasAny(['all'].concat(studentBatches()));
+    }
+
+    function canAccessLiveClass(data) {
+      let mode = data.get('accessMode', '');
+      return mode == 'all'
+        || (mode == 'restricted' && (
+          (data.get('allowedEmails', []) is list && userEmail() in data.get('allowedEmails', []))
+          || (data.get('assignedBatches', []) is list && data.get('assignedBatches', []).hasAny(studentBatches()))
+        ));
+    }
+
+    function isLiveClassOpenForUser(classId) {
+      return exists(/databases/$(database)/documents/live_classes/$(classId))
+        && get(/databases/$(database)/documents/live_classes/$(classId)).data.get('status', '') == 'live'
+        && canAccessLiveClass(get(/databases/$(database)/documents/live_classes/$(classId)).data);
+    }
+
+    function validOptionalString(data, field, maxLen) {
+      return !(field in data) || (data[field] is string && data[field].size() <= maxLen);
+    }
+
+    function validOptionalNumber(data, field, minVal, maxVal) {
+      return !(field in data) || (data[field] is number && data[field] >= minVal && data[field] <= maxVal);
+    }
+
+    function validOptionalInt(data, field, minVal, maxVal) {
+      return !(field in data) || (data[field] is int && data[field] >= minVal && data[field] <= maxVal);
+    }
+
+    function validOptionalNullOrNumber(data, field, minVal, maxVal) {
+      return !(field in data) || data[field] == null || (data[field] is number && data[field] >= minVal && data[field] <= maxVal);
+    }
+
+    // Allowed students allowlist (Admin manages active status & batches)
+    match /allowed_students/{email} {
+      allow read: if isAdmin() || (hasVerifiedEmail() && userEmail() == email);
+      allow write: if isAdmin();
+    }
+
+    // Single-device lock sessions
+    match /active_sessions/{email} {
+      allow read: if isAdmin() || (hasVerifiedEmail() && userEmail() == email);
+      allow create, update: if isAdmin() || (
+        hasVerifiedEmail()
+        && userEmail() == email
+        && request.resource.data.keys().hasOnly(['deviceId', 'uid', 'email', 'lastLogin'])
+        && request.resource.data.email == userEmail()
+        && request.resource.data.uid == request.auth.uid
+        && request.resource.data.deviceId is string
+        && request.resource.data.deviceId.size() >= 1
+        && request.resource.data.deviceId.size() <= 120
+        && request.resource.data.lastLogin == request.time
+      );
+      allow delete: if isAdmin();
+    }
+
+    // Batches (Admin creates/edits; active students can read)
+    match /batches/{batchId} {
+      allow read: if isAdmin() || isActiveStudent();
+      allow write: if isAdmin();
+    }
+
+    // Student profiles (Admin manages enrollmentNo, batches, batch, notes; student updates name & photo)
+    match /student_profiles/{email} {
+      allow read: if isAdmin() || (isActiveStudent() && userEmail() == email);
+      allow create: if isAdmin() || (
+        isActiveStudent()
+        && userEmail() == email
+        && request.resource.data.keys().hasOnly(['email', 'uid', 'name', 'photoBase64', 'updatedAt'])
+        && request.resource.data.email == userEmail()
+        && request.resource.data.uid == request.auth.uid
+        && validOptionalString(request.resource.data, 'name', 160)
+        && validOptionalString(request.resource.data, 'photoBase64', 500000)
+        && request.resource.data.updatedAt == request.time
+      );
+      allow update: if isAdmin() || (
+        isActiveStudent()
+        && userEmail() == email
+        && request.resource.data.diff(resource.data).affectedKeys()
+             .hasOnly(['email', 'uid', 'name', 'photoBase64', 'updatedAt'])
+        && request.resource.data.email == userEmail()
+        && request.resource.data.uid == request.auth.uid
+        && validOptionalString(request.resource.data, 'name', 160)
+        && validOptionalString(request.resource.data, 'photoBase64', 500000)
+        && request.resource.data.updatedAt == request.time
+      );
+      allow delete: if isAdmin();
+    }
+
+    // Student wallets & strict 1:1 atomic transaction binding (init to 0 or debit integer points)
+    match /student_wallets/{email} {
+      allow read: if isAdmin() || (isActiveStudent() && userEmail() == email);
+      allow create: if isAdmin() || (
+        isActiveStudent()
+        && userEmail() == email
+        && request.resource.data.keys().hasOnly(['email', 'balance', 'updatedAt'])
+        && request.resource.data.email == userEmail()
+        && request.resource.data.balance is int
+        && request.resource.data.balance == 0
+        && request.resource.data.updatedAt == request.time
+      );
+      allow update: if isAdmin() || (
+        isActiveStudent()
+        && userEmail() == email
+        && request.resource.data.diff(resource.data).affectedKeys()
+             .hasOnly(['balance', 'lastTxId', 'updatedAt'])
+        && request.resource.data.balance is int
+        && request.resource.data.balance >= 0
+        && request.resource.data.balance < resource.data.get('balance', 0)
+        && request.resource.data.lastTxId is string
+        && request.resource.data.lastTxId.size() >= 1
+        && request.resource.data.lastTxId.size() <= 120
+        && !exists(/databases/$(database)/documents/student_wallets/$(email)/transactions/$(request.resource.data.lastTxId))
+        && existsAfter(/databases/$(database)/documents/student_wallets/$(email)/transactions/$(request.resource.data.lastTxId))
+        && request.resource.data.updatedAt == request.time
+      );
+      allow delete: if isAdmin();
+
+      match /transactions/{txId} {
+        allow read: if isAdmin() || (isActiveStudent() && userEmail() == email);
+        allow create: if isAdmin() || (
+          isActiveStudent()
+          && userEmail() == email
+          && request.resource.data.keys().hasOnly(['type', 'points', 'note', 'balanceAfter', 'createdAt'])
+          && request.resource.data.type == 'debit'
+          && request.resource.data.points is int
+          && request.resource.data.points > 0
+          && request.resource.data.points <= 100000
+          && request.resource.data.balanceAfter is int
+          && request.resource.data.balanceAfter >= 0
+          && request.resource.data.balanceAfter <= get(/databases/$(database)/documents/student_wallets/$(email)).data.get('balance', 0)
+          && request.resource.data.balanceAfter == get(/databases/$(database)/documents/student_wallets/$(email)).data.get('balance', 0) - request.resource.data.points
+          && getAfter(/databases/$(database)/documents/student_wallets/$(email)).data.get('balance', -1) == request.resource.data.balanceAfter
+          && getAfter(/databases/$(database)/documents/student_wallets/$(email)).data.get('lastTxId', '') == txId
+          && request.resource.data.note is string
+          && request.resource.data.note.size() <= 240
+          && request.resource.data.createdAt == request.time
+        );
+        allow update, delete: if isAdmin();
+      }
+    }
+
+    // Student attempts history (strict schema + types + integer bounds matching take_test, rajbhasha_test, rbi_glossary_a)
+    match /student_attempts/{email}/records/{recordId} {
+      allow read: if isAdmin() || (isActiveStudent() && userEmail() == email);
+      allow create: if isAdmin() || (
+        isActiveStudent()
+        && userEmail() == email
+        && request.resource.data.keys().hasOnly([
+          'testId', 'testTitle', 'examCategory', 'topic', 'letter',
+          'setNumber', 'levelNumber', 'mode', 'studentEmail', 'studentName',
+          'enrollmentNo', 'score', 'maxMarks', 'accuracy', 'correct',
+          'wrong', 'unattempted', 'timeTakenSeconds', 'sectionStats',
+          'questions', 'dateTimeText', 'submittedAtIso', 'submittedAt'
+        ])
+        && request.resource.data.keys().hasAll([
+          'testId', 'testTitle', 'score', 'accuracy',
+          'correct', 'wrong', 'unattempted', 'timeTakenSeconds', 'questions', 'submittedAt'
+        ])
+        && request.resource.data.testId is string && request.resource.data.testId.size() <= 120
+        && request.resource.data.testTitle is string && request.resource.data.testTitle.size() <= 240
+        && validOptionalString(request.resource.data, 'examCategory', 60)
+        && validOptionalString(request.resource.data, 'topic', 120)
+        && validOptionalString(request.resource.data, 'letter', 8)
+        && validOptionalInt(request.resource.data, 'setNumber', 1, 1000)
+        && validOptionalInt(request.resource.data, 'levelNumber', 1, 100)
+        && validOptionalString(request.resource.data, 'mode', 40)
+        && (!('studentEmail' in request.resource.data) || request.resource.data.studentEmail == userEmail())
+        && validOptionalString(request.resource.data, 'studentName', 160)
+        && validOptionalString(request.resource.data, 'enrollmentNo', 80)
+        && request.resource.data.score is number && request.resource.data.score >= -1000 && request.resource.data.score <= 100000
+        && validOptionalNullOrNumber(request.resource.data, 'maxMarks', 0, 100000)
+        && request.resource.data.accuracy is number && request.resource.data.accuracy >= 0 && request.resource.data.accuracy <= 100
+        && request.resource.data.correct is int && request.resource.data.correct >= 0 && request.resource.data.correct <= 1000
+        && request.resource.data.wrong is int && request.resource.data.wrong >= 0 && request.resource.data.wrong <= 1000
+        && request.resource.data.unattempted is int && request.resource.data.unattempted >= 0 && request.resource.data.unattempted <= 1000
+        && request.resource.data.timeTakenSeconds is int && request.resource.data.timeTakenSeconds >= 0 && request.resource.data.timeTakenSeconds <= 86400
+        && (!('sectionStats' in request.resource.data) || (request.resource.data.sectionStats is list && request.resource.data.sectionStats.size() <= 30))
+        && request.resource.data.questions is list && request.resource.data.questions.size() <= 300
+        && validOptionalString(request.resource.data, 'dateTimeText', 80)
+        && validOptionalString(request.resource.data, 'submittedAtIso', 60)
+        && request.resource.data.submittedAt == request.time
+      );
+      allow update, delete: if isAdmin();
+    }
+
+    // Test leaderboards (strict schema, identity binding, diff().affectedKeys() on update, monotonic bestScore, bounds)
+    match /test_leaderboards/{testId}/entries/{uid} {
+      allow read: if isAdmin() || isActiveStudent();
+      allow create: if isAdmin() || (
+        isActiveStudent()
+        && request.auth.uid == uid
+        && request.resource.data.keys().hasOnly([
+          'uid', 'email', 'name', 'photoBase64', 'bestScore', 'accuracy', 'updatedAt'
+        ])
+        && request.resource.data.uid == request.auth.uid
+        && request.resource.data.email == userEmail()
+        && request.resource.data.name is string
+        && request.resource.data.name.size() <= 160
+        && request.resource.data.photoBase64 is string
+        && request.resource.data.photoBase64.size() <= 500000
+        && request.resource.data.bestScore is number
+        && request.resource.data.bestScore >= -1000
+        && request.resource.data.bestScore <= 100000
+        && request.resource.data.accuracy is number
+        && request.resource.data.accuracy >= 0
+        && request.resource.data.accuracy <= 100
+        && request.resource.data.updatedAt == request.time
+      );
+      allow update: if isAdmin() || (
+        isActiveStudent()
+        && request.auth.uid == uid
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+          'name', 'photoBase64', 'bestScore', 'accuracy', 'updatedAt'
+        ])
+        && request.resource.data.name is string
+        && request.resource.data.name.size() <= 160
+        && request.resource.data.photoBase64 is string
+        && request.resource.data.photoBase64.size() <= 500000
+        && request.resource.data.bestScore is number
+        && request.resource.data.bestScore >= resource.data.get('bestScore', -1000)
+        && request.resource.data.bestScore <= 100000
+        && request.resource.data.accuracy is number
+        && request.resource.data.accuracy >= 0
+        && request.resource.data.accuracy <= 100
+        && request.resource.data.updatedAt == request.time
+      );
+      allow delete: if isAdmin();
+    }
+
+    // Explore the Programs visitor tracking
+    match /overview_visitors/{email} {
+      allow read, delete: if isAdmin();
+      allow create: if hasVerifiedEmail()
+        && userEmail() == email
+        && request.resource.data.keys().hasOnly(['email', 'name', 'lastDeviceId', 'visitCount', 'lastVisitedAt'])
+        && request.resource.data.email == userEmail()
+        && request.resource.data.name is string
+        && request.resource.data.name.size() <= 160
+        && request.resource.data.lastDeviceId is string
+        && request.resource.data.lastDeviceId.size() >= 1
+        && request.resource.data.lastDeviceId.size() <= 120
+        && request.resource.data.visitCount is int
+        && request.resource.data.visitCount == 1
+        && request.resource.data.lastVisitedAt == request.time;
+      allow update: if hasVerifiedEmail()
+        && userEmail() == email
+        && request.resource.data.diff(resource.data).affectedKeys()
+             .hasOnly(['name', 'lastDeviceId', 'visitCount', 'lastVisitedAt'])
+        && request.resource.data.name is string
+        && request.resource.data.name.size() <= 160
+        && request.resource.data.lastDeviceId is string
+        && request.resource.data.lastDeviceId.size() >= 1
+        && request.resource.data.lastDeviceId.size() <= 120
+        && request.resource.data.visitCount is int
+        && request.resource.data.visitCount == resource.data.get('visitCount', 0) + 1
+        && request.resource.data.visitCount <= 1000000
+        && request.resource.data.lastVisitedAt == request.time
+        && request.time >= resource.data.get('lastVisitedAt', timestamp.date(2000, 1, 1)) + duration.value(5, 's');
+    }
+
+    match /overview_views/{viewId} {
+      allow read, update, delete: if isAdmin();
+      allow create: if hasVerifiedEmail()
+        && request.resource.data.keys().hasOnly(['viewerEmail', 'name', 'deviceId', 'viewedAt'])
+        && request.resource.data.viewerEmail == userEmail()
+        && request.resource.data.name is string
+        && request.resource.data.name.size() <= 160
+        && request.resource.data.deviceId is string
+        && request.resource.data.deviceId.size() >= 1
+        && request.resource.data.deviceId.size() <= 120
+        && request.resource.data.viewedAt == request.time;
+    }
+
+    // Admin-created tests (Draft private to Admin; Live batch-scoped to active students; Explore-marked live tests visible to verified Gmail visitors)
+    match /tests/{testId} {
+      allow read: if isAdmin()
+        || (isActiveStudent() && resource.data.get('status', '') == "live" && canAccessTestBatches(resource.data))
+        || (hasVerifiedEmail() && resource.data.get('status', '') == "live" && resource.data.get('showInExplore', false) == true);
+      allow write: if isAdmin();
+    }
+
+    // Notifications (Broadcast or single student target)
+    match /notifications/{notifId} {
+      allow read: if isAdmin() || (
+        isActiveStudent() && (
+          resource.data.get('targetType', '') == "all" ||
+          resource.data.get('targetEmail', '') == userEmail()
+        )
+      );
+      allow write: if isAdmin();
+    }
+
+    // Study Library files uploaded by Admin (visible to active students)
+    match /library_files/{fileId} {
+      allow read: if isAdmin() || isActiveStudent();
+      allow write: if isAdmin();
+    }
+
+    // Google Meet Live Classes (Admin manages; only permitted active students can read)
+    match /live_classes/{classId} {
+      allow read: if isAdmin() || (
+        isActiveStudent()
+        && resource.data.get('status', '') in ['scheduled', 'live', 'locked', 'ended']
+        && canAccessLiveClass(resource.data)
+      );
+      allow write: if isAdmin();
+    }
+
+    // Live Class Attendance (1 summary entry per student per class + strict 1:1 atomic join log)
+    match /live_class_attendance/{classId} {
+      allow read, write: if isAdmin();
+
+      match /entries/{email} {
+        allow read: if isAdmin() || (isActiveStudent() && userEmail() == email);
+        allow create: if isAdmin() || (
+          isActiveStudent()
+          && userEmail() == email
+          && isLiveClassOpenForUser(classId)
+          && request.resource.data.keys().hasOnly([
+            'classId', 'classTitle', 'email', 'uid', 'name',
+            'enrollmentNo', 'batches', 'deviceId', 'status',
+            'firstJoinedAt', 'lastJoinedAt', 'joinCount', 'lastLogId'
+          ])
+          && request.resource.data.classId == classId
+          && request.resource.data.classTitle == get(/databases/$(database)/documents/live_classes/$(classId)).data.get('title', '')
+          && request.resource.data.email == userEmail()
+          && request.resource.data.uid == request.auth.uid
+          && request.resource.data.status == 'attended'
+          && request.resource.data.classTitle is string
+          && request.resource.data.classTitle.size() <= 200
+          && request.resource.data.name is string
+          && request.resource.data.name.size() <= 160
+          && request.resource.data.enrollmentNo is string
+          && request.resource.data.enrollmentNo.size() <= 80
+          && request.resource.data.deviceId is string
+          && request.resource.data.deviceId.size() >= 1
+          && request.resource.data.deviceId.size() <= 120
+          && request.resource.data.batches == studentBatches()
+          && request.resource.data.joinCount is int
+          && request.resource.data.joinCount == 1
+          && request.resource.data.lastLogId is string
+          && request.resource.data.lastLogId.size() >= 1
+          && request.resource.data.lastLogId.size() <= 120
+          && !exists(/databases/$(database)/documents/live_class_attendance/$(classId)/logs/$(request.resource.data.lastLogId))
+          && existsAfter(/databases/$(database)/documents/live_class_attendance/$(classId)/logs/$(request.resource.data.lastLogId))
+          && request.resource.data.firstJoinedAt == request.time
+          && request.resource.data.lastJoinedAt == request.time
+        );
+        allow update: if isAdmin() || (
+          isActiveStudent()
+          && userEmail() == email
+          && isLiveClassOpenForUser(classId)
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+            'name', 'enrollmentNo', 'batches', 'deviceId', 'lastJoinedAt', 'joinCount', 'lastLogId'
+          ])
+          && request.resource.data.name is string
+          && request.resource.data.name.size() <= 160
+          && request.resource.data.enrollmentNo is string
+          && request.resource.data.enrollmentNo.size() <= 80
+          && request.resource.data.deviceId is string
+          && request.resource.data.deviceId.size() >= 1
+          && request.resource.data.deviceId.size() <= 120
+          && request.resource.data.batches == studentBatches()
+          && request.resource.data.joinCount is int
+          && request.resource.data.joinCount == resource.data.get('joinCount', 0) + 1
+          && request.resource.data.joinCount <= 1000
+          && request.resource.data.lastLogId is string
+          && request.resource.data.lastLogId.size() >= 1
+          && request.resource.data.lastLogId.size() <= 120
+          && !exists(/databases/$(database)/documents/live_class_attendance/$(classId)/logs/$(request.resource.data.lastLogId))
+          && existsAfter(/databases/$(database)/documents/live_class_attendance/$(classId)/logs/$(request.resource.data.lastLogId))
+          && request.resource.data.lastJoinedAt == request.time
+          && request.time >= resource.data.get('lastJoinedAt', timestamp.date(2000, 1, 1)) + duration.value(3, 's')
+        );
+        allow delete: if isAdmin();
+      }
+
+      match /logs/{logId} {
+        allow read, update, delete: if isAdmin();
+        allow create: if isAdmin() || (
+          isActiveStudent()
+          && isLiveClassOpenForUser(classId)
+          && request.resource.data.keys().hasOnly([
+            'classId', 'email', 'uid', 'name', 'deviceId', 'source', 'joinedAt'
+          ])
+          && request.resource.data.classId == classId
+          && request.resource.data.email == userEmail()
+          && request.resource.data.uid == request.auth.uid
+          && request.resource.data.name is string
+          && request.resource.data.name.size() <= 160
+          && request.resource.data.deviceId is string
+          && request.resource.data.deviceId.size() >= 1
+          && request.resource.data.deviceId.size() <= 120
+          && request.resource.data.source in ['apk', 'web']
+          && request.resource.data.joinedAt == request.time
+          && getAfter(/databases/$(database)/documents/live_class_attendance/$(classId)/entries/$(userEmail())).data.get('lastJoinedAt', null) == request.time
+          && getAfter(/databases/$(database)/documents/live_class_attendance/$(classId)/entries/$(userEmail())).data.get('lastLogId', '') == logId
+          && getAfter(/databases/$(database)/documents/live_class_attendance/$(classId)/entries/$(userEmail())).data.get('deviceId', '') == request.resource.data.deviceId
+        );
+      }
+    }
+
+    // Global Portal Settings (Admin reads all; public pre-login config docs are whitelisted)
+    match /settings/{docId} {
+      allow read: if isAdmin() || docId in ['practice_topics', 'glossary_settings'];
+      allow write: if isAdmin();
+    }
+  }
+}
