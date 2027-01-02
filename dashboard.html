@@ -58,6 +58,8 @@
       overflow-x: hidden; padding-bottom: calc(var(--nav-h) + 24px + env(safe-area-inset-bottom, 0px));
       transition: background 0.18s ease, color 0.18s ease;
     }
+    body.lwa-android-apk { padding-bottom: calc(var(--nav-h) + 18px); }
+    body.lwa-android-apk .bottom-nav { padding-bottom: 0; }
 
     header {
       background: var(--surface); border-bottom: 2px solid var(--teal); padding: 6px 12px;
@@ -699,6 +701,7 @@
 
     LWA.applyStoredTheme();
     LWA.initProtection({ blockPrint: true });
+    if (window.AndroidAuth) document.body.classList.add("lwa-android-apk");
 
     const app = initializeApp(firebaseConfig);
     const auth = getAuth(app);
